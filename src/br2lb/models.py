@@ -7,6 +7,12 @@ class ConfigError(Exception):
     """Invalid config, a missing export, or a CSV we cannot align."""
 
 
+@dataclass(frozen=True)
+class TitleOverride:
+    tmdb_id: int
+    runtime: int | None = None
+
+
 @dataclass
 class Disc:
     """One row from the blu-ray.com export, before box sets are split."""

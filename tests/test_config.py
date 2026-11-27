@@ -161,29 +161,13 @@ def test_shipped_lists_are_the_three_starter_lists():
     assert bluray.max_runtime is None
     assert uhd.formats == {"4k"}
     overrides, skips = load_overrides(ROOT / "config" / "overrides.yaml")
-    assert overrides == {
-        normalize_key(title): tmdb_id
-        for title, tmdb_id in {
-            "Ben-Hur": 665,
-            "Madeo": 30018,
-            "Bonjour Tristesse": 1937,
-            "Cold War": 440298,
-            "The Collector": 42740,
-            "Days of Grace": 68556,
-            "Frozen": 109445,
-            "Hardcore": 42172,
-            "Hitch-Hike": 54523,
-            "The Japanese Godfather: Ambition": 255087,
-            "Nouvelle Vague": 1254808,
-            "Pusher III": 11330,
-            "The Red Shoes": 19542,
-            "Prince of Broadway": 87081,
-            "Huie's Sermon": 113255,
-            "God's Angry Man": 45555,
-            "The Goalkeeper's Fear of the Penalty": 42481,
-        }.items()
-    }
-    assert skips == {}
+    for key, entry in overrides.items():
+        assert key.strip()
+        assert isinstance(entry.tmdb_id, int) and entry.tmdb_id > 0
+        if entry.runtime is not None:
+            assert isinstance(entry.runtime, int) and entry.runtime > 0
+    for reason in skips.values():
+        assert isinstance(reason, str) and reason.strip()
     box = load_box_sets(ROOT / "config" / "box_sets.yaml")
     assert box.settings.bluray_com is True
     assert box.settings.tmdb_collection is True

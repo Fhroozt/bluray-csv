@@ -6,9 +6,9 @@ from pathlib import Path
 from br2lb.boxresolve import auto_resolve_sets
 from br2lb.boxsets import expand_discs, load_box_sets
 from br2lb.letterboxd import ownership_notes, read_letterboxd, rows_from_films, write_letterboxd
-from br2lb.lists import apply_list, load_lists, load_overrides, lookup_override
+from br2lb.lists import apply_list, load_lists, load_overrides, lookup_override, lookup_override_runtime
 from br2lb.match import choose
-from br2lb.models import FilmCopy, LibraryFilm, SearchHit, Unmatched
+from br2lb.models import FilmCopy, LibraryFilm, SearchHit, TitleOverride, Unmatched
 from br2lb.parser import parse_export
 from br2lb.reports import render_diff, render_summary, render_suspected, render_unmatched
 from br2lb.tmdb import Cache, CachingClient, TMDbNotFound
@@ -120,7 +120,13 @@ def inspect_export(
 
 
 class Resolver:
-    def __init__(self, client, cache: Cache, overrides: dict[str, int], refresh_unmatched: bool):
+    def __init__(
+        self,
+        client,
+        cache: Cache,
+        overrides: dict[str, TitleOverride],
+        refresh_unmatched: bool,
+    ):
         self.client = client
         self.cache = cache
         self.overrides = overrides
@@ -166,7 +172,7 @@ class Resolver:
             tmdb_id = lookup_override(self.overrides, *lookup_titles)
         if tmdb_id is not None:
             try:
-                return self.client.get_movie(tmdb_id), None
+                return self._apply_override_runtime(copy, self.client.get_movie(tmdb_id)), None
             except TMDbNotFound:
                 return None, Unmatched(
                     query_title=copy.query_title,
@@ -199,7 +205,7 @@ class Resolver:
                 line_number=copy.line_number,
             )
         try:
-            return self.client.get_movie(int(decision["tmdb_id"])), None
+            return self._apply_override_runtime(copy, self.client.get_movie(int(decision["tmdb_id"]))), None
         except TMDbNotFound:
             return None, Unmatched(
                 query_title=copy.query_title,
@@ -210,6 +216,13 @@ class Resolver:
                 note=f"tmdb {decision['tmdb_id']}",
                 line_number=copy.line_number,
             )
+
+    def _apply_override_runtime(self, copy: FilmCopy, movie):
+        titles = [copy.query_title, copy.source_title]
+        minutes = lookup_override_runtime(self.overrides, *titles)
+        if minutes is not None:
+            movie.runtime = minutes
+        return movie
 
     def _search(self, query: str, year: int | None) -> dict:
         key = f"{query.casefold()}|{'' if year is None else year}"

@@ -262,6 +262,45 @@ lists:
     assert read_letterboxd(output / "all.csv")[0]["tmdbID"] == "10573"
 
 
+def test_override_runtime_replaces_missing_tmdb_runtime(tmp_path: Path):
+    export = tmp_path / "export.csv"
+    write_export(export, [{"Title": "Villa Vennely", "Blu-ray discs": "1"}])
+    lists = tmp_path / "lists.yaml"
+    lists.write_text(
+        """
+lists:
+  - name: Short
+    filename: short.csv
+    rules:
+      max_runtime: 99
+""",
+        encoding="utf-8",
+    )
+    boxes = tmp_path / "box.yaml"
+    boxes.write_text("sets: {}\nnot_box_sets: []\n", encoding="utf-8")
+    overrides = tmp_path / "overrides.yaml"
+    overrides.write_text(
+        'overrides:\n  "Villa Vennely": [308896, 92]\nskip: []\n',
+        encoding="utf-8",
+    )
+    fake = FakeTMDb()
+    fake.add(
+        _movie(308896, "Villa Vennely", 1964, None, ["Comedy"], ["Poul Nyrup"]),
+        [],
+    )
+    output = tmp_path / "output"
+    generate(
+        export_path=export,
+        lists_path=lists,
+        box_sets_path=boxes,
+        overrides_path=overrides,
+        cache_path=tmp_path / "cache.json",
+        output_dir=output,
+        client=fake,
+    )
+    assert _titles(output / "short.csv") == ["Villa Vennely"]
+
+
 def test_shipped_overrides_ignore_year_window_and_ambiguous_hits(tmp_path: Path):
     """A chosen id is fetched directly, so a year or candidate count cannot reject it."""
     from br2lb.match import choose

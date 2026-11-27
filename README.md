@@ -163,12 +163,13 @@ Nya och osäkra träffar, och titlar som inte gick att lösa, samlas i `output/r
 
 TMDb-sökning kräver exakt titel (engelsk titel eller originaltitel), med årtal ±1 när boxkartan har ett år. En delträff gissas inte. Omatchade och tvetydiga titlar hamnar i `output/reports/unmatched.md` med kandidater.
 
-Lägg in träffen i `config/overrides.yaml`:
+Lägg in träffen i `config/overrides.yaml`. Värdet kan vara bara TMDb-id, eller `[id, speltid]` / `{tmdb_id:, runtime:}` om TMDb saknar speltid (t.ex. under-100-listan):
 
 ```yaml
 overrides:
   "Calendar": 10573
   "Play": 77777
+  "Villa Vennely": [308896, 92]
 
 skip:
   - title: "Example Show Season 1"
