@@ -48,3 +48,11 @@ lists:
       formats: [4k]
     include: []
     exclude: []
+
+  - name: "Short films and Documentaries"
+    filename: shortfilms.csv
+    description: "Kortfilmer och Dokumentärer under 60 minuter"
+    rules:
+      max_runtime: 60
+    include: []
+    exclude: []
