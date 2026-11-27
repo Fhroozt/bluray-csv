@@ -47,11 +47,12 @@ SHORT = film(movie(1, "Short", 2010, 80, ["Comedy"]), "bluray")
 LONG = film(movie(2, "Long Drama", 2011, 130, ["Drama"]), "bluray", "4k")
 UHD = film(movie(3, "Only 4K", 2012, 90, ["Action"]), "4k")
 UNKNOWN = film(movie(4, "No Runtime", 2013, None, ["Drama"]), "bluray")
+TINY = film(movie(5, "Tiny Short", 2005, 9, ["Drama"]), "bluray")
 
 
 def test_runtime_format_and_genre_filters():
-    under = apply_list(spec(max_runtime=99), [SHORT, LONG, UHD, UNKNOWN])
-    assert [item.movie.title for item in under.films] == ["Only 4K", "Short"]
+    under = apply_list(spec(max_runtime=99), [SHORT, LONG, UHD, UNKNOWN, TINY])
+    assert [item.movie.title for item in under.films] == ["Only 4K", "Short", "Tiny Short"]
     assert [item.movie.title for item in under.missing_runtime] == ["No Runtime"]
 
     bluray = apply_list(spec(formats={"bluray"}), [SHORT, LONG, UHD, UNKNOWN])

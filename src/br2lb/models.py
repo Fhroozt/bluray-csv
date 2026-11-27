@@ -32,6 +32,7 @@ class BoxFilm:
     tmdb_id: int | None
     format: str | None
     note: str
+    uncertain: bool = False
 
 
 @dataclass

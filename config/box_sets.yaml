@@ -4,11 +4,17 @@
 # Varje film behöver title och gärna year (bioår, inte skivans datum), eller tmdb_id.
 # format kan sättas per film (4k, bluray, dvd) när boxen blandar format.
 # Utan format ärvs formatet från exporttiteln: titlar som slutar på " 4K" blir 4k.
-# uncertain: true betyder att innehållet eller titlarna bör kontrolleras.
+# uncertain: true på boxen betyder att innehållet eller titlarna bör kontrolleras.
+# uncertain: true på en filmrad betyder att det inte är bekräftat att just den
+# filmen ligger på skivan. Raden tas ändå med; ingen listfilter eller
+# antalskontroll tar bort den.
 # skip: true hoppar över hela titeln (används för TV-säsonger).
 #
-# Kortfilmer som bara ligger som bonus nämns i notes och är inte egna rader,
-# utom när de är själva innehållet (Jean Vigo).
+# Kortfilmer som ligger på skivorna och finns som egen film på Letterboxd
+# är egna rader, med title, year och tmdb_id när det finns. Letterboxd
+# använder TMDb, så en TMDb-film är en bra proxy. Dokumentärer och intervjuer
+# som bara är extramaterial är inte egna rader, utom när utgåvan räknar dem
+# som egna filmer.
 #
 # Saknas en box här försöker verktyget fylla i den själv och lägger resultatet
 # längst ner, med source och uncertain. Varje löst box slås bara upp en gång.
@@ -60,9 +66,10 @@ sets:
     notes: >-
       Curzon/Artificial Eye, sju långfilmer: Next of Kin, Family Viewing,
       Speaking Parts, The Adjuster, Calendar, Exotica, The Sweet Hereafter.
-      Kortfilmerna Howard in Particular, Peep Show och Open House samt
-      dokumentären Formulas for Seduction är bonus och ingår inte.
-      Calendar och Next of Kin är allmänna titlar och kan behöva en override.
+      Kortfilmerna Howard in Particular, Peep Show och Open House ligger på
+      skivorna och är egna rader. Dokumentären Formulas for Seduction är
+      extramaterial och ingår inte. Calendar och Next of Kin är allmänna
+      titlar och kan behöva en override.
     films:
       - title: "Next of Kin"
         year: 1984
@@ -78,6 +85,18 @@ sets:
         year: 1994
       - title: "The Sweet Hereafter"
         year: 1997
+      - title: "Howard in Particular"
+        year: 1979
+        tmdb_id: 330538
+        note: "Atom Egoyan, 14 min. På Calendar-skivan."
+      - title: "Peep Show"
+        year: 1981
+        tmdb_id: 330539
+        note: "Atom Egoyan, 7 min. Inte andra filmer som heter Peep Show. På Calendar-skivan."
+      - title: "Open House"
+        year: 1982
+        tmdb_id: 330540
+        note: "Atom Egoyan, 25 min. På The Sweet Hereafter-skivan."
 
   "A Better Tomorrow Trilogy 4K":
     uncertain: false
@@ -97,7 +116,8 @@ sets:
       Curzon Artificial Eye, sju skivor men sex filmer. Parasite Black and White
       är samma film som Parasite och listas en gång. Okja ingår inte.
       Madeo söks på originaltiteln eftersom Mother är tvetydig. The Host avser
-      2006, inte 2013.
+      2006, inte 2013. Inga kortfilmer på de här skivorna. White Man (1994)
+      ligger på en separat Memories of Murder-utgåva.
     films:
       - title: "Barking Dogs Never Bite"
         year: 2000
@@ -115,7 +135,9 @@ sets:
 
   "Godard: The Essential Collection":
     uncertain: false
-    notes: "StudioCanal, fem filmer. Breathless är À bout de souffle (1960), inte 1983."
+    notes: >-
+      StudioCanal, fem filmer. Breathless är À bout de souffle (1960), inte 1983.
+      Inga kortfilmer på skivorna, bara långfilmerna plus intervjuer och trailers.
     films:
       - title: "Breathless"
         year: 1960
@@ -155,9 +177,9 @@ sets:
   "István Szabó: Collected Works":
     uncertain: false
     notes: >-
-      Second Run, tre långfilmer med Klaus Maria Brandauer. Kortfilmerna
-      Variations on a Theme (1961), You (1963), Concert (1963) och City Map
-      (1977) är bonus och ingår inte.
+      Second Run, tre långfilmer med Klaus Maria Brandauer, plus kortfilmerna
+      A Theme with Variations, Te, Koncert och Várostérkép. Second Run daterar
+      Variations till 1961 och Concert till 1963; TMDb anger 1962 för båda.
     films:
       - title: "Mephisto"
         year: 1981
@@ -165,6 +187,22 @@ sets:
         year: 1985
       - title: "Hanussen"
         year: 1988
+      - title: "A Theme with Variations"
+        year: 1962
+        tmdb_id: 570159
+        note: "Variációk egy témára. Second Run anger 1961."
+      - title: "Te"
+        year: 1963
+        tmdb_id: 331219
+        note: "Engelsk titel You."
+      - title: "Koncert"
+        year: 1962
+        tmdb_id: 243239
+        note: "The Concert. Second Run anger 1963."
+      - title: "Várostérkép"
+        year: 1977
+        tmdb_id: 1179197
+        note: "City Map."
 
   "The Japanese Godfather Trilogy":
     uncertain: true
@@ -223,8 +261,9 @@ sets:
     notes: >-
       Curzon, 15 skivor. Medea (1988) är en TV-film som ligger på Epidemic-skivan
       och är med eftersom utgåvan räknar den som en av filmerna; ta bort raden
-      om den inte ska in. The Orchid Gardener (1978) är en kortfilmsbonus och
-      ingår inte. Nymphomaniac står som regissörsversionens volym I och II.
+      om den inte ska in. Kortfilmen The Orchid Gardener ligger med som bonus
+      och är en egen rad (TMDb 1977, boxen anger 1978). Nymphomaniac står som
+      regissörsversionens volym I och II.
       Europa är en allmän titel och kan behöva en override.
     films:
       - title: "The Element of Crime"
@@ -262,13 +301,17 @@ sets:
         note: "Regissörsversionen på skivan."
       - title: "The House That Jack Built"
         year: 2018
+      - title: "The Orchid Gardener"
+        year: 1977
+        tmdb_id: 108799
+        note: "Orchidégartneren. Boxen anger 1978."
 
   "The Lukas Moodysson Collection":
     uncertain: false
     notes: >-
-      Arrow, sju långfilmer. Tillsammans och Fucking Åmål söks på originaltitel.
+      Arrow, sju långfilmer plus kortfilmen Bara prata lite (Talk, 1997).
+      Tillsammans och Fucking Åmål söks på originaltitel.
       Container och Mammoth kan behöva en override om träffen blir tvetydig.
-      Kortfilmen Talk (1997) är bonus och ingår inte.
     films:
       - title: "Fucking Åmål"
         year: 1998
@@ -287,6 +330,10 @@ sets:
         note: "Originaltitel Mammut."
       - title: "We Are the Best!"
         year: 2013
+      - title: "Bara prata lite"
+        year: 1997
+        tmdb_id: 47476
+        note: "Talk. Lukas Moodysson."
 
   "Mad Max: Fury Road Anthology":
     uncertain: false
@@ -347,7 +394,13 @@ sets:
 
   "Pusher Collection 4K":
     uncertain: false
-    notes: "Nicolas Winding Refns danska trilogi, inte den indiska nyinspelningen."
+    notes: >-
+      Refns Pusher-trilogi plus dokumentären Gambler (Phie Ambo, 2006) och
+      Poul Nyrups restaurerade ungdomstrilogi från 1960-talet (Pingvin Film,
+      byNWR): Mellem venner, Villa Vennely och Stenbroens helte. Inte den
+      indiska nyinspelningen av Pusher. Filmerna som inte är Refns ska vara
+      med; de får inte sorteras bort för att regissören eller skivantalet
+      inte stämmer med trilogin.
     films:
       - title: "Pusher"
         year: 1996
@@ -357,13 +410,29 @@ sets:
       - title: "Pusher III"
         year: 2005
         note: "I'm the Angel of Death."
+      - title: "Gambler"
+        year: 2006
+        tmdb_id: 158605
+        note: "Phie Ambos dokumentär om Nicolas Winding Refn. Internationell titel Happy Go Lucky."
+      - title: "Mellem venner"
+        year: 1963
+        tmdb_id: 280166
+        note: "Poul Nyrup. Engelsk TMDb-titel Days of Sin and Nights of Nymphomania."
+      - title: "Villa Vennely"
+        year: 1964
+        tmdb_id: 308896
+        note: "Poul Nyrup. Engelska titlar Copenhagen Callgirls och Call Girl Central."
+      - title: "Stenbroens helte"
+        year: 1965
+        tmdb_id: 368277
+        note: "Poul Nyrup. Skrivs ofta Stenbroens \"Helte\". Engelska titlar Gutter Heroes och City Street Heroes."
 
   "Ruben Östlund: A Curzon Collection":
     uncertain: false
     notes: >-
-      Sex långfilmer. Kortfilmerna Family Again, Autobiographical Scene No. 6882
-      och Incident by a Bank är bonus och ingår inte. Gitarrmongot söks på
-      originaltiteln. Play (2011) kan behöva en override.
+      Sex långfilmer plus kortfilmerna Family Again, Autobiographical Scene
+      Number 6882 och Incident by a Bank. Gitarrmongot söks på originaltiteln.
+      Play (2011) kan behöva en override.
     films:
       - title: "Gitarrmongot"
         year: 2004
@@ -380,6 +449,18 @@ sets:
         year: 2017
       - title: "Triangle of Sadness"
         year: 2022
+      - title: "Family Again"
+        year: 2002
+        tmdb_id: 478506
+        note: "Familj igen."
+      - title: "Autobiographical Scene Number 6882"
+        year: 2005
+        tmdb_id: 183786
+        note: "Scen nr: 6882 ur mitt liv."
+      - title: "Incident by a Bank"
+        year: 2010
+        tmdb_id: 183784
+        note: "Händelse vid bank."
 
   "Sean Baker - Les Oubliés de l'Amérique":
     uncertain: false
@@ -399,9 +480,9 @@ sets:
   "Time to Play: Films by Jacques Rozier":
     uncertain: true
     notes: >-
-      Radiance, fem långfilmer. Du côté d'Orouët saknar årtal här eftersom
-      källorna anger både 1971 och 1973. Kortfilmerna Blue Jeans, Paparazzi,
-      Le parti des choses och Lettre de la Sierra Morena är bonus och ingår inte.
+      Radiance, fem långfilmer plus kortfilmerna Blue Jeans, Paparazzi,
+      Le Parti des choses : Bardot et Godard och Lettre de la Sierra Morena.
+      Du côté d'Orouët saknar årtal här eftersom källorna anger både 1971 och 1973.
     films:
       - title: "Adieu Philippine"
         year: 1962
@@ -415,6 +496,21 @@ sets:
         note: "Maine-Ocean Express."
       - title: "Fifi Martingale"
         year: 2001
+      - title: "Blue Jeans"
+        year: 1958
+        tmdb_id: 282750
+        note: "Även daterad 1957."
+      - title: "Paparazzi"
+        year: 1964
+        tmdb_id: 254018
+        note: "Även daterad 1963."
+      - title: "Le Parti des choses : Bardot et Godard"
+        year: 1964
+        tmdb_id: 254019
+        note: "Även daterad 1963."
+      - title: "Lettre de la Sierra Morena"
+        year: 1983
+        tmdb_id: 558221
 
   "Underworld Chronicles: Three Yakuza Fables by Takashi Miike":
     uncertain: true
@@ -435,11 +531,13 @@ sets:
   "The Werner Herzog Collection":
     uncertain: true
     notes: >-
-      BFI, 18 filmer inklusive kortfilmerna som BFI räknar som en del av boxen.
+      BFI. De 18 Herzog-filmerna, inklusive kortfilmerna som BFI räknar som
+      en del av boxen, plus Les Blanks Werner Herzog Eats His Shoe (1980) och
+      Burden of Dreams (1982). De två Les Blank-filmerna är egna rader och
+      ska inte sorteras bort för att regissören är Les Blank och inte Herzog.
       Årtalen för några kortfilmer skiljer sig ett år mellan källor
       (Precautions Against Fanatics, Handicapped Future, The Great Ecstasy of
-      Woodcarver Steiner, Huie's Sermon, God's Angry Man). Burden of Dreams och
-      Werner Herzog Eats His Shoe är Les Blank-bonus och ingår inte.
+      Woodcarver Steiner, Huie's Sermon, God's Angry Man).
       Nosferatu the Vampyre är stavningen (inte Vampire) och avser 1979.
     films:
       - title: "The Unprecedented Defence of the Fortress Deutschkreuz"
@@ -474,17 +572,25 @@ sets:
         year: 1980
       - title: "God's Angry Man"
         year: 1980
+      - title: "Werner Herzog Eats His Shoe"
+        year: 1980
+        tmdb_id: 99189
+        note: "Les Blank. Kortfilm på BFI-boxen."
       - title: "Fitzcarraldo"
         year: 1982
+      - title: "Burden of Dreams"
+        year: 1982
+        tmdb_id: 42124
+        note: "Les Blank. Dokumentär om inspelningen av Fitzcarraldo."
       - title: "Cobra Verde"
         year: 1987
 
   "Wim Wenders: A Curzon Collection":
     uncertain: true
     notes: >-
-      Curzon, 22 långfilmer på 22 skivor. Kortfilmerna (Same Player Shoots Again,
+      Curzon, 22 långfilmer plus kortfilmerna Same Player Shoots Again,
       Silver City Revisited, From the Family of Reptiles, The Island, Room 666,
-      Reverse Angle, Arisha, the Bear and the Stone Ring) är bonus och ingår inte.
+      Reverse Angle och Arisha, the Bear, and the Stone Ring.
       Until the End of the World är regissörsversionen, samma film som 1991.
       Every Thing Will Be Fine stavas med mellanslag. The Scarlet Letter,
       The State of Things och The Salt of the Earth är allmänna titlar.
@@ -537,6 +643,33 @@ sets:
         year: 2014
       - title: "Every Thing Will Be Fine"
         year: 2015
+      - title: "Same Player Shoots Again"
+        year: 1968
+        tmdb_id: 288065
+        note: "Stiftung anger 1967."
+      - title: "Silver City Revisited"
+        year: 1969
+        tmdb_id: 377454
+      - title: "From the Family of Reptiles"
+        year: 1974
+        tmdb_id: 405106
+        note: "Aus der Familie der Panzerechsen. Första delen av Ein Haus für uns."
+      - title: "The Island"
+        year: 1974
+        tmdb_id: 405107
+        note: "Die Insel. Andra delen. Bonus på The Scarlet Letter-skivan."
+      - title: "Room 666"
+        year: 1982
+        tmdb_id: 118257
+        note: "Chambre 666. TMDb-rubriken anger även 1985; premiärdatum 1982-06-02."
+      - title: "Reverse Angle: New York, March 1982"
+        year: 1982
+        tmdb_id: 345186
+        note: "Reverse Angle. Originaltitel Reverse Angle: Ein Brief aus New York."
+      - title: "Arisha, the Bear, and the Stone Ring"
+        year: 1993
+        tmdb_id: 160294
+        note: "Arisha, der Bär und der steinerne Ring. Stiftelsen och Curzon anger 1992."
 
   "The Dollars Trilogy 4K":
     uncertain: false

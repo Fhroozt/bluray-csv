@@ -157,12 +157,18 @@ def _parse_film(set_key: str, index: int, raw: object, path: Path) -> BoxFilm:
         except ValueError as exc:
             raise ConfigError(f"{path}: {set_key!r} film {index}: {exc}") from exc
     note = str(raw.get("note") or "").strip()
+    uncertain = raw.get("uncertain", False)
+    if not isinstance(uncertain, bool):
+        raise ConfigError(
+            f"{path}: uncertain on {set_key!r} film {index} must be true or false."
+        )
     return BoxFilm(
         title=title_text,
         year=year,
         tmdb_id=tmdb_id,
         format=parsed_format,
         note=note,
+        uncertain=uncertain,
     )
 
 

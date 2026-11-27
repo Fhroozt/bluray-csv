@@ -133,7 +133,7 @@ Kartan är ifylld för boxarna i samlingen. Poster med `uncertain: true` ska du 
 - Time to Play: Films by Jacques Rozier (`Du côté d'Orouët` är daterad både 1971 och 1973)
 - Underworld Chronicles (Fudoh är markerad som 4K, Agitator är en allmän titel)
 
-Kortfilmer som bara är bonus ligger i `notes` och är inte egna rader. Jean Vigos fyra filmer, inklusive kortfilmerna, är med eftersom de är boxens innehåll. The Animatrix ligger på Blu-ray inuti 4K-boxen och är markerad `format: bluray`. Sad Hill Unearthed (2017) ingår i Dollars-boxen.
+Kortfilmer som ligger på skivorna och finns som egen film på Letterboxd är egna rader, med titel, år och `tmdb_id` när det finns. Letterboxd hämtar från TMDb, så en TMDb-film räcker som belägg. `uncertain: true` på en filmrad betyder att det inte är bekräftat att just den filmen ligger på skivan. Raden tas ändå med. Ingen listfilter och ingen antals- eller regissörskontroll tar bort filmer som redan står i kartan, så de kan hamna i listan under 100 minuter. Dokumentärer och intervjuer som bara är extramaterial är inte egna rader, utom när utgåvan räknar dem som egna filmer, till exempel Sad Hill Unearthed och Les Blanks Burden of Dreams. Jean Vigos kortfilmer är med. The Animatrix ligger på Blu-ray inuti 4K-boxen och är markerad `format: bluray`.
 
 En titel som ser ut som en box (Collection, Trilogy, Anthology, Films by, N-Film, Chapters, Saga) eller som ligger på flera skivor, och som saknas i kartan, fylls i automatiskt. Se nästa avsnitt. Flera skivor är ofta bara en film med bonusdisc. Tysta den så här:
 
@@ -146,7 +146,7 @@ not_box_sets:
 
 ## Automatisk boxmatchning
 
-För varje ny, olöst titel provas källorna i den här ordningen. Första säkra träffen vinner och skrivs in i `config/box_sets.yaml` med fältet `source`. Nästa körning rör inte den boxen igen.
+För varje ny, olöst titel provas källorna i den här ordningen. Första säkra träffen vinner och skrivs in i `config/box_sets.yaml` med fältet `source`. Nästa körning rör inte den boxen igen. En box som redan står i kartan slås inte upp på nytt, och filmerna i den tas inte bort för att regissören eller skivantalet inte stämmer. Det gäller Les Blanks filmer i Herzog-boxen, filmerna som inte är Refns i Pusher-boxen, och kortfilmerna.
 
 1. **blu-ray.com produktsida** (`source: bluray-com`). Sökning på EAN, UPC eller titel, sedan en enda produktsida (`/movies/<slug>/<id>/`). Listan under "This Blu-ray bundle includes the following titles" används, tillsammans med ett angivet filmantal som `4 Movies`. Stämmer inte antalet med listan, eller med ett antal i själva titeln, kastas träffen. Sidan märks `uncertain: false` när filmantalet finns och stämmer, annars `uncertain: true`. Högst ett produktuppslag per ny titel och körning, några sekunder mellan anropen, vanlig webbläsar-User-Agent och gzip. Ett svar som inte är HTTP 200, eller som innehåller `error42`, stoppar blu-ray.com för resten av körningen och nästa källa provas. Samlingssidor crawlas inte. Stäng av med `resolvers.bluray_com: false` i `config/box_sets.yaml`. Standard är på.
 2. **TMDb-samling** (`source: tmdb-collection`). Används bara när titeln själv säger hur många filmer det är (`5-Film`, `Trilogy` = 3, `4 Chapters`, `Three Films`). Antalet måste stämma exakt. En person som namnges i titeln, till exempel Daniel Craig eller Sean Connery, måste höra till filmerna. Antalet ska också vara rimligt mot antalet skivor. Stämmer det inte kastas samlingen, och verktyget lägger aldrig till fler filmer än titeln anger.

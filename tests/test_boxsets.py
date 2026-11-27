@@ -135,6 +135,39 @@ sets:
     assert expansion.films[0].year is None
 
 
+def test_uncertain_short_stays_when_the_disc_count_is_lower(tmp_path: Path):
+    path = tmp_path / "box.yaml"
+    path.write_text(
+        """
+sets:
+  "Director Collection":
+    notes: "Kortfilmen är inte bekräftad på skivan."
+    films:
+      - title: "Feature"
+        year: 1990
+      - title: "Maybe Short"
+        year: 1991
+        tmdb_id: 12
+        uncertain: true
+""",
+        encoding="utf-8",
+    )
+    config = load_box_sets(path)
+    short = config.find("Director Collection")
+    assert short is not None
+    assert short.films[1].uncertain is True
+    discs = parse_rows([{"Title": "Director Collection", "Blu-ray discs": "1"}])
+    expansion = expand_discs(discs, config, {})
+    assert [film.query_title for film in expansion.films] == ["Feature", "Maybe Short"]
+    assert expansion.films[1].tmdb_id == 12
+
+    from br2lb.boxresolve import render_box_review
+
+    report = render_box_review(config, [])
+    assert "Maybe Short" in report
+    assert "Filmer markerade som osäkra" in report
+
+
 def test_user_skip_list_beats_a_mapped_set(tmp_path: Path):
     path = tmp_path / "box.yaml"
     path.write_text(BOX_YAML, encoding="utf-8")
