@@ -3,10 +3,10 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 
-from br2lb.archive import archive_export
+from br2lb.archive import STOCKHOLM, archive_export, load_archive_keep, parse_archive_moment
 from br2lb.bluray_web import BlurayComClient
 from br2lb.boxresolve import LlmClient
 from br2lb.models import ConfigError
@@ -57,7 +57,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     archive_parser.add_argument("--export", type=Path, default=None)
     archive_parser.add_argument("--archive-dir", type=Path, default=None)
-    archive_parser.add_argument("--date", default=None, help="Archive date as YYYY-MM-DD. Defaults to today.")
+    archive_parser.add_argument(
+        "--date",
+        default=None,
+        help="Archive timestamp as YYYY-MM-DD_HHMMSS in Europe/Stockholm. Defaults to now.",
+    )
+    archive_parser.add_argument(
+        "--keep",
+        type=int,
+        default=None,
+        help="How many archive files to keep. Defaults to keep in config/archive.yaml.",
+    )
 
     args = parser.parse_args(argv)
     root = _repo_root()
@@ -107,8 +117,17 @@ def main(argv: list[str] | None = None) -> int:
 def _archive_export(args, root: Path) -> int:
     export_path = args.export or root / "data" / "export.csv"
     archive_dir = args.archive_dir or root / "data" / "archive"
-    day = date.fromisoformat(args.date) if args.date else date.today()
-    destination = archive_export(export_path, archive_dir, day)
+    try:
+        moment = parse_archive_moment(args.date) if args.date else datetime.now(STOCKHOLM)
+        keep = (
+            args.keep
+            if args.keep is not None
+            else load_archive_keep(root / "config" / "archive.yaml")
+        )
+    except (ValueError, ConfigError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    destination = archive_export(export_path, archive_dir, moment, keep=keep)
     if destination is None:
         print("Nothing new to convert: data/export.csv is not present.", file=sys.stderr)
         return 0

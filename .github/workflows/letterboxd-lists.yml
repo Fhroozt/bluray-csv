@@ -116,7 +116,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # -A stages the new archive file and the removal of data/export.csv.
+          # -A stages the new archive file, the removal of data/export.csv,
+          # and older archive files deleted by pruning.
           git add -A output cache/tmdb.json config/box_sets.yaml data
           if git diff --cached --quiet; then
             echo "No changes to commit."
