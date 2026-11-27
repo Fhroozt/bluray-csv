@@ -199,5 +199,5 @@ def test_workflow_does_not_call_hashfiles_at_job_level():
     assert "hashFiles" not in text
     assert "Nothing new to convert: data/export.csv is not present." in text
     assert "br2lb archive-export" in text
-    assert "git add -A output cache/tmdb.json config/box_sets.yaml data" in text
+    assert "git add -A output cache/tmdb.json cache/gemini_runtimes.json config/box_sets.yaml config/runtimes.yaml data" in text
     assert "older archive files deleted by pruning" in text

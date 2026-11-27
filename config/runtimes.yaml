@@ -1,0 +1,8 @@
+# Manuell speltid i minuter, nycklad på TMDb-id.
+# Värdet vinner över både TMDb och ett Gemini-svar.
+# Inga filmer är undantagna här. Saknas speltid hos TMDb frågas Gemini.
+#
+# overrides:
+#   12345: 90
+
+overrides: {}
