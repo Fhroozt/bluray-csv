@@ -109,12 +109,13 @@ class MovieDetails:
 
 @dataclass
 class LibraryFilm:
-    """One resolved film, with every owned format folded together."""
+    """One owned copy of a resolved film. Two discs stay two copies."""
 
     movie: MovieDetails
     formats: set[str] = field(default_factory=set)
     sources: list[str] = field(default_factory=list)
     queries: list[str] = field(default_factory=list)
+    review: str = ""
 
 
 @dataclass

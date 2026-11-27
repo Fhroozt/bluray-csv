@@ -125,10 +125,14 @@ def render_diff(
     previous: list[dict[str, str]] | None,
     current: list[dict[str, str]],
 ) -> str:
-    old_map = {} if previous is None else {_row_key(row): row for row in previous}
-    new_map = {_row_key(row): row for row in current}
-    added = [new_map[key] for key in new_map if key not in old_map]
-    removed = [old_map[key] for key in old_map if key not in new_map]
+    old_counts, old_rows = _tally(previous)
+    new_counts, new_rows = _tally(current)
+    added = []
+    for key, count in new_counts.items():
+        added.extend([new_rows[key]] * max(0, count - old_counts.get(key, 0)))
+    removed = []
+    for key, count in old_counts.items():
+        removed.extend([old_rows[key]] * max(0, count - new_counts.get(key, 0)))
     lines = [f"# {name}", ""]
     if previous is None:
         lines.append(f"Ingen tidigare `{filename}`. Alla rader räknas som nya.")
@@ -164,10 +168,16 @@ def render_summary(
         "# Sammanfattning",
         "",
         f"- Skivor i exporten: {disc_count}",
-        f"- Filmer efter box-split (före dubblettborttagning): {film_count}",
+        f"- Filmer efter box-split: {film_count}",
         f"- Matchade filmer: {matched}",
         f"- Omatchade: {unmatched}",
         f"- TV/övrigt överhoppat: {skipped}",
+        "",
+        "Matchade + omatchade = filmer efter box-split. Varje skiva är en egen rad. "
+        "Överhoppade titlar blir inga filmrader.",
+        "",
+        "En film med mer än ett exemplar får en anteckning i kolumnen Review, "
+        "som Letterboxd lägger i listans Notes. Inom en lista finns filmen en gång.",
         "",
     ]
     for build, size, diff_path in builds:
@@ -225,6 +235,18 @@ def _status_sv(status: str) -> str:
         "not-found": "TMDb-id finns inte",
         "empty": "tom titel",
     }.get(status, status)
+
+
+def _tally(
+    rows: list[dict[str, str]] | None,
+) -> tuple[dict[str, int], dict[str, dict[str, str]]]:
+    counts: dict[str, int] = {}
+    exemplars: dict[str, dict[str, str]] = {}
+    for row in rows or []:
+        key = _row_key(row)
+        counts[key] = counts.get(key, 0) + 1
+        exemplars.setdefault(key, row)
+    return counts, exemplars
 
 
 def _row_key(row: dict[str, str]) -> str:

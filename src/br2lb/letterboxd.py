@@ -6,13 +6,48 @@ from pathlib import Path
 
 from br2lb.models import LibraryFilm
 
-COLUMNS = ["tmdbID", "imdbID", "Title", "Year", "Directors"]
+COLUMNS = ["tmdbID", "imdbID", "Title", "Year", "Directors", "Review"]
+# Letterboxd writes a list entry's Notes from the Review column.
+_FORMAT_ORDER = ("bluray", "4k")
+_FORMAT_LABELS = {"bluray": "Blu-ray", "4k": "4K", "dvd": "DVD"}
 # Letterboxd's importer asks for backslash-escaped quotes inside quoted fields,
 # and rejects a space after the delimiting comma.
 LETTERBOXD_LIMIT_BYTES = 1_000_000
 
 
-def rows_from_films(films: list[LibraryFilm]) -> list[dict[str, str]]:
+def ownership_note(counts: dict[str, int]) -> str:
+    """Copy counts across the collection, or empty when there is only one copy."""
+    total = sum(counts.values())
+    if total <= 1:
+        return ""
+    parts: list[str] = []
+    seen: set[str] = set()
+    for fmt in _FORMAT_ORDER:
+        count = counts.get(fmt, 0)
+        if count:
+            parts.append(f"{count}x {_FORMAT_LABELS[fmt]}")
+            seen.add(fmt)
+    for fmt in sorted(counts):
+        if fmt in seen or not counts[fmt]:
+            continue
+        parts.append(f"{counts[fmt]}x {_FORMAT_LABELS.get(fmt, fmt)}")
+    return ", ".join(parts)
+
+
+def ownership_notes(films: list[LibraryFilm]) -> dict[int, str]:
+    counts: dict[int, dict[str, int]] = {}
+    for film in films:
+        bucket = counts.setdefault(film.movie.tmdb_id, {})
+        for fmt in film.formats:
+            bucket[fmt] = bucket.get(fmt, 0) + 1
+    return {tmdb_id: ownership_note(bucket) for tmdb_id, bucket in counts.items() if ownership_note(bucket)}
+
+
+def rows_from_films(
+    films: list[LibraryFilm],
+    notes: dict[int, str] | None = None,
+) -> list[dict[str, str]]:
+    owned = notes or {}
     rows: list[dict[str, str]] = []
     for film in films:
         movie = film.movie
@@ -23,9 +58,18 @@ def rows_from_films(films: list[LibraryFilm]) -> list[dict[str, str]]:
                 "Title": movie.title,
                 "Year": "" if movie.year is None else str(movie.year),
                 "Directors": ", ".join(movie.directors),
+                "Review": _join_notes(film.review, owned.get(movie.tmdb_id, "")),
             }
         )
     return rows
+
+
+def _join_notes(existing: str, extra: str) -> str:
+    existing = existing.strip()
+    extra = extra.strip()
+    if existing and extra:
+        return f"{existing} | {extra}"
+    return existing or extra
 
 
 def write_letterboxd(path: Path, rows: list[dict[str, str]]) -> int:

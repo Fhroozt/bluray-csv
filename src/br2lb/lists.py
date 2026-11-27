@@ -176,6 +176,10 @@ def apply_list(spec: ListSpec, library: list[LibraryFilm]) -> ListBuild:
         film.movie.year or 0,
         film.movie.tmdb_id,
     ))
+    selected = _one_per_film(selected)
+    missing_runtime = _one_per_film(missing_runtime)
+    selected_ids = {film.movie.tmdb_id for film in selected}
+    missing_runtime = [film for film in missing_runtime if film.movie.tmdb_id not in selected_ids]
     unmatched_includes = [
         ref for ref in spec.include if not any(_matches_ref(ref, film) for film in library)
     ]
@@ -185,6 +189,17 @@ def apply_list(spec: ListSpec, library: list[LibraryFilm]) -> ListBuild:
         missing_runtime=missing_runtime,
         unmatched_includes=unmatched_includes,
     )
+
+
+def _one_per_film(films: list[LibraryFilm]) -> list[LibraryFilm]:
+    seen: set[int] = set()
+    kept: list[LibraryFilm] = []
+    for film in films:
+        if film.movie.tmdb_id in seen:
+            continue
+        seen.add(film.movie.tmdb_id)
+        kept.append(film)
+    return kept
 
 
 def _passes_filters(spec: ListSpec, film: LibraryFilm) -> bool:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from br2lb.boxresolve import auto_resolve_sets
 from br2lb.boxsets import expand_discs, load_box_sets
-from br2lb.letterboxd import read_letterboxd, rows_from_films, write_letterboxd
+from br2lb.letterboxd import ownership_notes, read_letterboxd, rows_from_films, write_letterboxd
 from br2lb.lists import apply_list, load_lists, load_overrides, lookup_override
 from br2lb.match import choose
 from br2lb.models import FilmCopy, LibraryFilm, SearchHit, Unmatched
@@ -50,12 +50,13 @@ def generate(
     reports = output_dir / "reports"
     reports.mkdir(parents=True, exist_ok=True)
 
+    notes = ownership_notes(library)
     summary_builds = []
     for spec in specs:
         build = apply_list(spec, library)
         csv_path = output_dir / spec.filename
         previous = read_letterboxd(csv_path)
-        rows = rows_from_films(build.films)
+        rows = rows_from_films(build.films, notes)
         size = write_letterboxd(csv_path, rows)
         diff_name = f"reports/{Path(spec.filename).stem}.diff.md"
         (output_dir / diff_name).write_text(
@@ -126,9 +127,8 @@ class Resolver:
         self.refresh_unmatched = refresh_unmatched
 
     def resolve(self, copies: list[FilmCopy]) -> tuple[list[LibraryFilm], list[Unmatched]]:
-        library: dict[int, LibraryFilm] = {}
+        library: list[LibraryFilm] = []
         unmatched: list[Unmatched] = []
-        seen_unmatched: set[tuple] = set()
         for copy in copies:
             movie, problem = self._one(copy)
             if movie is None:
@@ -138,22 +138,24 @@ class Resolver:
                     f"unmatched: {copy.query_title} ({problem.status})",
                     file=sys.stderr,
                 )
-                key = (problem.query_title, problem.year, problem.source_title, problem.status)
-                if key not in seen_unmatched:
-                    seen_unmatched.add(key)
-                    unmatched.append(problem)
+                unmatched.append(problem)
                 continue
             print(f"matched: {copy.query_title} -> {movie.title} [{movie.tmdb_id}]", file=sys.stderr)
-            entry = library.get(movie.tmdb_id)
-            if entry is None:
-                entry = LibraryFilm(movie=movie)
-                library[movie.tmdb_id] = entry
-            entry.formats.add(copy.format)
-            _append_unique(entry.sources, copy.source_title)
-            _append_unique(entry.queries, copy.query_title)
-        ordered = list(library.values())
-        ordered.sort(key=lambda film: film.movie.tmdb_id)
-        return ordered, unmatched
+            library.append(
+                LibraryFilm(
+                    movie=movie,
+                    formats={copy.format},
+                    sources=[copy.source_title] if copy.source_title else [],
+                    queries=[copy.query_title] if copy.query_title else [],
+                )
+            )
+        library.sort(key=lambda film: (
+            film.movie.title.casefold(),
+            film.movie.year or 0,
+            film.movie.tmdb_id,
+            film.sources[0].casefold() if film.sources else "",
+        ))
+        return library, unmatched
 
     def _one(self, copy: FilmCopy):
         tmdb_id = copy.tmdb_id
@@ -252,7 +254,3 @@ def _hit_from_dict(raw: dict) -> SearchHit:
         vote_count=int(raw.get("vote_count") or 0),
     )
 
-
-def _append_unique(values: list[str], value: str) -> None:
-    if value and value not in values:
-        values.append(value)

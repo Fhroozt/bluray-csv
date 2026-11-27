@@ -1,7 +1,9 @@
 from br2lb.letterboxd import (
     exceeds_letterboxd_limit,
+    ownership_note,
     read_letterboxd,
     render_csv,
+    rows_from_films,
     write_letterboxd,
 )
 from br2lb.lists import apply_list
@@ -90,8 +92,8 @@ def test_letterboxd_csv_quotes_the_way_the_importer_asks(tmp_path):
         ]
     )
     assert text == (
-        "tmdbID,imdbID,Title,Year,Directors\n"
-        '550,tt0137523,"Say \\"Hello\\"",1999,"Lana Wachowski, Lilly Wachowski"\n'
+        "tmdbID,imdbID,Title,Year,Directors,Review\n"
+        '550,tt0137523,"Say \\"Hello\\"",1999,"Lana Wachowski, Lilly Wachowski",\n'
     )
     assert ", " not in text.split("\n")[0]
     path = tmp_path / "list.csv"
@@ -113,6 +115,16 @@ def test_letterboxd_csv_quotes_the_way_the_importer_asks(tmp_path):
     assert rows[0]["Directors"] == "Lana Wachowski, Lilly Wachowski"
     assert not exceeds_letterboxd_limit(len(text.encode("utf-8")))
     assert exceeds_letterboxd_limit(1_000_000)
+
+
+def test_ownership_note_orders_formats_and_appends_to_an_existing_review():
+    assert ownership_note({"bluray": 1}) == ""
+    assert ownership_note({"bluray": 8}) == "8x Blu-ray"
+    assert ownership_note({"dvd": 2, "4k": 1, "bluray": 1}) == "1x Blu-ray, 1x 4K, 2x DVD"
+    film = movie(550, "Fight Club", 1999, 139, ["Drama"])
+    owned = LibraryFilm(movie=film, formats={"bluray"}, sources=["Fight Club"], review="Already noted")
+    row = rows_from_films([owned], {550: "1x Blu-ray, 1x 4K"})[0]
+    assert row["Review"] == "Already noted | 1x Blu-ray, 1x 4K"
 
 
 def test_diff_lists_added_and_removed_titles():
