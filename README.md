@@ -99,7 +99,7 @@ Lägg till en lista genom att kopiera ett block:
 ```
 
 - `formats` kan vara `4k`, `bluray` och `dvd`. Utelämna fältet om alla format ska med. En DVD-skiva (inga Blu-ray-skivor i exporten, och titeln slutar inte på ` 4K`) får formatet `dvd`.
-- `min_runtime` och `max_runtime` är inklusive, i minuter. Under 100 minuter är alltså `max_runtime: 99`. Speltiden kommer från TMDb. Saknas den utelämnas filmen från listor som har en speltidsregel, och titeln nämns i sammanfattningen.
+- `min_runtime` och `max_runtime` är inklusive, i minuter. Under 100 minuter är alltså `max_runtime: 99`. Speltiden kommer från TMDb. Saknas den frågar verktyget Gemini, om en nyckel finns, och sparar svaret i `cache/gemini_runtimes.json` så att det inte frågas igen. Svaret används i listan under 100 minuter. En manuell rad i `config/runtimes.yaml` vinner över både TMDb och Gemini. Är svaret `null`, eller saknas nyckel, utelämnas filmen från listor med en speltidsregel och titeln nämns i sammanfattningen. Alla sådana speltider listas i `output/reports/runtimes.md`.
 - `genres.include` kräver minst en av genrerna. `genres.exclude` tar bort filmen om den har någon av dem. Namnen är TMDb:s engelska: Action, Adventure, Animation, Comedy, Crime, Documentary, Drama, Family, Fantasy, History, Horror, Music, Mystery, Romance, Science Fiction, TV Movie, Thriller, War, Western.
 - `include` tar med filmen även om reglerna säger nej. `exclude` tar bort den även om reglerna säger ja. `exclude` vinner över `include`.
 

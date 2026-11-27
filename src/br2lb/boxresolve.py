@@ -614,15 +614,57 @@ class LlmClient:
             "If the product is one film, return {\"films\": []}. "
             "Do not include more films than expected_films when that number is present."
         )
+        text, error = self._complete(system, json.dumps(prompt, ensure_ascii=False))
+        if text is None:
+            return None, error
+        films = _films_from_llm(text)
+        if films is None:
+            return None, "llm: response was not a film list"
+        if len(films) < 2:
+            return None, "llm: fewer than 2 films"
+        if cap is not None and len(films) > cap:
+            return None, f"llm: returned {len(films)} films, more than the cap of {cap}"
+        return (
+            Proposal(
+                films=films,
+                source="llm",
+                uncertain=True,
+                notes=(
+                    f"Förslag från språkmodellen {self.model}. "
+                    "Kontrollera varje film innan listan används."
+                ),
+            ),
+            "",
+        )
+
+    def ask_runtime(self, movie) -> tuple[dict | None, str]:
+        """Ask for a runtime. A parsed answer may have runtime_minutes null."""
+        prompt = {
+            "title": movie.title,
+            "original_title": movie.original_title,
+            "year": movie.year,
+            "directors": list(movie.directors),
+            "tmdb_id": movie.tmdb_id,
+        }
+        system = (
+            "You look up one film's runtime in minutes. Reply with JSON only, "
+            '{"runtime_minutes": 91, "confidence": "high", "source": "where the number comes from"}. '
+            "Use null for runtime_minutes, confidence, and source when you do not know. "
+            "Do not invent a number."
+        )
+        text, error = self._complete(system, json.dumps(prompt, ensure_ascii=False))
+        if text is None:
+            return None, error
+        parsed = _runtime_from_llm(text)
+        if parsed is None:
+            return None, "llm: runtime response was not usable"
+        return parsed, ""
+
+    def _complete(self, system: str, user: str) -> tuple[str | None, str]:
         body = json.dumps(
             {
                 "systemInstruction": {"parts": [{"text": system}]},
-                "contents": [
-                    {
-                        "role": "user",
-                        "parts": [{"text": json.dumps(prompt, ensure_ascii=False)}],
-                    }
-                ],
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
                 "generationConfig": {
                     "temperature": 0,
                     "responseMimeType": "application/json",
@@ -646,25 +688,7 @@ class LlmClient:
             return None, f"llm: HTTP {exc.code} {detail[:160]}".rstrip()
         except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as exc:
             return None, f"llm: {redact(str(exc), self.api_key)}"
-        films = _films_from_llm(_gemini_text(payload))
-        if films is None:
-            return None, "llm: response was not a film list"
-        if len(films) < 2:
-            return None, "llm: fewer than 2 films"
-        if cap is not None and len(films) > cap:
-            return None, f"llm: returned {len(films)} films, more than the cap of {cap}"
-        return (
-            Proposal(
-                films=films,
-                source="llm",
-                uncertain=True,
-                notes=(
-                    f"Förslag från språkmodellen {self.model}. "
-                    "Kontrollera varje film innan listan används."
-                ),
-            ),
-            "",
-        )
+        return _gemini_text(payload), ""
 
 
 def _gemini_text(payload: dict) -> str:
@@ -700,6 +724,49 @@ def _films_from_llm(content: str) -> list[ProposedFilm] | None:
             )
         )
     return films
+
+
+def _runtime_from_llm(content: str) -> dict | None:
+    text = content.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict) or "runtime_minutes" not in data:
+        return None
+    minutes = _minutes(data.get("runtime_minutes"))
+    if data.get("runtime_minutes") is not None and minutes is None:
+        return None
+    return {
+        "runtime_minutes": minutes,
+        "confidence": _optional_text(data.get("confidence")),
+        "source": _optional_text(data.get("source")),
+    }
+
+
+def _minutes(value: object) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value > 0 else None
+    if isinstance(value, float) and value.is_integer():
+        return int(value) if value > 0 else None
+    if isinstance(value, str) and value.strip().isdigit():
+        number = int(value.strip())
+        return number if number > 0 else None
+    return None
+
+
+def _optional_text(value: object) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text[:300] if text else None
 
 
 def _read_error(exc: urllib.error.HTTPError) -> str:
