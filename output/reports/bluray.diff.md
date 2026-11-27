@@ -4,13 +4,13 @@ Jämfört med föregående `bluray.csv`.
 
 - Tidigare: 232
 - Nu: 232
-- Tillagda: 0
-- Borttagna: 0
+- Tillagda: 1
+- Borttagna: 1
 
 ## Tillagda
 
-Inga.
+- Take Out (2024) — tmdb 37736
 
 ## Borttagna
 
-Inga.
+- Take Out (2005) — tmdb 1006006

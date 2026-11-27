@@ -15,12 +15,9 @@ En film med mer än ett exemplar får en anteckning i kolumnen Review, som Lette
 Speltid under 100 minuter, alla format.
 
 - Fil: `output/under-100-minutes.csv`
-- Filmer: 93
+- Filmer: 95
 - Diff: `reports/under-100-minutes.diff.md`
-- Storlek: 5139 byte
-- Utan känd speltid (utelämnade eftersom listan har en speltidsregel): 2
-  - Take Out (tmdb 1006006)
-  - Villa Vennely (tmdb 308896)
+- Storlek: 5248 byte
 
 ## Filmer på Blu-ray
 
@@ -29,7 +26,7 @@ Vanlig Blu-ray, inte 4K.
 - Fil: `output/bluray.csv`
 - Filmer: 232
 - Diff: `reports/bluray.diff.md`
-- Storlek: 12761 byte
+- Storlek: 12777 byte
 
 ## Filmer på 4K UHD
 
