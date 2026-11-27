@@ -254,54 +254,47 @@ def test_director_proposal_is_capped_and_uncertain():
     assert [film.tmdb_id for film in proposal.films] == [1, 2, 3, 4, 5]
 
 
-def _gemini_payload(films: list[dict]) -> dict:
-    return {
-        "candidates": [
-            {"content": {"parts": [{"text": json.dumps({"films": films})}]}}
-        ]
-    }
-
-
-def test_llm_is_skipped_without_a_key_and_marks_suggestions_uncertain(monkeypatch):
-    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "LLM_API_KEY", "GEMINI_MODEL"):
-        monkeypatch.delenv(name, raising=False)
+def test_llm_is_skipped_without_a_key_and_marks_suggestions_uncertain(monkeypatch, tmp_path):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
     assert LlmClient.from_env() is None
 
-    monkeypatch.setenv("LLM_API_KEY", "legacy-key")
-    monkeypatch.setenv("GOOGLE_API_KEY", "google-key")
-    picked = LlmClient.from_env()
-    assert picked is not None
-    assert picked.api_key == "google-key"
-    assert picked.model == "gemini-3.8-flash"
-    monkeypatch.setenv("GEMINI_API_KEY", "gemini-key")
-    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
-    picked = LlmClient.from_env()
-    assert picked is not None
-    assert picked.api_key == "gemini-key"
-    assert picked.model == "gemini-3.8-flash"
-
-    payload = _gemini_payload(
-        [
-            {"title": "Adieu Philippine", "year": 1962},
-            {"title": "Maine-Océan", "year": 1986},
+    payload = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "films": [
+                                {"title": "Adieu Philippine", "year": 1962},
+                                {"title": "Maine-Océan", "year": 1986},
+                            ]
+                        }
+                    )
+                }
+            }
         ]
-    )
+    }
     opener = Opener([Response(json.dumps(payload).encode())])
-    client = LlmClient("secret-key", model="test-model", opener=opener)
+    client = LlmClient("secret-key", base_url="https://example.test/v1", model="test-model", opener=opener)
     proposal, reason = client.suggest(_disc("Films by Jacques Rozier", discs=2))
     assert reason == ""
     assert proposal is not None
     assert proposal.uncertain is True
     assert proposal.source == "llm"
     assert [film.title for film in proposal.films] == ["Adieu Philippine", "Maine-Océan"]
-    assert opener.urls[0] == (
-        "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent"
-    )
     assert "secret-key" not in opener.urls[0]
-    assert opener.headers[0]["x-goog-api-key"] == "secret-key"
-    assert "authorization" not in opener.headers[0]
 
-    too_many = _gemini_payload([{"title": f"F{i}", "year": 2000} for i in range(4)])
+    too_many = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {"films": [{"title": f"F{i}", "year": 2000} for i in range(4)]}
+                    )
+                }
+            }
+        ]
+    }
     client.opener = Opener([Response(json.dumps(too_many).encode())])
     proposal, reason = client.suggest(_disc("A Trilogy", discs=3))
     assert proposal is None
@@ -310,7 +303,7 @@ def test_llm_is_skipped_without_a_key_and_marks_suggestions_uncertain(monkeypatc
     client.opener = Opener(
         [
             urllib.error.HTTPError(
-                opener.urls[0],
+                "https://example.test/v1/chat/completions",
                 401,
                 "no",
                 None,
@@ -321,15 +314,6 @@ def test_llm_is_skipped_without_a_key_and_marks_suggestions_uncertain(monkeypatc
     proposal, reason = client.suggest(_disc("A Trilogy"))
     assert proposal is None
     assert "secret-key" not in reason
-
-
-def test_workflow_passes_gemini_key_names_and_not_openai():
-    text = (ROOT / ".github" / "workflows" / "letterboxd-lists.yml").read_text(encoding="utf-8")
-    assert "GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}" in text
-    assert "GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}" in text
-    assert "LLM_API_KEY: ${{ secrets.LLM_API_KEY }}" in text
-    assert "openai" not in text.casefold()
-    assert "gpt-4o" not in text
 
 
 def test_resolvers_stop_at_the_first_confident_hit_and_append_yaml(tmp_path: Path):

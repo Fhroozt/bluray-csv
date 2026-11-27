@@ -571,32 +571,23 @@ def _sets_end(text: str) -> int:
     return len(text)
 
 
-GEMINI_API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
-# First match wins. LLM_API_KEY is the name the workflow used to read before
-# this step called Gemini, so an existing secret under that name still works.
-_GEMINI_KEY_ENVS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "LLM_API_KEY")
-
-
 class LlmClient:
-    """Gemini generateContent client. Missing when no API key is set."""
+    """OpenAI-compatible chat client. Constructed only when ``LLM_API_KEY`` is set."""
 
-    def __init__(self, api_key: str, *, model: str, opener=None):
+    def __init__(self, api_key: str, *, base_url: str, model: str, opener=None):
         self.api_key = api_key
+        self.base_url = base_url.rstrip("/")
         self.model = model
         self.opener = opener or urllib.request.urlopen
 
     @classmethod
     def from_env(cls, opener=None) -> LlmClient | None:
-        key = ""
-        for name in _GEMINI_KEY_ENVS:
-            key = os.environ.get(name, "").strip()
-            if key:
-                break
+        key = os.environ.get("LLM_API_KEY", "").strip()
         if not key:
             return None
-        model = os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-        return cls(key, model=model, opener=opener)
+        base = os.environ.get("LLM_API_BASE", "https://api.openai.com/v1").strip()
+        model = os.environ.get("LLM_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini"
+        return cls(key, base_url=base or "https://api.openai.com/v1", model=model, opener=opener)
 
     def suggest(self, disc: Disc) -> tuple[Proposal | None, str]:
         expected = expected_film_count(disc.title)
@@ -614,10 +605,36 @@ class LlmClient:
             "If the product is one film, return {\"films\": []}. "
             "Do not include more films than expected_films when that number is present."
         )
-        text, error = self._complete(system, json.dumps(prompt, ensure_ascii=False))
-        if text is None:
-            return None, error
-        films = _films_from_llm(text)
+        body = json.dumps(
+            {
+                "model": self.model,
+                "temperature": 0,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
+                ],
+            }
+        ).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=body,
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with self.opener(request, timeout=60) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = redact(_read_error(exc), self.api_key)
+            return None, f"llm: HTTP {exc.code} {detail[:160]}".rstrip()
+        except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as exc:
+            return None, f"llm: {redact(str(exc), self.api_key)}"
+        content = _message_content(payload)
+        films = _films_from_llm(content)
         if films is None:
             return None, "llm: response was not a film list"
         if len(films) < 2:
@@ -637,67 +654,16 @@ class LlmClient:
             "",
         )
 
-    def ask_runtime(self, movie) -> tuple[dict | None, str]:
-        """Ask for a runtime. A parsed answer may have runtime_minutes null."""
-        prompt = {
-            "title": movie.title,
-            "original_title": movie.original_title,
-            "year": movie.year,
-            "directors": list(movie.directors),
-            "tmdb_id": movie.tmdb_id,
-        }
-        system = (
-            "You look up one film's runtime in minutes. Reply with JSON only, "
-            '{"runtime_minutes": 91, "confidence": "high", "source": "where the number comes from"}. '
-            "Use null for runtime_minutes, confidence, and source when you do not know. "
-            "Do not invent a number."
-        )
-        text, error = self._complete(system, json.dumps(prompt, ensure_ascii=False))
-        if text is None:
-            return None, error
-        parsed = _runtime_from_llm(text)
-        if parsed is None:
-            return None, "llm: runtime response was not usable"
-        return parsed, ""
 
-    def _complete(self, system: str, user: str) -> tuple[str | None, str]:
-        body = json.dumps(
-            {
-                "systemInstruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "user", "parts": [{"text": user}]}],
-                "generationConfig": {
-                    "temperature": 0,
-                    "responseMimeType": "application/json",
-                },
-            }
-        ).encode("utf-8")
-        request = urllib.request.Request(
-            f"{GEMINI_API_ROOT}/{self.model}:generateContent",
-            data=body,
-            headers={
-                "x-goog-api-key": self.api_key,
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
-        try:
-            with self.opener(request, timeout=60) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = redact(_read_error(exc), self.api_key)
-            return None, f"llm: HTTP {exc.code} {detail[:160]}".rstrip()
-        except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as exc:
-            return None, f"llm: {redact(str(exc), self.api_key)}"
-        return _gemini_text(payload), ""
-
-
-def _gemini_text(payload: dict) -> str:
-    candidates = payload.get("candidates") or []
-    if not candidates:
+def _message_content(payload: dict) -> str:
+    choices = payload.get("choices") or []
+    if not choices:
         return ""
-    content = (candidates[0] or {}).get("content") or {}
-    parts = content.get("parts") or []
-    return "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+    message = choices[0].get("message") or {}
+    content = message.get("content") or ""
+    if isinstance(content, list):
+        return "".join(part.get("text", "") for part in content if isinstance(part, dict))
+    return str(content)
 
 
 def _films_from_llm(content: str) -> list[ProposedFilm] | None:
@@ -724,49 +690,6 @@ def _films_from_llm(content: str) -> list[ProposedFilm] | None:
             )
         )
     return films
-
-
-def _runtime_from_llm(content: str) -> dict | None:
-    text = content.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*", "", text)
-        text = re.sub(r"\s*```$", "", text)
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(data, dict) or "runtime_minutes" not in data:
-        return None
-    minutes = _minutes(data.get("runtime_minutes"))
-    if data.get("runtime_minutes") is not None and minutes is None:
-        return None
-    return {
-        "runtime_minutes": minutes,
-        "confidence": _optional_text(data.get("confidence")),
-        "source": _optional_text(data.get("source")),
-    }
-
-
-def _minutes(value: object) -> int | None:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value if value > 0 else None
-    if isinstance(value, float) and value.is_integer():
-        return int(value) if value > 0 else None
-    if isinstance(value, str) and value.strip().isdigit():
-        number = int(value.strip())
-        return number if number > 0 else None
-    return None
-
-
-def _optional_text(value: object) -> str | None:
-    if value is None:
-        return None
-    text = str(value).strip()
-    return text[:300] if text else None
 
 
 def _read_error(exc: urllib.error.HTTPError) -> str:
