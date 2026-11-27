@@ -1,0 +1,171 @@
+# Boxar att granska
+
+Nya träffar skrivs in i `config/box_sets.yaml` och löses inte om. Poster med `uncertain: true` är förslag och ska läsas innan du litar på listan.
+
+## Nya den här körningen
+
+Inga.
+
+## Kunde inte lösas
+
+- **After Hours 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **All the President's Men 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+  - director-filmography: no TMDb person named All the President
+- **Almost Famous 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Anora 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Avatar**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Babylon 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Ben-Hur 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Bourne Identity 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Bourne Supremacy 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Bourne Ultimatum 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Catch Me If You Can 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Central Station 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Cinema Paradiso 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Conclave 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Crimson Rivers 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Dark Knight**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Dark Knight Rises**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Despicable Me**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Fight Club 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Ford v Ferrari 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Godzilla Minus One 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **La Haine 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **A Hard Day's Night 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+  - director-filmography: no TMDb person named A Hard Day
+- **The Hunger Games**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Hunger Games: Catching Fire**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Hunger Games: Mockingjay - Part 2**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Inception**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Insomnia 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Interstellar**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Irreversible**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Knight and Day**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Limitless**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Minority Report 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Monkey Man 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Nouvelle Vague 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Oppenheimer 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Priscilla 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Punch-Drunk Love 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Rogue One: A Star Wars Story**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Se7en 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Sex and the City 2**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Social Network 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Sunset Boulevard 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Thelma & Louise 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **Titanic 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Truman Show 4K**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Twilight Saga: Eclipse**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+- **The Twilight Saga: New Moon**
+  - blu-ray.com: no product page
+  - tmdb-collection: title has no film count
+
+## Osäkra poster som redan ligger i kartan
+
+- **The Japanese Godfather Trilogy**
+  - Radiance, Sadao Nakajima: The Japanese Godfather (1977), Ambition (1977) och Conclusion (1978). De engelska titlarna är utgivningens namn. TMDb kan använda 日本の首領 eller Japan's Don. Kontrollera omatchade kandidater.
+- **Lars Von Trier: A Curzon Collection**
+  - Curzon, 15 skivor. Medea (1988) är en TV-film som ligger på Epidemic-skivan och är med eftersom utgåvan räknar den som en av filmerna; ta bort raden om den inte ska in. The Orchid Gardener (1978) är en kortfilmsbonus och ingår inte. Nymphomaniac står som regissörsversionens volym I och II. Europa är en allmän titel och kan behöva en override.
+- **Time to Play: Films by Jacques Rozier**
+  - Radiance, fem långfilmer. Du côté d'Orouët saknar årtal här eftersom källorna anger både 1971 och 1973. Kortfilmerna Blue Jeans, Paparazzi, Le parti des choses och Lettre de la Sierra Morena är bonus och ingår inte.
+- **Underworld Chronicles: Three Yakuza Fables by Takashi Miike**
+  - Radiance. Fudoh ligger på 4K i boxen och är markerad 4k; de andra två ärver Blu-ray om exporttiteln inte slutar på " 4K". Den förlängda versionen av Agitator är samma film. Titeln är allmän och kan behöva en override.
+- **The Werner Herzog Collection**
+  - BFI, 18 filmer inklusive kortfilmerna som BFI räknar som en del av boxen. Årtalen för några kortfilmer skiljer sig ett år mellan källor (Precautions Against Fanatics, Handicapped Future, The Great Ecstasy of Woodcarver Steiner, Huie's Sermon, God's Angry Man). Burden of Dreams och Werner Herzog Eats His Shoe är Les Blank-bonus och ingår inte. Nosferatu the Vampyre är stavningen (inte Vampire) och avser 1979.
+- **Wim Wenders: A Curzon Collection**
+  - Curzon, 22 långfilmer på 22 skivor. Kortfilmerna (Same Player Shoots Again, Silver City Revisited, From the Family of Reptiles, The Island, Room 666, Reverse Angle, Arisha, the Bear and the Stone Ring) är bonus och ingår inte. Until the End of the World är regissörsversionen, samma film som 1991. Every Thing Will Be Fine stavas med mellanslag. The Scarlet Letter, The State of Things och The Salt of the Earth är allmänna titlar. The Goalkeeper's Fear of the Penalty kallas även The Goalie's Anxiety at the Penalty Kick.

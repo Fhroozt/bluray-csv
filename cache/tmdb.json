@@ -1,5 +1,6960 @@
 {
-  "movies": {},
-  "searches": {},
+  "movies": {
+    "100224": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0074650",
+      "original_title": "How Much Wood Would a Woodchuck Chuck: Beobachtungen zu einer neuen Sprache",
+      "runtime": 47,
+      "title": "How Much Wood Would a Woodchuck Chuck",
+      "tmdb_id": 100224,
+      "year": 1976
+    },
+    "1006006": {
+      "directors": [
+        "Seth Landau"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0400871",
+      "original_title": "Take Out",
+      "runtime": null,
+      "title": "Take Out",
+      "tmdb_id": 1006006,
+      "year": 2005
+    },
+    "101299": {
+      "directors": [
+        "Francis Lawrence"
+      ],
+      "genres": [
+        "Adventure",
+        "Action",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt1951264",
+      "original_title": "The Hunger Games: Catching Fire",
+      "runtime": 146,
+      "title": "The Hunger Games: Catching Fire",
+      "tmdb_id": 101299,
+      "year": 2013
+    },
+    "1020006": {
+      "directors": [
+        "Sofia Coppola"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt22041854",
+      "original_title": "Priscilla",
+      "runtime": 113,
+      "title": "Priscilla",
+      "tmdb_id": 1020006,
+      "year": 2023
+    },
+    "10217": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0120255",
+      "original_title": "The Sweet Hereafter",
+      "runtime": 112,
+      "title": "The Sweet Hereafter",
+      "tmdb_id": 10217,
+      "year": 1997
+    },
+    "10319": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0080149",
+      "original_title": "Woyzeck",
+      "runtime": 82,
+      "title": "Woyzeck",
+      "tmdb_id": 10319,
+      "year": 1979
+    },
+    "10341": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama",
+        "Science Fiction",
+        "Adventure"
+      ],
+      "imdb_id": "tt0101458",
+      "original_title": "Bis ans Ende der Welt",
+      "runtime": 158,
+      "title": "Until the End of the World",
+      "tmdb_id": 10341,
+      "year": 1991
+    },
+    "10434": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama",
+        "Fantasy",
+        "Romance"
+      ],
+      "imdb_id": "tt0107209",
+      "original_title": "In weiter Ferne, so nah!",
+      "runtime": 147,
+      "title": "Faraway, So Close!",
+      "tmdb_id": 10434,
+      "year": 1993
+    },
+    "105": {
+      "directors": [
+        "Robert Zemeckis"
+      ],
+      "genres": [
+        "Adventure",
+        "Comedy",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0088763",
+      "original_title": "Back to the Future",
+      "runtime": 116,
+      "title": "Back to the Future",
+      "tmdb_id": 105,
+      "year": 1985
+    },
+    "10625": {
+      "directors": [
+        "Mark Waters"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "imdb_id": "tt0377092",
+      "original_title": "Mean Girls",
+      "runtime": 97,
+      "title": "Mean Girls",
+      "tmdb_id": 10625,
+      "year": 2004
+    },
+    "1064213": {
+      "directors": [
+        "Sean Baker"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy",
+        "Romance"
+      ],
+      "imdb_id": "tt28607951",
+      "original_title": "Anora",
+      "runtime": 139,
+      "title": "Anora",
+      "tmdb_id": 1064213,
+      "year": 2024
+    },
+    "10764": {
+      "directors": [
+        "Marc Forster"
+      ],
+      "genres": [
+        "Adventure",
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt0830515",
+      "original_title": "Quantum of Solace",
+      "runtime": 106,
+      "title": "Quantum of Solace",
+      "tmdb_id": 10764,
+      "year": 2008
+    },
+    "108241": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0087789",
+      "original_title": "Next of Kin",
+      "runtime": 70,
+      "title": "Next of Kin",
+      "tmdb_id": 108241,
+      "year": 1984
+    },
+    "10834": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0073152",
+      "original_title": "Im Lauf der Zeit",
+      "runtime": 177,
+      "title": "Kings of the Road",
+      "tmdb_id": 10834,
+      "year": 1976
+    },
+    "10843": {
+      "directors": [
+        "Martin Scorsese"
+      ],
+      "genres": [
+        "Comedy",
+        "Thriller",
+        "Drama"
+      ],
+      "imdb_id": "tt0088680",
+      "original_title": "After Hours",
+      "runtime": 97,
+      "title": "After Hours",
+      "tmdb_id": 10843,
+      "year": 1985
+    },
+    "109410": {
+      "directors": [
+        "Brian Helgeland"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0453562",
+      "original_title": "42",
+      "runtime": 128,
+      "title": "42",
+      "tmdb_id": 109410,
+      "year": 2013
+    },
+    "110398": {
+      "directors": [
+        "Pablo Larraín"
+      ],
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt2059255",
+      "original_title": "No",
+      "runtime": 118,
+      "title": "No",
+      "tmdb_id": 110398,
+      "year": 2012
+    },
+    "110415": {
+      "directors": [
+        "Bong Joon Ho"
+      ],
+      "genres": [
+        "Action",
+        "Science Fiction",
+        "Drama"
+      ],
+      "imdb_id": "tt1706620",
+      "original_title": "설국열차",
+      "runtime": 127,
+      "title": "Snowpiercer",
+      "tmdb_id": 110415,
+      "year": 2013
+    },
+    "110761": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0756206",
+      "original_title": "Container",
+      "runtime": 72,
+      "title": "Container",
+      "tmdb_id": 110761,
+      "year": 2006
+    },
+    "11216": {
+      "directors": [
+        "Giuseppe Tornatore"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0095765",
+      "original_title": "Nuovo Cinema Paradiso",
+      "runtime": 124,
+      "title": "Cinema Paradiso",
+      "tmdb_id": 11216,
+      "year": 1988
+    },
+    "11222": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt0075675",
+      "original_title": "Der amerikanische Freund",
+      "runtime": 125,
+      "title": "The American Friend",
+      "tmdb_id": 11222,
+      "year": 1977
+    },
+    "11328": {
+      "directors": [
+        "Nicolas Winding Refn"
+      ],
+      "genres": [
+        "Action",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0396184",
+      "original_title": "Pusher II",
+      "runtime": 100,
+      "title": "Pusher II",
+      "tmdb_id": 11328,
+      "year": 2004
+    },
+    "114": {
+      "directors": [
+        "Garry Marshall"
+      ],
+      "genres": [
+        "Romance",
+        "Comedy"
+      ],
+      "imdb_id": "tt0100405",
+      "original_title": "Pretty Woman",
+      "runtime": 120,
+      "title": "Pretty Woman",
+      "tmdb_id": 114,
+      "year": 1990
+    },
+    "11423": {
+      "directors": [
+        "Bong Joon Ho"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt0353969",
+      "original_title": "살인의 추억",
+      "runtime": 131,
+      "title": "Memories of Murder",
+      "tmdb_id": 11423,
+      "year": 2003
+    },
+    "11471": {
+      "directors": [
+        "John Woo"
+      ],
+      "genres": [
+        "Action",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0092263",
+      "original_title": "英雄本色",
+      "runtime": 95,
+      "title": "A Better Tomorrow",
+      "tmdb_id": 11471,
+      "year": 1986
+    },
+    "11513": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Adventure",
+        "Drama"
+      ],
+      "imdb_id": "tt0094888",
+      "original_title": "Cobra Verde",
+      "runtime": 111,
+      "title": "Cobra Verde",
+      "tmdb_id": 11513,
+      "year": 1987
+    },
+    "11634": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Comedy",
+        "Romance",
+        "Drama"
+      ],
+      "imdb_id": "tt0150662",
+      "original_title": "Fucking Åmål",
+      "runtime": 89,
+      "title": "Show Me Love",
+      "tmdb_id": 11634,
+      "year": 1998
+    },
+    "1165": {
+      "directors": [
+        "Stephen Frears"
+      ],
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt0436697",
+      "original_title": "The Queen",
+      "runtime": 103,
+      "title": "The Queen",
+      "tmdb_id": 1165,
+      "year": 2006
+    },
+    "11698": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0075276",
+      "original_title": "Stroszek",
+      "runtime": 108,
+      "title": "Stroszek",
+      "tmdb_id": 11698,
+      "year": 1977
+    },
+    "11710": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt0071691",
+      "original_title": "Jeder für sich und Gott gegen alle",
+      "runtime": 109,
+      "title": "The Enigma of Kaspar Hauser",
+      "tmdb_id": 11710,
+      "year": 1974
+    },
+    "11779": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary",
+        "Music"
+      ],
+      "imdb_id": "tt0186508",
+      "original_title": "Buena Vista Social Club",
+      "runtime": 105,
+      "title": "Buena Vista Social Club",
+      "tmdb_id": 11779,
+      "year": 1999
+    },
+    "11911": {
+      "directors": [
+        "István Szabó"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0082736",
+      "original_title": "Mephisto",
+      "runtime": 145,
+      "title": "Mephisto",
+      "tmdb_id": 11911,
+      "year": 1981
+    },
+    "12093": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0300140",
+      "original_title": "Lilja 4-ever",
+      "runtime": 109,
+      "title": "Lilya 4-ever",
+      "tmdb_id": 12093,
+      "year": 2002
+    },
+    "12197": {
+      "directors": [
+        "Joachim Trier"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0827517",
+      "original_title": "Reprise",
+      "runtime": 107,
+      "title": "Reprise",
+      "tmdb_id": 12197,
+      "year": 2006
+    },
+    "12444": {
+      "directors": [
+        "David Yates"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0926084",
+      "original_title": "Harry Potter and the Deathly Hallows: Part 1",
+      "runtime": 146,
+      "title": "Harry Potter and the Deathly Hallows: Part 1",
+      "tmdb_id": 12444,
+      "year": 2010
+    },
+    "12445": {
+      "directors": [
+        "David Yates"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt1201607",
+      "original_title": "Harry Potter and the Deathly Hallows: Part 2",
+      "runtime": 130,
+      "title": "Harry Potter and the Deathly Hallows: Part 2",
+      "tmdb_id": 12445,
+      "year": 2011
+    },
+    "12456": {
+      "directors": [
+        "Lars von Trier",
+        "Jørgen Leth"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0354575",
+      "original_title": "De fem benspænd",
+      "runtime": 88,
+      "title": "The Five Obstructions",
+      "tmdb_id": 12456,
+      "year": 2003
+    },
+    "1255": {
+      "directors": [
+        "Bong Joon Ho"
+      ],
+      "genres": [
+        "Horror",
+        "Drama",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0468492",
+      "original_title": "괴물",
+      "runtime": 120,
+      "title": "The Host",
+      "tmdb_id": 1255,
+      "year": 2006
+    },
+    "1271": {
+      "directors": [
+        "Zack Snyder"
+      ],
+      "genres": [
+        "Action",
+        "Adventure",
+        "War"
+      ],
+      "imdb_id": "tt0416449",
+      "original_title": "300",
+      "runtime": 117,
+      "title": "300",
+      "tmdb_id": 1271,
+      "year": 2007
+    },
+    "131631": {
+      "directors": [
+        "Francis Lawrence"
+      ],
+      "genres": [
+        "Science Fiction",
+        "Adventure",
+        "Thriller"
+      ],
+      "imdb_id": "tt1951265",
+      "original_title": "The Hunger Games: Mockingjay - Part 1",
+      "runtime": 123,
+      "title": "The Hunger Games: Mockingjay - Part 1",
+      "tmdb_id": 131631,
+      "year": 2014
+    },
+    "131634": {
+      "directors": [
+        "Francis Lawrence"
+      ],
+      "genres": [
+        "Action",
+        "Adventure",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt1951266",
+      "original_title": "The Hunger Games: Mockingjay - Part 2",
+      "runtime": 137,
+      "title": "The Hunger Games: Mockingjay - Part 2",
+      "tmdb_id": 131634,
+      "year": 2015
+    },
+    "13342": {
+      "directors": [
+        "Amy Heckerling"
+      ],
+      "genres": [
+        "Comedy",
+        "Romance",
+        "Drama"
+      ],
+      "imdb_id": "tt0083929",
+      "original_title": "Fast Times at Ridgemont High",
+      "runtime": 90,
+      "title": "Fast Times at Ridgemont High",
+      "tmdb_id": 13342,
+      "year": 1982
+    },
+    "133467": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0070007",
+      "original_title": "Du côté d'Orouët",
+      "runtime": 161,
+      "title": "Near Orouët",
+      "tmdb_id": 133467,
+      "year": 1973
+    },
+    "144": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama",
+        "Fantasy",
+        "Romance"
+      ],
+      "imdb_id": "tt0093191",
+      "original_title": "Der Himmel über Berlin",
+      "runtime": 128,
+      "title": "Wings of Desire",
+      "tmdb_id": 144,
+      "year": 1987
+    },
+    "145": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0115751",
+      "original_title": "Breaking the Waves",
+      "runtime": 159,
+      "title": "Breaking the Waves",
+      "tmdb_id": 145,
+      "year": 1996
+    },
+    "146473": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0064647",
+      "original_title": "Maßnahmen gegen Fanatiker",
+      "runtime": 12,
+      "title": "Precautions Against Fanatics",
+      "tmdb_id": 146473,
+      "year": 1969
+    },
+    "14839": {
+      "directors": [
+        "Paul Schrader"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0077248",
+      "original_title": "Blue Collar",
+      "runtime": 114,
+      "title": "Blue Collar",
+      "tmdb_id": 14839,
+      "year": 1978
+    },
+    "1541": {
+      "directors": [
+        "Ridley Scott"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0103074",
+      "original_title": "Thelma & Louise",
+      "runtime": 130,
+      "title": "Thelma & Louise",
+      "tmdb_id": 1541,
+      "year": 1991
+    },
+    "155": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt0468569",
+      "original_title": "The Dark Knight",
+      "runtime": 152,
+      "title": "The Dark Knight",
+      "tmdb_id": 155,
+      "year": 2008
+    },
+    "156022": {
+      "directors": [
+        "Antoine Fuqua"
+      ],
+      "genres": [
+        "Thriller",
+        "Action",
+        "Crime"
+      ],
+      "imdb_id": "tt0455944",
+      "original_title": "The Equalizer",
+      "runtime": 132,
+      "title": "The Equalizer",
+      "tmdb_id": 156022,
+      "year": 2014
+    },
+    "157336": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "Adventure",
+        "Drama",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0816692",
+      "original_title": "Interstellar",
+      "runtime": 169,
+      "title": "Interstellar",
+      "tmdb_id": 157336,
+      "year": 2014
+    },
+    "16": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0168629",
+      "original_title": "Dancer in the Dark",
+      "runtime": 140,
+      "title": "Dancer in the Dark",
+      "tmdb_id": 16,
+      "year": 2000
+    },
+    "161": {
+      "directors": [
+        "Steven Soderbergh"
+      ],
+      "genres": [
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt0240772",
+      "original_title": "Ocean's Eleven",
+      "runtime": 116,
+      "title": "Ocean's Eleven",
+      "tmdb_id": 161,
+      "year": 2001
+    },
+    "16161": {
+      "directors": [
+        "John Singleton"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Romance",
+        "Thriller"
+      ],
+      "imdb_id": "tt0255819",
+      "original_title": "Baby Boy",
+      "runtime": 130,
+      "title": "Baby Boy",
+      "tmdb_id": 16161,
+      "year": 2001
+    },
+    "163": {
+      "directors": [
+        "Steven Soderbergh"
+      ],
+      "genres": [
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt0349903",
+      "original_title": "Ocean's Twelve",
+      "runtime": 125,
+      "title": "Ocean's Twelve",
+      "tmdb_id": 163,
+      "year": 2004
+    },
+    "165": {
+      "directors": [
+        "Robert Zemeckis"
+      ],
+      "genres": [
+        "Adventure",
+        "Comedy",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0096874",
+      "original_title": "Back to the Future Part II",
+      "runtime": 108,
+      "title": "Back to the Future Part II",
+      "tmdb_id": 165,
+      "year": 1989
+    },
+    "168259": {
+      "directors": [
+        "James Wan"
+      ],
+      "genres": [
+        "Action",
+        "Crime",
+        "Thriller"
+      ],
+      "imdb_id": "tt2820852",
+      "original_title": "Furious 7",
+      "runtime": 138,
+      "title": "Furious 7",
+      "tmdb_id": 168259,
+      "year": 2015
+    },
+    "172011": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0061905",
+      "original_title": "Letzte Worte",
+      "runtime": 13,
+      "title": "Last Words",
+      "tmdb_id": 172011,
+      "year": 1968
+    },
+    "17609": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Horror",
+        "Thriller"
+      ],
+      "imdb_id": "tt0870984",
+      "original_title": "Antichrist",
+      "runtime": 104,
+      "title": "Antichrist",
+      "tmdb_id": 17609,
+      "year": 2009
+    },
+    "180": {
+      "directors": [
+        "Steven Spielberg"
+      ],
+      "genres": [
+        "Science Fiction",
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt0181689",
+      "original_title": "Minority Report",
+      "runtime": 145,
+      "title": "Minority Report",
+      "tmdb_id": 180,
+      "year": 2002
+    },
+    "18239": {
+      "directors": [
+        "Chris Weitz"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt1259571",
+      "original_title": "The Twilight Saga: New Moon",
+      "runtime": 131,
+      "title": "The Twilight Saga: New Moon",
+      "tmdb_id": 18239,
+      "year": 2009
+    },
+    "18305": {
+      "directors": [
+        "John Woo"
+      ],
+      "genres": [
+        "Action",
+        "Crime",
+        "Thriller"
+      ],
+      "imdb_id": "tt0094357",
+      "original_title": "英雄本色2",
+      "runtime": 104,
+      "title": "A Better Tomorrow II",
+      "tmdb_id": 18305,
+      "year": 1987
+    },
+    "191294": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Drama",
+        "Music"
+      ],
+      "imdb_id": "tt2364975",
+      "original_title": "Vi är bäst!",
+      "runtime": 102,
+      "title": "We Are the Best!",
+      "tmdb_id": 191294,
+      "year": 2013
+    },
+    "194": {
+      "directors": [
+        "Jean-Pierre Jeunet"
+      ],
+      "genres": [
+        "Comedy",
+        "Romance"
+      ],
+      "imdb_id": "tt0211915",
+      "original_title": "Le Fabuleux Destin d'Amélie Poulain",
+      "runtime": 122,
+      "title": "Amélie",
+      "tmdb_id": 194,
+      "year": 2001
+    },
+    "1951": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0342735",
+      "original_title": "Manderlay",
+      "runtime": 138,
+      "title": "Manderlay",
+      "tmdb_id": 1951,
+      "year": 2005
+    },
+    "196": {
+      "directors": [
+        "Robert Zemeckis"
+      ],
+      "genres": [
+        "Adventure",
+        "Comedy",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0099088",
+      "original_title": "Back to the Future Part III",
+      "runtime": 119,
+      "title": "Back to the Future Part III",
+      "tmdb_id": 196,
+      "year": 1990
+    },
+    "19995": {
+      "directors": [
+        "James Cameron"
+      ],
+      "genres": [
+        "Science Fiction",
+        "Action",
+        "Adventure"
+      ],
+      "imdb_id": "tt0499549",
+      "original_title": "Avatar",
+      "runtime": 162,
+      "title": "Avatar",
+      "tmdb_id": 19995,
+      "year": 2009
+    },
+    "2000": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "History",
+        "Adventure",
+        "Drama"
+      ],
+      "imdb_id": "tt0068182",
+      "original_title": "Aguirre, der Zorn Gottes",
+      "runtime": 95,
+      "title": "Aguirre, the Wrath of God",
+      "tmdb_id": 2000,
+      "year": 1972
+    },
+    "20017": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0071483",
+      "original_title": "Falsche Bewegung",
+      "runtime": 105,
+      "title": "Wrong Move",
+      "tmdb_id": 20017,
+      "year": 1975
+    },
+    "201088": {
+      "directors": [
+        "Michael Mann"
+      ],
+      "genres": [
+        "Crime",
+        "Thriller",
+        "Action"
+      ],
+      "imdb_id": "tt2717822",
+      "original_title": "Blackhat",
+      "runtime": 133,
+      "title": "Blackhat",
+      "tmdb_id": 201088,
+      "year": 2015
+    },
+    "20156": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0109759",
+      "original_title": "Exotica",
+      "runtime": 103,
+      "title": "Exotica",
+      "tmdb_id": 20156,
+      "year": 1994
+    },
+    "20352": {
+      "directors": [
+        "Pierre Coffin",
+        "Chris Renaud"
+      ],
+      "genres": [
+        "Animation",
+        "Comedy",
+        "Crime",
+        "Science Fiction",
+        "Family"
+      ],
+      "imdb_id": "tt1323594",
+      "original_title": "Despicable Me",
+      "runtime": 95,
+      "title": "Despicable Me",
+      "tmdb_id": 20352,
+      "year": 2010
+    },
+    "2061": {
+      "directors": [
+        "Nicolas Winding Refn"
+      ],
+      "genres": [
+        "Action",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0117407",
+      "original_title": "Pusher",
+      "runtime": 110,
+      "title": "Pusher",
+      "tmdb_id": 2061,
+      "year": 1996
+    },
+    "206647": {
+      "directors": [
+        "Sam Mendes"
+      ],
+      "genres": [
+        "Action",
+        "Adventure",
+        "Thriller"
+      ],
+      "imdb_id": "tt2379713",
+      "original_title": "Spectre",
+      "runtime": 148,
+      "title": "Spectre",
+      "tmdb_id": 206647,
+      "year": 2015
+    },
+    "2108": {
+      "directors": [
+        "John Hughes"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0088847",
+      "original_title": "The Breakfast Club",
+      "runtime": 98,
+      "title": "The Breakfast Club",
+      "tmdb_id": 2108,
+      "year": 1985
+    },
+    "21531": {
+      "directors": [
+        "Bong Joon Ho"
+      ],
+      "genres": [
+        "Comedy",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0269743",
+      "original_title": "플란다스의 개",
+      "runtime": 110,
+      "title": "Barking Dogs Never Bite",
+      "tmdb_id": 21531,
+      "year": 2000
+    },
+    "2204": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0069687",
+      "original_title": "Alice in den Städten",
+      "runtime": 110,
+      "title": "Alice in the Cities",
+      "tmdb_id": 2204,
+      "year": 1974
+    },
+    "22538": {
+      "directors": [
+        "Edgar Wright"
+      ],
+      "genres": [
+        "Action",
+        "Comedy",
+        "Romance"
+      ],
+      "imdb_id": "tt0446029",
+      "original_title": "Scott Pilgrim vs. the World",
+      "runtime": 113,
+      "title": "Scott Pilgrim vs. the World",
+      "tmdb_id": 22538,
+      "year": 2010
+    },
+    "228150": {
+      "directors": [
+        "David Ayer"
+      ],
+      "genres": [
+        "War",
+        "Drama",
+        "Action"
+      ],
+      "imdb_id": "tt2713180",
+      "original_title": "Fury",
+      "runtime": 135,
+      "title": "Fury",
+      "tmdb_id": 228150,
+      "year": 2014
+    },
+    "22947": {
+      "directors": [
+        "Jason Reitman"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt1193138",
+      "original_title": "Up in the Air",
+      "runtime": 110,
+      "title": "Up in the Air",
+      "tmdb_id": 22947,
+      "year": 2009
+    },
+    "23168": {
+      "directors": [
+        "Ben Affleck"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt0840361",
+      "original_title": "The Town",
+      "runtime": 125,
+      "title": "The Town",
+      "tmdb_id": 23168,
+      "year": 2010
+    },
+    "24021": {
+      "directors": [
+        "David Slade"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt1325004",
+      "original_title": "The Twilight Saga: Eclipse",
+      "runtime": 124,
+      "title": "The Twilight Saga: Eclipse",
+      "tmdb_id": 24021,
+      "year": 2010
+    },
+    "24253": {
+      "directors": [
+        "Daniel Alfredson"
+      ],
+      "genres": [
+        "Drama",
+        "Action",
+        "Thriller",
+        "Crime",
+        "Mystery"
+      ],
+      "imdb_id": "tt1216487",
+      "original_title": "Flickan som lekte med elden",
+      "runtime": 129,
+      "title": "The Girl Who Played with Fire",
+      "tmdb_id": 24253,
+      "year": 2009
+    },
+    "245891": {
+      "directors": [
+        "Chad Stahelski",
+        "David Leitch"
+      ],
+      "genres": [
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt2911666",
+      "original_title": "John Wick",
+      "runtime": 101,
+      "title": "John Wick",
+      "tmdb_id": 245891,
+      "year": 2014
+    },
+    "246127": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1707380",
+      "original_title": "Every Thing Will Be Fine",
+      "runtime": 118,
+      "title": "Every Thing Will Be Fine",
+      "tmdb_id": 246127,
+      "year": 2015
+    },
+    "249397": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "imdb_id": "tt2382009",
+      "original_title": "Nymphomaniac: Vol. II",
+      "runtime": 124,
+      "title": "Nymphomaniac: Vol. II",
+      "tmdb_id": 249397,
+      "year": 2013
+    },
+    "2501": {
+      "directors": [
+        "Doug Liman"
+      ],
+      "genres": [
+        "Action",
+        "Mystery",
+        "Thriller"
+      ],
+      "imdb_id": "tt0258463",
+      "original_title": "The Bourne Identity",
+      "runtime": 119,
+      "title": "The Bourne Identity",
+      "tmdb_id": 2501,
+      "year": 2002
+    },
+    "2502": {
+      "directors": [
+        "Paul Greengrass"
+      ],
+      "genres": [
+        "Action",
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt0372183",
+      "original_title": "The Bourne Supremacy",
+      "runtime": 108,
+      "title": "The Bourne Supremacy",
+      "tmdb_id": 2502,
+      "year": 2004
+    },
+    "2503": {
+      "directors": [
+        "Paul Greengrass"
+      ],
+      "genres": [
+        "Action",
+        "Drama",
+        "Mystery",
+        "Thriller"
+      ],
+      "imdb_id": "tt0440963",
+      "original_title": "The Bourne Ultimatum",
+      "runtime": 115,
+      "title": "The Bourne Ultimatum",
+      "tmdb_id": 2503,
+      "year": 2007
+    },
+    "253106": {
+      "directors": [
+        "Sean Baker"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0259255",
+      "original_title": "Four Letter Words",
+      "runtime": 82,
+      "title": "Four Letter Words",
+      "tmdb_id": 253106,
+      "year": 2000
+    },
+    "258216": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1937390",
+      "original_title": "Nymphomaniac: Vol. I",
+      "runtime": 118,
+      "title": "Nymphomaniac: Vol. I",
+      "tmdb_id": 258216,
+      "year": 2013
+    },
+    "260514": {
+      "directors": [
+        "Brian Fee"
+      ],
+      "genres": [
+        "Animation",
+        "Drama",
+        "Family",
+        "Adventure",
+        "Comedy"
+      ],
+      "imdb_id": "tt3606752",
+      "original_title": "Cars 3",
+      "runtime": 102,
+      "title": "Cars 3",
+      "tmdb_id": 260514,
+      "year": 2017
+    },
+    "264660": {
+      "directors": [
+        "Alex Garland"
+      ],
+      "genres": [
+        "Drama",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0470752",
+      "original_title": "Ex Machina",
+      "runtime": 108,
+      "title": "Ex Machina",
+      "tmdb_id": 264660,
+      "year": 2015
+    },
+    "265189": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt2121382",
+      "original_title": "Turist",
+      "runtime": 119,
+      "title": "Force Majeure",
+      "tmdb_id": 265189,
+      "year": 2014
+    },
+    "265297": {
+      "directors": [
+        "Juliano Ribeiro Salgado",
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt3674140",
+      "original_title": "Le sel de la terre",
+      "runtime": 110,
+      "title": "The Salt of the Earth",
+      "tmdb_id": 265297,
+      "year": 2014
+    },
+    "266": {
+      "directors": [
+        "Jean-Luc Godard"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0057345",
+      "original_title": "Le Mépris",
+      "runtime": 103,
+      "title": "Contempt",
+      "tmdb_id": 266,
+      "year": 1963
+    },
+    "269": {
+      "directors": [
+        "Jean-Luc Godard"
+      ],
+      "genres": [
+        "Drama",
+        "Crime",
+        "Romance"
+      ],
+      "imdb_id": "tt0053472",
+      "original_title": "À bout de souffle",
+      "runtime": 90,
+      "title": "Breathless",
+      "tmdb_id": 269,
+      "year": 1960
+    },
+    "26964": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0093006",
+      "original_title": "Family Viewing",
+      "runtime": 86,
+      "title": "Family Viewing",
+      "tmdb_id": 26964,
+      "year": 1987
+    },
+    "272": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "Drama",
+        "Crime",
+        "Action"
+      ],
+      "imdb_id": "tt0372784",
+      "original_title": "Batman Begins",
+      "runtime": 140,
+      "title": "Batman Begins",
+      "tmdb_id": 272,
+      "year": 2005
+    },
+    "27205": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "Action",
+        "Science Fiction",
+        "Crime"
+      ],
+      "imdb_id": "tt1375666",
+      "original_title": "Inception",
+      "runtime": 148,
+      "title": "Inception",
+      "tmdb_id": 27205,
+      "year": 2010
+    },
+    "27378": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0074626",
+      "original_title": "Herz aus Glas",
+      "runtime": 94,
+      "title": "Heart of Glass",
+      "tmdb_id": 27378,
+      "year": 1976
+    },
+    "274": {
+      "directors": [
+        "Jonathan Demme"
+      ],
+      "genres": [
+        "Crime",
+        "Thriller",
+        "Drama"
+      ],
+      "imdb_id": "tt0102926",
+      "original_title": "The Silence of the Lambs",
+      "runtime": 119,
+      "title": "The Silence of the Lambs",
+      "tmdb_id": 274,
+      "year": 1991
+    },
+    "2786": {
+      "directors": [
+        "Jean-Luc Godard"
+      ],
+      "genres": [
+        "Drama",
+        "Romance",
+        "Crime"
+      ],
+      "imdb_id": "tt0059592",
+      "original_title": "Pierrot le fou",
+      "runtime": 110,
+      "title": "Pierrot le Fou",
+      "tmdb_id": 2786,
+      "year": 1965
+    },
+    "2896": {
+      "directors": [
+        "Takashi Miike"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Action"
+      ],
+      "imdb_id": "tt0305240",
+      "original_title": "荒ぶる魂たち",
+      "runtime": 150,
+      "title": "Agitator",
+      "tmdb_id": 2896,
+      "year": 2001
+    },
+    "290250": {
+      "directors": [
+        "Shane Black"
+      ],
+      "genres": [
+        "Comedy",
+        "Crime",
+        "Action"
+      ],
+      "imdb_id": "tt3799694",
+      "original_title": "The Nice Guys",
+      "runtime": 116,
+      "title": "The Nice Guys",
+      "tmdb_id": 290250,
+      "year": 2016
+    },
+    "29445": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Horror"
+      ],
+      "imdb_id": "tt0092972",
+      "original_title": "Epidemic",
+      "runtime": 106,
+      "title": "Epidemic",
+      "tmdb_id": 29445,
+      "year": 1987
+    },
+    "29471": {
+      "directors": [
+        "István Szabó"
+      ],
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt0089716",
+      "original_title": "Oberst Redl",
+      "runtime": 152,
+      "title": "Colonel Redl",
+      "tmdb_id": 29471,
+      "year": 1985
+    },
+    "298": {
+      "directors": [
+        "Steven Soderbergh"
+      ],
+      "genres": [
+        "Crime",
+        "Thriller"
+      ],
+      "imdb_id": "tt0496806",
+      "original_title": "Ocean's Thirteen",
+      "runtime": 122,
+      "title": "Ocean's Thirteen",
+      "tmdb_id": 298,
+      "year": 2007
+    },
+    "29932": {
+      "directors": [
+        "István Szabó"
+      ],
+      "genres": [
+        "Science Fiction",
+        "History",
+        "Drama",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0095276",
+      "original_title": "Hanussen",
+      "runtime": 140,
+      "title": "Hanussen",
+      "tmdb_id": 29932,
+      "year": 1988
+    },
+    "302946": {
+      "directors": [
+        "Gavin O'Connor"
+      ],
+      "genres": [
+        "Crime",
+        "Thriller",
+        "Drama"
+      ],
+      "imdb_id": "tt2140479",
+      "original_title": "The Accountant",
+      "runtime": 128,
+      "title": "The Accountant",
+      "tmdb_id": 302946,
+      "year": 2016
+    },
+    "30363": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0084725",
+      "original_title": "Der Stand der Dinge",
+      "runtime": 121,
+      "title": "The State of Things",
+      "tmdb_id": 30363,
+      "year": 1982
+    },
+    "308084": {
+      "directors": [
+        "Sean Baker"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt3824458",
+      "original_title": "Tangerine",
+      "runtime": 87,
+      "title": "Tangerine",
+      "tmdb_id": 308084,
+      "year": 2015
+    },
+    "308266": {
+      "directors": [
+        "Todd Phillips"
+      ],
+      "genres": [
+        "Comedy",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt2005151",
+      "original_title": "War Dogs",
+      "runtime": 114,
+      "title": "War Dogs",
+      "tmdb_id": 308266,
+      "year": 2016
+    },
+    "312221": {
+      "directors": [
+        "Ryan Coogler"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt3076658",
+      "original_title": "Creed",
+      "runtime": 133,
+      "title": "Creed",
+      "tmdb_id": 312221,
+      "year": 2015
+    },
+    "31522": {
+      "directors": [
+        "Jean-Luc Godard"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0055572",
+      "original_title": "Une femme est une femme",
+      "runtime": 83,
+      "title": "A Woman Is a Woman",
+      "tmdb_id": 31522,
+      "year": 1961
+    },
+    "31593": {
+      "directors": [
+        "Ivan Passer"
+      ],
+      "genres": [
+        "Drama",
+        "Mystery",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt0082220",
+      "original_title": "Cutter's Way",
+      "runtime": 109,
+      "title": "Cutter's Way",
+      "tmdb_id": 31593,
+      "year": 1981
+    },
+    "318": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt0120753",
+      "original_title": "The Million Dollar Hotel",
+      "runtime": 122,
+      "title": "The Million Dollar Hotel",
+      "tmdb_id": 318,
+      "year": 2000
+    },
+    "320": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "Thriller",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0278504",
+      "original_title": "Insomnia",
+      "runtime": 118,
+      "title": "Insomnia",
+      "tmdb_id": 320,
+      "year": 2002
+    },
+    "321697": {
+      "directors": [
+        "Danny Boyle"
+      ],
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt2080374",
+      "original_title": "Steve Jobs",
+      "runtime": 122,
+      "title": "Steve Jobs",
+      "tmdb_id": 321697,
+      "year": 2015
+    },
+    "321741": {
+      "directors": [
+        "Peter Landesman"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt3322364",
+      "original_title": "Concussion",
+      "runtime": 123,
+      "title": "Concussion",
+      "tmdb_id": 321741,
+      "year": 2015
+    },
+    "324552": {
+      "directors": [
+        "Chad Stahelski"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt4425200",
+      "original_title": "John Wick: Chapter 2",
+      "runtime": 122,
+      "title": "John Wick: Chapter 2",
+      "tmdb_id": 324552,
+      "year": 2017
+    },
+    "325789": {
+      "directors": [
+        "Brad Furman"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt1355631",
+      "original_title": "The Infiltrator",
+      "runtime": 127,
+      "title": "The Infiltrator",
+      "tmdb_id": 325789,
+      "year": 2016
+    },
+    "330459": {
+      "directors": [
+        "Gareth Edwards"
+      ],
+      "genres": [
+        "Action",
+        "Adventure",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt3748528",
+      "original_title": "Rogue One: A Star Wars Story",
+      "runtime": 133,
+      "title": "Rogue One: A Star Wars Story",
+      "tmdb_id": 330459,
+      "year": 2016
+    },
+    "33974": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt1038043",
+      "original_title": "Mammoth",
+      "runtime": 125,
+      "title": "Mammoth",
+      "tmdb_id": 33974,
+      "year": 2009
+    },
+    "340666": {
+      "directors": [
+        "Tom Ford"
+      ],
+      "genres": [
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt4550098",
+      "original_title": "Nocturnal Animals",
+      "runtime": 116,
+      "title": "Nocturnal Animals",
+      "tmdb_id": 340666,
+      "year": 2016
+    },
+    "345887": {
+      "directors": [
+        "Antoine Fuqua"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt3766354",
+      "original_title": "The Equalizer 2",
+      "runtime": 121,
+      "title": "The Equalizer 2",
+      "tmdb_id": 345887,
+      "year": 2018
+    },
+    "34614": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0381682",
+      "original_title": "Ett hål i mitt hjärta",
+      "runtime": 98,
+      "title": "A Hole in My Heart",
+      "tmdb_id": 34614,
+      "year": 2005
+    },
+    "348678": {
+      "directors": [
+        "Hannes Holm"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt4080728",
+      "original_title": "En man som heter Ove",
+      "runtime": 116,
+      "title": "A Man Called Ove",
+      "tmdb_id": 348678,
+      "year": 2015
+    },
+    "34870": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "TV Movie"
+      ],
+      "imdb_id": "tt0095607",
+      "original_title": "Medea",
+      "runtime": 76,
+      "title": "Medea",
+      "tmdb_id": 34870,
+      "year": 1989
+    },
+    "350": {
+      "directors": [
+        "David Frankel"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "imdb_id": "tt0458352",
+      "original_title": "The Devil Wears Prada",
+      "runtime": 109,
+      "title": "The Devil Wears Prada",
+      "tmdb_id": 350,
+      "year": 2006
+    },
+    "359724": {
+      "directors": [
+        "James Mangold"
+      ],
+      "genres": [
+        "Drama",
+        "History",
+        "Action"
+      ],
+      "imdb_id": "tt1950186",
+      "original_title": "Ford v Ferrari",
+      "runtime": 153,
+      "title": "Ford v Ferrari",
+      "tmdb_id": 359724,
+      "year": 2019
+    },
+    "36274": {
+      "directors": [
+        "Takashi Miike"
+      ],
+      "genres": [
+        "Action",
+        "Drama",
+        "Crime",
+        "Thriller"
+      ],
+      "imdb_id": "tt0352465",
+      "original_title": "実録・安藤昇侠道（アウトロー）伝 烈火",
+      "runtime": 96,
+      "title": "Deadly Outlaw: Rekka",
+      "tmdb_id": 36274,
+      "year": 2002
+    },
+    "36282": {
+      "directors": [
+        "Takashi Miike"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Crime",
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0123092",
+      "original_title": "極道戦国志 不動",
+      "runtime": 99,
+      "title": "Fudoh: The New Generation",
+      "tmdb_id": 36282,
+      "year": 1996
+    },
+    "36492": {
+      "directors": [
+        "Mike Nichols"
+      ],
+      "genres": [
+        "Drama",
+        "Romance",
+        "Comedy"
+      ],
+      "imdb_id": "tt0066892",
+      "original_title": "Carnal Knowledge",
+      "runtime": 98,
+      "title": "Carnal Knowledge",
+      "tmdb_id": 36492,
+      "year": 1971
+    },
+    "36557": {
+      "directors": [
+        "Martin Campbell"
+      ],
+      "genres": [
+        "Adventure",
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt0381061",
+      "original_title": "Casino Royale",
+      "runtime": 144,
+      "title": "Casino Royale",
+      "tmdb_id": 36557,
+      "year": 2006
+    },
+    "370172": {
+      "directors": [
+        "Cary Joji Fukunaga"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Adventure"
+      ],
+      "imdb_id": "tt2382320",
+      "original_title": "No Time to Die",
+      "runtime": 163,
+      "title": "No Time to Die",
+      "tmdb_id": 370172,
+      "year": 2021
+    },
+    "37165": {
+      "directors": [
+        "Peter Weir"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0120382",
+      "original_title": "The Truman Show",
+      "runtime": 103,
+      "title": "The Truman Show",
+      "tmdb_id": 37165,
+      "year": 1998
+    },
+    "374720": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "War",
+        "Action",
+        "History"
+      ],
+      "imdb_id": "tt5013056",
+      "original_title": "Dunkirk",
+      "runtime": 107,
+      "title": "Dunkirk",
+      "tmdb_id": 374720,
+      "year": 2017
+    },
+    "375880": {
+      "directors": [
+        "Mårten Klingberg"
+      ],
+      "genres": [
+        "Drama",
+        "Crime",
+        "Thriller",
+        "Mystery"
+      ],
+      "imdb_id": "tt5246132",
+      "original_title": "Beck 32 - Steinar",
+      "runtime": 90,
+      "title": "Beck 32 - Steinar",
+      "tmdb_id": 375880,
+      "year": 2016
+    },
+    "3766": {
+      "directors": [
+        "Orson Welles"
+      ],
+      "genres": [
+        "Mystery",
+        "Crime",
+        "Thriller",
+        "Drama"
+      ],
+      "imdb_id": "tt0040525",
+      "original_title": "The Lady from Shanghai",
+      "runtime": 87,
+      "title": "The Lady from Shanghai",
+      "tmdb_id": 3766,
+      "year": 1947
+    },
+    "376866": {
+      "directors": [
+        "Pablo Larraín"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1619029",
+      "original_title": "Jackie",
+      "runtime": 100,
+      "title": "Jackie",
+      "tmdb_id": 376866,
+      "year": 2016
+    },
+    "37724": {
+      "directors": [
+        "Sam Mendes"
+      ],
+      "genres": [
+        "Action",
+        "Adventure",
+        "Thriller"
+      ],
+      "imdb_id": "tt1074638",
+      "original_title": "Skyfall",
+      "runtime": 143,
+      "title": "Skyfall",
+      "tmdb_id": 37724,
+      "year": 2012
+    },
+    "37735": {
+      "directors": [
+        "Will Gluck"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt1282140",
+      "original_title": "Easy A",
+      "runtime": 93,
+      "title": "Easy A",
+      "tmdb_id": 37735,
+      "year": 2010
+    },
+    "37786": {
+      "directors": [
+        "Michael Patrick King"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt1261945",
+      "original_title": "Sex and the City 2",
+      "runtime": 146,
+      "title": "Sex and the City 2",
+      "tmdb_id": 37786,
+      "year": 2010
+    },
+    "37799": {
+      "directors": [
+        "David Fincher"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1285016",
+      "original_title": "The Social Network",
+      "runtime": 121,
+      "title": "The Social Network",
+      "tmdb_id": 37799,
+      "year": 2010
+    },
+    "37834": {
+      "directors": [
+        "James Mangold"
+      ],
+      "genres": [
+        "Action",
+        "Comedy"
+      ],
+      "imdb_id": "tt1013743",
+      "original_title": "Knight and Day",
+      "runtime": 109,
+      "title": "Knight and Day",
+      "tmdb_id": 37834,
+      "year": 2010
+    },
+    "38757": {
+      "directors": [
+        "Byron Howard",
+        "Nathan Greno"
+      ],
+      "genres": [
+        "Animation",
+        "Family",
+        "Adventure"
+      ],
+      "imdb_id": "tt0398286",
+      "original_title": "Tangled",
+      "runtime": 100,
+      "title": "Tangled",
+      "tmdb_id": 38757,
+      "year": 2010
+    },
+    "390": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama",
+        "Music"
+      ],
+      "imdb_id": "tt0110361",
+      "original_title": "Lisbon Story",
+      "runtime": 100,
+      "title": "Lisbon Story",
+      "tmdb_id": 390,
+      "year": 1994
+    },
+    "391": {
+      "directors": [
+        "Sergio Leone"
+      ],
+      "genres": [
+        "Western"
+      ],
+      "imdb_id": "tt0058461",
+      "original_title": "Per un pugno di dollari",
+      "runtime": 99,
+      "title": "A Fistful of Dollars",
+      "tmdb_id": 391,
+      "year": 1964
+    },
+    "395991": {
+      "directors": [
+        "Joseph Kosinski"
+      ],
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt3829920",
+      "original_title": "Only the Brave",
+      "runtime": 133,
+      "title": "Only the Brave",
+      "tmdb_id": 395991,
+      "year": 2017
+    },
+    "396371": {
+      "directors": [
+        "Aaron Sorkin"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt4209788",
+      "original_title": "Molly's Game",
+      "runtime": 141,
+      "title": "Molly's Game",
+      "tmdb_id": 396371,
+      "year": 2017
+    },
+    "398173": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Horror",
+        "Crime",
+        "Thriller"
+      ],
+      "imdb_id": "tt4003440",
+      "original_title": "The House That Jack Built",
+      "runtime": 152,
+      "title": "The House That Jack Built",
+      "tmdb_id": 398173,
+      "year": 2018
+    },
+    "401246": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt4995790",
+      "original_title": "The Square",
+      "runtime": 151,
+      "title": "The Square",
+      "tmdb_id": 401246,
+      "year": 2017
+    },
+    "406": {
+      "directors": [
+        "Mathieu Kassovitz"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0113247",
+      "original_title": "La Haine",
+      "runtime": 98,
+      "title": "La Haine",
+      "tmdb_id": 406,
+      "year": 1995
+    },
+    "41244": {
+      "directors": [
+        "Tsui Hark"
+      ],
+      "genres": [
+        "Action",
+        "Crime",
+        "Thriller",
+        "Drama"
+      ],
+      "imdb_id": "tt0098691",
+      "original_title": "英雄本色3：夕阳之歌",
+      "runtime": 118,
+      "title": "A Better Tomorrow III: Love and Death in Saigon",
+      "tmdb_id": 41244,
+      "year": 1989
+    },
+    "41796": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "imdb_id": "tt0101273",
+      "original_title": "The Adjuster",
+      "runtime": 102,
+      "title": "The Adjuster",
+      "tmdb_id": 41796,
+      "year": 1991
+    },
+    "42156": {
+      "directors": [
+        "Nicholas Ray",
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0081055",
+      "original_title": "Lightning Over Water",
+      "runtime": 91,
+      "title": "Lightning Over Water",
+      "tmdb_id": 42156,
+      "year": 1980
+    },
+    "42461": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "History",
+        "Drama",
+        "TV Movie"
+      ],
+      "imdb_id": "tt0069228",
+      "original_title": "Der scharlachrote Buchstabe",
+      "runtime": 90,
+      "title": "The Scarlet Letter",
+      "tmdb_id": 42461,
+      "year": 1973
+    },
+    "429": {
+      "directors": [
+        "Sergio Leone"
+      ],
+      "genres": [
+        "Western"
+      ],
+      "imdb_id": "tt0060196",
+      "original_title": "Il buono, il brutto, il cattivo",
+      "runtime": 161,
+      "title": "The Good, the Bad and the Ugly",
+      "tmdb_id": 429,
+      "year": 1966
+    },
+    "43904": {
+      "directors": [
+        "Jean Vigo"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0024844",
+      "original_title": "L'Atalante",
+      "runtime": 88,
+      "title": "L'Atalante",
+      "tmdb_id": 43904,
+      "year": 1934
+    },
+    "44494": {
+      "directors": [
+        "Jean Vigo"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0024803",
+      "original_title": "Zéro de conduite : Jeunes diables au collège",
+      "runtime": 48,
+      "title": "Zero for Conduct",
+      "tmdb_id": 44494,
+      "year": 1933
+    },
+    "452": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0154421",
+      "original_title": "Idioterne",
+      "runtime": 110,
+      "title": "The Idiots",
+      "tmdb_id": 452,
+      "year": 1998
+    },
+    "45317": {
+      "directors": [
+        "David O. Russell"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0964517",
+      "original_title": "The Fighter",
+      "runtime": 116,
+      "title": "The Fighter",
+      "tmdb_id": 45317,
+      "year": 2010
+    },
+    "45518": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Drama",
+        "War",
+        "Fantasy",
+        "Comedy"
+      ],
+      "imdb_id": "tt0061394",
+      "original_title": "Die beispiellose Verteidigung der Festung Deutschkreuz",
+      "runtime": 15,
+      "title": "The Unprecedented Defence of the Fortress Deutschkreuz",
+      "tmdb_id": 45518,
+      "year": 1967
+    },
+    "45764": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0066820",
+      "original_title": "Behinderte Zukunft",
+      "runtime": 43,
+      "title": "Handicapped Future",
+      "tmdb_id": 45764,
+      "year": 1971
+    },
+    "458156": {
+      "directors": [
+        "Chad Stahelski"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt6146586",
+      "original_title": "John Wick: Chapter 3 - Parabellum",
+      "runtime": 131,
+      "title": "John Wick: Chapter 3 - Parabellum",
+      "tmdb_id": 458156,
+      "year": 2019
+    },
+    "46595": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0070136",
+      "original_title": "Die große Ekstase des Bildschnitzers Steiner",
+      "runtime": 45,
+      "title": "The Great Ecstasy of Woodcarver Steiner",
+      "tmdb_id": 46595,
+      "year": 1974
+    },
+    "47831": {
+      "directors": [
+        "Jean Vigo",
+        "Boris Kaufman"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0021576",
+      "original_title": "À propos de Nice",
+      "runtime": 24,
+      "title": "À propos de Nice",
+      "tmdb_id": 47831,
+      "year": 1930
+    },
+    "49013": {
+      "directors": [
+        "John Lasseter",
+        "Bradford Lewis"
+      ],
+      "genres": [
+        "Animation",
+        "Family",
+        "Adventure",
+        "Comedy"
+      ],
+      "imdb_id": "tt1216475",
+      "original_title": "Cars 2",
+      "runtime": 106,
+      "title": "Cars 2",
+      "tmdb_id": 49013,
+      "year": 2011
+    },
+    "49026": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "Action",
+        "Crime",
+        "Thriller"
+      ],
+      "imdb_id": "tt1345836",
+      "original_title": "The Dark Knight Rises",
+      "runtime": 165,
+      "title": "The Dark Knight Rises",
+      "tmdb_id": 49026,
+      "year": 2012
+    },
+    "4951": {
+      "directors": [
+        "Gil Junger"
+      ],
+      "genres": [
+        "Comedy",
+        "Romance",
+        "Drama"
+      ],
+      "imdb_id": "tt0147800",
+      "original_title": "10 Things I Hate About You",
+      "runtime": 97,
+      "title": "10 Things I Hate About You",
+      "tmdb_id": 4951,
+      "year": 1999
+    },
+    "496243": {
+      "directors": [
+        "Bong Joon Ho"
+      ],
+      "genres": [
+        "Comedy",
+        "Thriller",
+        "Drama"
+      ],
+      "imdb_id": "tt6751668",
+      "original_title": "기생충",
+      "runtime": 133,
+      "title": "Parasite",
+      "tmdb_id": 496243,
+      "year": 2019
+    },
+    "497828": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt7322224",
+      "original_title": "Triangle of Sadness",
+      "runtime": 147,
+      "title": "Triangle of Sadness",
+      "tmdb_id": 497828,
+      "year": 2022
+    },
+    "49836": {
+      "directors": [
+        "Jean Vigo"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0022462",
+      "original_title": "Taris, roi de l'eau",
+      "runtime": 9,
+      "title": "Taris",
+      "tmdb_id": 49836,
+      "year": 1931
+    },
+    "50106": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama",
+        "Documentary"
+      ],
+      "imdb_id": "tt0113151",
+      "original_title": "Die Gebrüder Skladanowsky",
+      "runtime": 79,
+      "title": "A Trick of the Light",
+      "tmdb_id": 50106,
+      "year": 1995
+    },
+    "50348": {
+      "directors": [
+        "Brad Furman"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt1189340",
+      "original_title": "The Lincoln Lawyer",
+      "runtime": 119,
+      "title": "The Lincoln Lawyer",
+      "tmdb_id": 50348,
+      "year": 2011
+    },
+    "508466": {
+      "directors": [
+        "Guillermo de Oliveira"
+      ],
+      "genres": [
+        "Documentary",
+        "History"
+      ],
+      "imdb_id": "tt6997426",
+      "original_title": "Sad Hill Unearthed",
+      "runtime": 83,
+      "title": "Sad Hill Unearthed",
+      "tmdb_id": 508466,
+      "year": 2018
+    },
+    "51876": {
+      "directors": [
+        "Neil Burger"
+      ],
+      "genres": [
+        "Thriller",
+        "Mystery",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt1219289",
+      "original_title": "Limitless",
+      "runtime": 106,
+      "title": "Limitless",
+      "tmdb_id": 51876,
+      "year": 2011
+    },
+    "5206": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0469754",
+      "original_title": "Direktøren for det hele",
+      "runtime": 99,
+      "title": "The Boss of It All",
+      "tmdb_id": 5206,
+      "year": 2006
+    },
+    "522612": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0293153",
+      "original_title": "Fifi Martingale",
+      "runtime": 120,
+      "title": "Fifi Martingale",
+      "tmdb_id": 522612,
+      "year": 2001
+    },
+    "52770": {
+      "directors": [
+        "David Mamet"
+      ],
+      "genres": [
+        "Comedy",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0096259",
+      "original_title": "Things Change",
+      "runtime": 100,
+      "title": "Things Change",
+      "tmdb_id": 52770,
+      "year": 1988
+    },
+    "530915": {
+      "directors": [
+        "Sam Mendes"
+      ],
+      "genres": [
+        "War",
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt8579674",
+      "original_title": "1917",
+      "runtime": 119,
+      "title": "1917",
+      "tmdb_id": 530915,
+      "year": 2019
+    },
+    "537375": {
+      "directors": [
+        "Sadao Nakajima"
+      ],
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0144693",
+      "original_title": "やくざ戦争 日本の首領",
+      "runtime": 132,
+      "title": "Japanese Godfather",
+      "tmdb_id": 537375,
+      "year": 1977
+    },
+    "537395": {
+      "directors": [
+        "Sadao Nakajima"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0077995",
+      "original_title": "日本の首領 完結篇",
+      "runtime": 131,
+      "title": "Japanese Godfather: Conclusion",
+      "tmdb_id": 537395,
+      "year": 1978
+    },
+    "550": {
+      "directors": [
+        "David Fincher"
+      ],
+      "genres": [
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt0137523",
+      "original_title": "Fight Club",
+      "runtime": 139,
+      "title": "Fight Club",
+      "tmdb_id": 550,
+      "year": 1999
+    },
+    "553": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt0276919",
+      "original_title": "Dogville",
+      "runtime": 178,
+      "title": "Dogville",
+      "tmdb_id": 553,
+      "year": 2003
+    },
+    "55624": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0067085",
+      "original_title": "Fata Morgana",
+      "runtime": 76,
+      "title": "Fata Morgana",
+      "tmdb_id": 55624,
+      "year": 1972
+    },
+    "55931": {
+      "directors": [
+        "Peter Chung",
+        "Yoshiaki Kawajiri",
+        "Takeshi Koike",
+        "Mahiro Maeda",
+        "Koji Morimoto",
+        "Shinichiro Watanabe",
+        "Andrew R. Jones"
+      ],
+      "genres": [
+        "Animation",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0328832",
+      "original_title": "The Animatrix",
+      "runtime": 102,
+      "title": "The Animatrix",
+      "tmdb_id": 55931,
+      "year": 2003
+    },
+    "560016": {
+      "directors": [
+        "Dev Patel"
+      ],
+      "genres": [
+        "Thriller",
+        "Crime",
+        "Action"
+      ],
+      "imdb_id": "tt9214772",
+      "original_title": "Monkey Man",
+      "runtime": 122,
+      "title": "Monkey Man",
+      "tmdb_id": 560016,
+      "year": 2024
+    },
+    "57276": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt1440266",
+      "original_title": "Pina",
+      "runtime": 106,
+      "title": "Pina",
+      "tmdb_id": 57276,
+      "year": 2011
+    },
+    "597": {
+      "directors": [
+        "James Cameron"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0120338",
+      "original_title": "Titanic",
+      "runtime": 194,
+      "title": "Titanic",
+      "tmdb_id": 597,
+      "year": 1997
+    },
+    "599": {
+      "directors": [
+        "Billy Wilder"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0043014",
+      "original_title": "Sunset Boulevard",
+      "runtime": 110,
+      "title": "Sunset Boulevard",
+      "tmdb_id": 599,
+      "year": 1950
+    },
+    "603": {
+      "directors": [
+        "Lana Wachowski",
+        "Lilly Wachowski"
+      ],
+      "genres": [
+        "Action",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0133093",
+      "original_title": "The Matrix",
+      "runtime": 136,
+      "title": "The Matrix",
+      "tmdb_id": 603,
+      "year": 1999
+    },
+    "60308": {
+      "directors": [
+        "Bennett Miller"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1210166",
+      "original_title": "Moneyball",
+      "runtime": 134,
+      "title": "Moneyball",
+      "tmdb_id": 60308,
+      "year": 2011
+    },
+    "603692": {
+      "directors": [
+        "Chad Stahelski"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt10366206",
+      "original_title": "John Wick: Chapter 4",
+      "runtime": 170,
+      "title": "John Wick: Chapter 4",
+      "tmdb_id": 603692,
+      "year": 2023
+    },
+    "604": {
+      "directors": [
+        "Lana Wachowski",
+        "Lilly Wachowski"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0234215",
+      "original_title": "The Matrix Reloaded",
+      "runtime": 138,
+      "title": "The Matrix Reloaded",
+      "tmdb_id": 604,
+      "year": 2003
+    },
+    "605": {
+      "directors": [
+        "Lilly Wachowski",
+        "Lana Wachowski"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0242653",
+      "original_title": "The Matrix Revolutions",
+      "runtime": 129,
+      "title": "The Matrix Revolutions",
+      "tmdb_id": 605,
+      "year": 2003
+    },
+    "60670": {
+      "directors": [
+        "Mathieu Kassovitz"
+      ],
+      "genres": [
+        "Crime",
+        "Mystery",
+        "Thriller"
+      ],
+      "imdb_id": "tt0228786",
+      "original_title": "Les Rivières pourpres",
+      "runtime": 106,
+      "title": "The Crimson Rivers",
+      "tmdb_id": 60670,
+      "year": 2000
+    },
+    "615777": {
+      "directors": [
+        "Damien Chazelle"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "imdb_id": "tt10640346",
+      "original_title": "Babylon",
+      "runtime": 189,
+      "title": "Babylon",
+      "tmdb_id": 615777,
+      "year": 2022
+    },
+    "62215": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt1527186",
+      "original_title": "Melancholia",
+      "runtime": 136,
+      "title": "Melancholia",
+      "tmdb_id": 62215,
+      "year": 2011
+    },
+    "62437": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0067324",
+      "original_title": "Land des Schweigens und der Dunkelheit",
+      "runtime": 85,
+      "title": "Land of Silence and Darkness",
+      "tmdb_id": 62437,
+      "year": 1971
+    },
+    "624860": {
+      "directors": [
+        "Lana Wachowski"
+      ],
+      "genres": [
+        "Science Fiction",
+        "Action",
+        "Adventure"
+      ],
+      "imdb_id": "tt10838180",
+      "original_title": "The Matrix Resurrections",
+      "runtime": 148,
+      "title": "The Matrix Resurrections",
+      "tmdb_id": 624860,
+      "year": 2021
+    },
+    "63443": {
+      "directors": [
+        "Albert Brooks"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0082764",
+      "original_title": "Modern Romance",
+      "runtime": 93,
+      "title": "Modern Romance",
+      "tmdb_id": 63443,
+      "year": 1981
+    },
+    "63663": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0091461",
+      "original_title": "Maine Océan",
+      "runtime": 136,
+      "title": "Maine-Ocean Express",
+      "tmdb_id": 63663,
+      "year": 1986
+    },
+    "63880": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0143088",
+      "original_title": "Adieu Philippine",
+      "runtime": 111,
+      "title": "Adieu Philippine",
+      "tmdb_id": 63880,
+      "year": 1962
+    },
+    "640": {
+      "directors": [
+        "Steven Spielberg"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0264464",
+      "original_title": "Catch Me If You Can",
+      "runtime": 141,
+      "title": "Catch Me If You Can",
+      "tmdb_id": 640,
+      "year": 2002
+    },
+    "6404": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Drama",
+        "Horror"
+      ],
+      "imdb_id": "tt0079641",
+      "original_title": "Nosferatu – Phantom der Nacht",
+      "runtime": 107,
+      "title": "Nosferatu the Vampyre",
+      "tmdb_id": 6404,
+      "year": 1979
+    },
+    "642": {
+      "directors": [
+        "George Roy Hill"
+      ],
+      "genres": [
+        "Western",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0064115",
+      "original_title": "Butch Cassidy and the Sundance Kid",
+      "runtime": 111,
+      "title": "Butch Cassidy and the Sundance Kid",
+      "tmdb_id": 642,
+      "year": 1969
+    },
+    "64564": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0273874",
+      "original_title": "Les Naufragés de l'ile de la Tortue",
+      "runtime": 145,
+      "title": "The Castaways of Turtle Island",
+      "tmdb_id": 64564,
+      "year": 1976
+    },
+    "646": {
+      "directors": [
+        "Terence Young"
+      ],
+      "genres": [
+        "Adventure",
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt0055928",
+      "original_title": "Dr. No",
+      "runtime": 110,
+      "title": "Dr. No",
+      "tmdb_id": 646,
+      "year": 1962
+    },
+    "64682": {
+      "directors": [
+        "Baz Luhrmann"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt1343092",
+      "original_title": "The Great Gatsby",
+      "runtime": 143,
+      "title": "The Great Gatsby",
+      "tmdb_id": 64682,
+      "year": 2013
+    },
+    "650": {
+      "directors": [
+        "John Singleton"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0101507",
+      "original_title": "Boyz n the Hood",
+      "runtime": 112,
+      "title": "Boyz n the Hood",
+      "tmdb_id": 650,
+      "year": 1991
+    },
+    "655": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0087884",
+      "original_title": "Paris, Texas",
+      "runtime": 145,
+      "title": "Paris, Texas",
+      "tmdb_id": 655,
+      "year": 1984
+    },
+    "65501": {
+      "directors": [
+        "Bill Forsyth"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt0093225",
+      "original_title": "Housekeeping",
+      "runtime": 116,
+      "title": "Housekeeping",
+      "tmdb_id": 65501,
+      "year": 1987
+    },
+    "657": {
+      "directors": [
+        "Terence Young"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Adventure"
+      ],
+      "imdb_id": "tt0057076",
+      "original_title": "From Russia with Love",
+      "runtime": 115,
+      "title": "From Russia with Love",
+      "tmdb_id": 657,
+      "year": 1963
+    },
+    "658": {
+      "directors": [
+        "Guy Hamilton"
+      ],
+      "genres": [
+        "Adventure",
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt0058150",
+      "original_title": "Goldfinger",
+      "runtime": 110,
+      "title": "Goldfinger",
+      "tmdb_id": 658,
+      "year": 1964
+    },
+    "660": {
+      "directors": [
+        "Terence Young"
+      ],
+      "genres": [
+        "Adventure",
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt0059800",
+      "original_title": "Thunderball",
+      "runtime": 130,
+      "title": "Thunderball",
+      "tmdb_id": 660,
+      "year": 1965
+    },
+    "660120": {
+      "directors": [
+        "Joachim Trier"
+      ],
+      "genres": [
+        "Drama",
+        "Romance",
+        "Comedy"
+      ],
+      "imdb_id": "tt10370710",
+      "original_title": "Verdens verste menneske",
+      "runtime": 128,
+      "title": "The Worst Person in the World",
+      "tmdb_id": 660120,
+      "year": 2021
+    },
+    "666": {
+      "directors": [
+        "Walter Salles"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0140888",
+      "original_title": "Central do Brasil",
+      "runtime": 111,
+      "title": "Central Station",
+      "tmdb_id": 666,
+      "year": 1998
+    },
+    "666277": {
+      "directors": [
+        "Celine Song"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt13238346",
+      "original_title": "Past Lives",
+      "runtime": 106,
+      "title": "Past Lives",
+      "tmdb_id": 666277,
+      "year": 2023
+    },
+    "667": {
+      "directors": [
+        "Lewis Gilbert"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Adventure"
+      ],
+      "imdb_id": "tt0062512",
+      "original_title": "You Only Live Twice",
+      "runtime": 117,
+      "title": "You Only Live Twice",
+      "tmdb_id": 667,
+      "year": 1967
+    },
+    "671": {
+      "directors": [
+        "Chris Columbus"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0241527",
+      "original_title": "Harry Potter and the Philosopher's Stone",
+      "runtime": 152,
+      "title": "Harry Potter and the Philosopher's Stone",
+      "tmdb_id": 671,
+      "year": 2001
+    },
+    "672": {
+      "directors": [
+        "Chris Columbus"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0295297",
+      "original_title": "Harry Potter and the Chamber of Secrets",
+      "runtime": 161,
+      "title": "Harry Potter and the Chamber of Secrets",
+      "tmdb_id": 672,
+      "year": 2002
+    },
+    "673": {
+      "directors": [
+        "Alfonso Cuarón"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0304141",
+      "original_title": "Harry Potter and the Prisoner of Azkaban",
+      "runtime": 141,
+      "title": "Harry Potter and the Prisoner of Azkaban",
+      "tmdb_id": 673,
+      "year": 2004
+    },
+    "674": {
+      "directors": [
+        "Mike Newell"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0330373",
+      "original_title": "Harry Potter and the Goblet of Fire",
+      "runtime": 157,
+      "title": "Harry Potter and the Goblet of Fire",
+      "tmdb_id": 674,
+      "year": 2005
+    },
+    "675": {
+      "directors": [
+        "David Yates"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0373889",
+      "original_title": "Harry Potter and the Order of the Phoenix",
+      "runtime": 138,
+      "title": "Harry Potter and the Order of the Phoenix",
+      "tmdb_id": 675,
+      "year": 2007
+    },
+    "676": {
+      "directors": [
+        "Michael Bay"
+      ],
+      "genres": [
+        "Drama",
+        "War"
+      ],
+      "imdb_id": "tt0213149",
+      "original_title": "Pearl Harbor",
+      "runtime": 183,
+      "title": "Pearl Harbor",
+      "tmdb_id": 676,
+      "year": 2001
+    },
+    "681": {
+      "directors": [
+        "Guy Hamilton"
+      ],
+      "genres": [
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt0066995",
+      "original_title": "Diamonds Are Forever",
+      "runtime": 120,
+      "title": "Diamonds Are Forever",
+      "tmdb_id": 681,
+      "year": 1971
+    },
+    "69313": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "imdb_id": "tt0447641",
+      "original_title": "Gitarrmongot",
+      "runtime": 89,
+      "title": "The Guitar Mongoloid",
+      "tmdb_id": 69313,
+      "year": 2004
+    },
+    "70160": {
+      "directors": [
+        "Gary Ross"
+      ],
+      "genres": [
+        "Science Fiction",
+        "Adventure",
+        "Action",
+        "Thriller"
+      ],
+      "imdb_id": "tt1392170",
+      "original_title": "The Hunger Games",
+      "runtime": 142,
+      "title": "The Hunger Games",
+      "tmdb_id": 70160,
+      "year": 2012
+    },
+    "704": {
+      "directors": [
+        "Richard Lester"
+      ],
+      "genres": [
+        "Comedy",
+        "Music"
+      ],
+      "imdb_id": "tt0058182",
+      "original_title": "A Hard Day's Night",
+      "runtime": 88,
+      "title": "A Hard Day's Night",
+      "tmdb_id": 704,
+      "year": 1964
+    },
+    "742": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy",
+        "Romance"
+      ],
+      "imdb_id": "tt0203166",
+      "original_title": "Tillsammans",
+      "runtime": 106,
+      "title": "Together",
+      "tmdb_id": 742,
+      "year": 2000
+    },
+    "75233": {
+      "directors": [
+        "Joachim Trier"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1736633",
+      "original_title": "Oslo, 31. august",
+      "runtime": 95,
+      "title": "Oslo, August 31st",
+      "tmdb_id": 75233,
+      "year": 2011
+    },
+    "75780": {
+      "directors": [
+        "Christopher McQuarrie"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller",
+        "Action"
+      ],
+      "imdb_id": "tt0790724",
+      "original_title": "Jack Reacher",
+      "runtime": 130,
+      "title": "Jack Reacher",
+      "tmdb_id": 75780,
+      "year": 2012
+    },
+    "76341": {
+      "directors": [
+        "George Miller"
+      ],
+      "genres": [
+        "Action",
+        "Adventure",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt1392190",
+      "original_title": "Mad Max: Fury Road",
+      "runtime": 121,
+      "title": "Mad Max: Fury Road",
+      "tmdb_id": 76341,
+      "year": 2015
+    },
+    "76406": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0090182",
+      "original_title": "Tokyo-Ga",
+      "runtime": 92,
+      "title": "Tokyo-Ga",
+      "tmdb_id": 76406,
+      "year": 1985
+    },
+    "767": {
+      "directors": [
+        "David Yates"
+      ],
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt0417741",
+      "original_title": "Harry Potter and the Half-Blood Prince",
+      "runtime": 153,
+      "title": "Harry Potter and the Half-Blood Prince",
+      "tmdb_id": 767,
+      "year": 2009
+    },
+    "77352": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0096852",
+      "original_title": "Aufzeichnungen zu Kleidern und Städten",
+      "runtime": 81,
+      "title": "Notebook on Cities and Clothes",
+      "tmdb_id": 77352,
+      "year": 1989
+    },
+    "786": {
+      "directors": [
+        "Cameron Crowe"
+      ],
+      "genres": [
+        "Drama",
+        "Music"
+      ],
+      "imdb_id": "tt0181875",
+      "original_title": "Almost Famous",
+      "runtime": 124,
+      "title": "Almost Famous",
+      "tmdb_id": 786,
+      "year": 2000
+    },
+    "80382": {
+      "directors": [
+        "Alan Bridges"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0070180",
+      "original_title": "The Hireling",
+      "runtime": 108,
+      "title": "The Hireling",
+      "tmdb_id": 80382,
+      "year": 1973
+    },
+    "8051": {
+      "directors": [
+        "Paul Thomas Anderson"
+      ],
+      "genres": [
+        "Romance",
+        "Drama",
+        "Comedy"
+      ],
+      "imdb_id": "tt0272338",
+      "original_title": "Punch-Drunk Love",
+      "runtime": 96,
+      "title": "Punch-Drunk Love",
+      "tmdb_id": 8051,
+      "year": 2002
+    },
+    "807": {
+      "directors": [
+        "David Fincher"
+      ],
+      "genres": [
+        "Crime",
+        "Mystery",
+        "Thriller"
+      ],
+      "imdb_id": "tt0114369",
+      "original_title": "Se7en",
+      "runtime": 127,
+      "title": "Se7en",
+      "tmdb_id": 807,
+      "year": 1995
+    },
+    "8072": {
+      "directors": [
+        "Jean-Luc Godard"
+      ],
+      "genres": [
+        "Drama",
+        "Science Fiction",
+        "Mystery"
+      ],
+      "imdb_id": "tt0058898",
+      "original_title": "Alphaville, une étrange aventure de Lemmy Caution",
+      "runtime": 99,
+      "title": "Alphaville",
+      "tmdb_id": 8072,
+      "year": 1965
+    },
+    "824": {
+      "directors": [
+        "Baz Luhrmann"
+      ],
+      "genres": [
+        "Drama",
+        "Romance",
+        "Music"
+      ],
+      "imdb_id": "tt0203009",
+      "original_title": "Moulin Rouge!",
+      "runtime": 128,
+      "title": "Moulin Rouge!",
+      "tmdb_id": 824,
+      "year": 2001
+    },
+    "8291": {
+      "directors": [
+        "John Singleton"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0107840",
+      "original_title": "Poetic Justice",
+      "runtime": 109,
+      "title": "Poetic Justice",
+      "tmdb_id": 8291,
+      "year": 1993
+    },
+    "83599": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0106504",
+      "original_title": "Calendar",
+      "runtime": 74,
+      "title": "Calendar",
+      "tmdb_id": 83599,
+      "year": 1993
+    },
+    "84334": {
+      "directors": [
+        "Malik Bendjelloul"
+      ],
+      "genres": [
+        "Music",
+        "Documentary"
+      ],
+      "imdb_id": "tt2125608",
+      "original_title": "Searching for Sugar Man",
+      "runtime": 85,
+      "title": "Searching for Sugar Man",
+      "tmdb_id": 84334,
+      "year": 2012
+    },
+    "854": {
+      "directors": [
+        "Chuck Russell"
+      ],
+      "genres": [
+        "Comedy",
+        "Fantasy",
+        "Crime",
+        "Romance"
+      ],
+      "imdb_id": "tt0110475",
+      "original_title": "The Mask",
+      "runtime": 101,
+      "title": "The Mask",
+      "tmdb_id": 854,
+      "year": 1994
+    },
+    "85556": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0098368",
+      "original_title": "Speaking Parts",
+      "runtime": 92,
+      "title": "Speaking Parts",
+      "tmdb_id": 85556,
+      "year": 1990
+    },
+    "85743": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt1376717",
+      "original_title": "Play",
+      "runtime": 118,
+      "title": "Play",
+      "tmdb_id": 85743,
+      "year": 2011
+    },
+    "872585": {
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "genres": [
+        "Drama",
+        "History",
+        "War"
+      ],
+      "imdb_id": "tt15398776",
+      "original_title": "Oppenheimer",
+      "runtime": 181,
+      "title": "Oppenheimer",
+      "tmdb_id": 872585,
+      "year": 2023
+    },
+    "8810": {
+      "directors": [
+        "George Miller"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0082694",
+      "original_title": "Mad Max 2",
+      "runtime": 96,
+      "title": "Mad Max 2",
+      "tmdb_id": 8810,
+      "year": 1981
+    },
+    "8886": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1008017",
+      "original_title": "Palermo Shooting",
+      "runtime": 108,
+      "title": "Palermo Shooting",
+      "tmdb_id": 8886,
+      "year": 2008
+    },
+    "891": {
+      "directors": [
+        "Alan J. Pakula"
+      ],
+      "genres": [
+        "Drama",
+        "Mystery",
+        "Thriller"
+      ],
+      "imdb_id": "tt0074119",
+      "original_title": "All the President's Men",
+      "runtime": 138,
+      "title": "All the President's Men",
+      "tmdb_id": 891,
+      "year": 1976
+    },
+    "8927": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "imdb_id": "tt1232826",
+      "original_title": "De ofrivilliga",
+      "runtime": 98,
+      "title": "Involuntary",
+      "tmdb_id": 8927,
+      "year": 2008
+    },
+    "8966": {
+      "directors": [
+        "Catherine Hardwicke"
+      ],
+      "genres": [
+        "Fantasy",
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt1099212",
+      "original_title": "Twilight",
+      "runtime": 122,
+      "title": "Twilight",
+      "tmdb_id": 8966,
+      "year": 2008
+    },
+    "9063": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0087280",
+      "original_title": "Forbrydelsens element",
+      "runtime": 104,
+      "title": "The Element of Crime",
+      "tmdb_id": 9063,
+      "year": 1984
+    },
+    "9065": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt0101829",
+      "original_title": "Europa",
+      "runtime": 113,
+      "title": "Europa",
+      "tmdb_id": 9065,
+      "year": 1991
+    },
+    "91679": {
+      "directors": [
+        "Sean Baker"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt2035630",
+      "original_title": "Starlet",
+      "runtime": 103,
+      "title": "Starlet",
+      "tmdb_id": 91679,
+      "year": 2013
+    },
+    "9343": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Drama",
+        "Adventure"
+      ],
+      "imdb_id": "tt0083946",
+      "original_title": "Fitzcarraldo",
+      "runtime": 157,
+      "title": "Fitzcarraldo",
+      "tmdb_id": 9343,
+      "year": 1982
+    },
+    "9355": {
+      "directors": [
+        "George Miller",
+        "George Ogilvie"
+      ],
+      "genres": [
+        "Action",
+        "Adventure",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0089530",
+      "original_title": "Mad Max Beyond Thunderdome",
+      "runtime": 107,
+      "title": "Mad Max Beyond Thunderdome",
+      "tmdb_id": 9355,
+      "year": 1985
+    },
+    "938": {
+      "directors": [
+        "Sergio Leone"
+      ],
+      "genres": [
+        "Western"
+      ],
+      "imdb_id": "tt0059578",
+      "original_title": "Per qualche dollaro in più",
+      "runtime": 132,
+      "title": "For a Few Dollars More",
+      "tmdb_id": 938,
+      "year": 1965
+    },
+    "940721": {
+      "directors": [
+        "Takashi Yamazaki"
+      ],
+      "genres": [
+        "Science Fiction",
+        "Horror",
+        "Action"
+      ],
+      "imdb_id": "tt23289160",
+      "original_title": "ゴジラ-1.0",
+      "runtime": 125,
+      "title": "Godzilla Minus One",
+      "tmdb_id": 940721,
+      "year": 2023
+    },
+    "95556": {
+      "directors": [
+        "William Wyler"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0065979",
+      "original_title": "The Liberation of L.B. Jones",
+      "runtime": 102,
+      "title": "The Liberation of L.B. Jones",
+      "tmdb_id": 95556,
+      "year": 1970
+    },
+    "9659": {
+      "directors": [
+        "George Miller"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Science Fiction"
+      ],
+      "imdb_id": "tt0079501",
+      "original_title": "Mad Max",
+      "runtime": 91,
+      "title": "Mad Max",
+      "tmdb_id": 9659,
+      "year": 1979
+    },
+    "974576": {
+      "directors": [
+        "Edward Berger"
+      ],
+      "genres": [
+        "Drama",
+        "Thriller"
+      ],
+      "imdb_id": "tt20215234",
+      "original_title": "Conclave",
+      "runtime": 120,
+      "title": "Conclave",
+      "tmdb_id": 974576,
+      "year": 2024
+    },
+    "97630": {
+      "directors": [
+        "Kathryn Bigelow"
+      ],
+      "genres": [
+        "Thriller",
+        "Drama"
+      ],
+      "imdb_id": "tt1790885",
+      "original_title": "Zero Dark Thirty",
+      "runtime": 157,
+      "title": "Zero Dark Thirty",
+      "tmdb_id": 97630,
+      "year": 2012
+    },
+    "976893": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt27503384",
+      "original_title": "PERFECT DAYS",
+      "runtime": 124,
+      "title": "Perfect Days",
+      "tmdb_id": 976893,
+      "year": 2023
+    },
+    "979": {
+      "directors": [
+        "Gaspar Noé"
+      ],
+      "genres": [
+        "Drama",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt0290673",
+      "original_title": "Irréversible",
+      "runtime": 97,
+      "title": "Irreversible",
+      "tmdb_id": 979,
+      "year": 2002
+    },
+    "9846": {
+      "directors": [
+        "William Friedkin"
+      ],
+      "genres": [
+        "Crime",
+        "Thriller",
+        "Action"
+      ],
+      "imdb_id": "tt0090180",
+      "original_title": "To Live and Die in L.A.",
+      "runtime": 116,
+      "title": "To Live and Die in L.A.",
+      "tmdb_id": 9846,
+      "year": 1985
+    },
+    "994108": {
+      "directors": [
+        "Andrew Haigh"
+      ],
+      "genres": [
+        "Romance",
+        "Drama",
+        "Fantasy"
+      ],
+      "imdb_id": "tt21192142",
+      "original_title": "All of Us Strangers",
+      "runtime": 105,
+      "title": "All of Us Strangers",
+      "tmdb_id": 994108,
+      "year": 2023
+    }
+  },
+  "searches": {
+    "10 things i hate about you|": {
+      "candidates": [],
+      "query": "10 Things I Hate About You",
+      "status": "matched",
+      "tmdb_id": 4951,
+      "year": null
+    },
+    "1917|": {
+      "candidates": [],
+      "query": "1917",
+      "status": "matched",
+      "tmdb_id": 530915,
+      "year": null
+    },
+    "300|": {
+      "candidates": [],
+      "query": "300",
+      "status": "matched",
+      "tmdb_id": 1271,
+      "year": null
+    },
+    "42|": {
+      "candidates": [],
+      "query": "42",
+      "status": "matched",
+      "tmdb_id": 109410,
+      "year": null
+    },
+    "a better tomorrow iii|1989": {
+      "candidates": [],
+      "query": "A Better Tomorrow III",
+      "status": "matched",
+      "tmdb_id": 41244,
+      "year": 1989
+    },
+    "a better tomorrow ii|1987": {
+      "candidates": [],
+      "query": "A Better Tomorrow II",
+      "status": "matched",
+      "tmdb_id": 18305,
+      "year": 1987
+    },
+    "a better tomorrow|1986": {
+      "candidates": [],
+      "query": "A Better Tomorrow",
+      "status": "matched",
+      "tmdb_id": 11471,
+      "year": 1986
+    },
+    "a fistful of dollars|1964": {
+      "candidates": [],
+      "query": "A Fistful of Dollars",
+      "status": "matched",
+      "tmdb_id": 391,
+      "year": 1964
+    },
+    "a hard day's night|": {
+      "candidates": [],
+      "query": "A Hard Day's Night",
+      "status": "matched",
+      "tmdb_id": 704,
+      "year": null
+    },
+    "a hole in my heart|2004": {
+      "candidates": [],
+      "query": "A Hole in My Heart",
+      "status": "matched",
+      "tmdb_id": 34614,
+      "year": 2004
+    },
+    "a trick of the light|1995": {
+      "candidates": [],
+      "query": "A Trick of the Light",
+      "status": "matched",
+      "tmdb_id": 50106,
+      "year": 1995
+    },
+    "a woman is a woman|1961": {
+      "candidates": [],
+      "query": "A Woman Is a Woman",
+      "status": "matched",
+      "tmdb_id": 31522,
+      "year": 1961
+    },
+    "adieu philippine|1962": {
+      "candidates": [],
+      "query": "Adieu Philippine",
+      "status": "matched",
+      "tmdb_id": 63880,
+      "year": 1962
+    },
+    "after hours|": {
+      "candidates": [],
+      "query": "After Hours",
+      "status": "matched",
+      "tmdb_id": 10843,
+      "year": null
+    },
+    "agitator|2001": {
+      "candidates": [],
+      "query": "Agitator",
+      "status": "matched",
+      "tmdb_id": 2896,
+      "year": 2001
+    },
+    "aguirre, the wrath of god|1972": {
+      "candidates": [],
+      "query": "Aguirre, the Wrath of God",
+      "status": "matched",
+      "tmdb_id": 2000,
+      "year": 1972
+    },
+    "alice in the cities|1974": {
+      "candidates": [],
+      "query": "Alice in the Cities",
+      "status": "matched",
+      "tmdb_id": 2204,
+      "year": 1974
+    },
+    "all of us strangers|": {
+      "candidates": [],
+      "query": "All of Us Strangers",
+      "status": "matched",
+      "tmdb_id": 994108,
+      "year": null
+    },
+    "all the president's men|": {
+      "candidates": [],
+      "query": "All the President's Men",
+      "status": "matched",
+      "tmdb_id": 891,
+      "year": null
+    },
+    "almost famous|": {
+      "candidates": [],
+      "query": "Almost Famous",
+      "status": "matched",
+      "tmdb_id": 786,
+      "year": null
+    },
+    "alphaville|1965": {
+      "candidates": [],
+      "query": "Alphaville",
+      "status": "matched",
+      "tmdb_id": 8072,
+      "year": 1965
+    },
+    "amelie|": {
+      "candidates": [],
+      "query": "Amelie",
+      "status": "matched",
+      "tmdb_id": 194,
+      "year": null
+    },
+    "anora|": {
+      "candidates": [],
+      "query": "Anora",
+      "status": "matched",
+      "tmdb_id": 1064213,
+      "year": null
+    },
+    "antichrist|2009": {
+      "candidates": [],
+      "query": "Antichrist",
+      "status": "matched",
+      "tmdb_id": 17609,
+      "year": 2009
+    },
+    "avatar|": {
+      "candidates": [],
+      "query": "Avatar",
+      "status": "matched",
+      "tmdb_id": 19995,
+      "year": null
+    },
+    "baby boy|2001": {
+      "candidates": [],
+      "query": "Baby Boy",
+      "status": "matched",
+      "tmdb_id": 16161,
+      "year": 2001
+    },
+    "babylon|": {
+      "candidates": [],
+      "query": "Babylon",
+      "status": "matched",
+      "tmdb_id": 615777,
+      "year": null
+    },
+    "back to the future part iii|": {
+      "candidates": [],
+      "query": "Back to the Future Part III",
+      "status": "matched",
+      "tmdb_id": 196,
+      "year": null
+    },
+    "back to the future part ii|": {
+      "candidates": [],
+      "query": "Back to the Future Part II",
+      "status": "matched",
+      "tmdb_id": 165,
+      "year": null
+    },
+    "back to the future|": {
+      "candidates": [],
+      "query": "Back to the Future",
+      "status": "matched",
+      "tmdb_id": 105,
+      "year": null
+    },
+    "barking dogs never bite|2000": {
+      "candidates": [],
+      "query": "Barking Dogs Never Bite",
+      "status": "matched",
+      "tmdb_id": 21531,
+      "year": 2000
+    },
+    "batman begins|": {
+      "candidates": [],
+      "query": "Batman Begins",
+      "status": "matched",
+      "tmdb_id": 272,
+      "year": null
+    },
+    "beck 32: steinar|": {
+      "candidates": [],
+      "query": "Beck 32: Steinar",
+      "status": "matched",
+      "tmdb_id": 375880,
+      "year": null
+    },
+    "ben-hur|": {
+      "candidates": [
+        {
+          "original_title": "Ben-Hur",
+          "title": "Ben-Hur",
+          "tmdb_id": 665,
+          "vote_count": 3359,
+          "year": 1959
+        },
+        {
+          "original_title": "Ben-Hur",
+          "title": "Ben-Hur",
+          "tmdb_id": 271969,
+          "vote_count": 1844,
+          "year": 2016
+        },
+        {
+          "original_title": "Ben Hur",
+          "title": "Ben Hur",
+          "tmdb_id": 113260,
+          "vote_count": 27,
+          "year": 1907
+        },
+        {
+          "original_title": "Ben Hur",
+          "title": "Ben Hur",
+          "tmdb_id": 64609,
+          "vote_count": 17,
+          "year": 2003
+        },
+        {
+          "original_title": "Ben-Hur",
+          "title": "Ben-Hur",
+          "tmdb_id": 1020754,
+          "vote_count": 1,
+          "year": 1988
+        }
+      ],
+      "query": "Ben-Hur",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "blackhat|": {
+      "candidates": [],
+      "query": "Blackhat",
+      "status": "matched",
+      "tmdb_id": 201088,
+      "year": null
+    },
+    "blue collar|": {
+      "candidates": [],
+      "query": "Blue Collar",
+      "status": "matched",
+      "tmdb_id": 14839,
+      "year": null
+    },
+    "bonjour tristesse|": {
+      "candidates": [
+        {
+          "original_title": "Bonjour Tristesse",
+          "title": "Bonjour Tristesse",
+          "tmdb_id": 1937,
+          "vote_count": 151,
+          "year": 1958
+        },
+        {
+          "original_title": "Bonjour Tristesse",
+          "title": "Bonjour Tristesse",
+          "tmdb_id": 1127648,
+          "vote_count": 51,
+          "year": 2025
+        },
+        {
+          "original_title": "Bonjour tristesse",
+          "title": "Bonjour Tristesse",
+          "tmdb_id": 471803,
+          "vote_count": 6,
+          "year": 1995
+        }
+      ],
+      "query": "Bonjour Tristesse",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "boyz n the hood|1991": {
+      "candidates": [],
+      "query": "Boyz n the Hood",
+      "status": "matched",
+      "tmdb_id": 650,
+      "year": 1991
+    },
+    "breaking the waves|1996": {
+      "candidates": [],
+      "query": "Breaking the Waves",
+      "status": "matched",
+      "tmdb_id": 145,
+      "year": 1996
+    },
+    "breathless|1960": {
+      "candidates": [],
+      "query": "Breathless",
+      "status": "matched",
+      "tmdb_id": 269,
+      "year": 1960
+    },
+    "buena vista social club|1999": {
+      "candidates": [],
+      "query": "Buena Vista Social Club",
+      "status": "matched",
+      "tmdb_id": 11779,
+      "year": 1999
+    },
+    "butch cassidy and the sundance kid|": {
+      "candidates": [],
+      "query": "Butch Cassidy and the Sundance Kid",
+      "status": "matched",
+      "tmdb_id": 642,
+      "year": null
+    },
+    "calendar|1993": {
+      "candidates": [],
+      "query": "Calendar",
+      "status": "matched",
+      "tmdb_id": 83599,
+      "year": 1993
+    },
+    "carnal knowledge|": {
+      "candidates": [],
+      "query": "Carnal Knowledge",
+      "status": "matched",
+      "tmdb_id": 36492,
+      "year": null
+    },
+    "cars 2|": {
+      "candidates": [],
+      "query": "Cars 2",
+      "status": "matched",
+      "tmdb_id": 49013,
+      "year": null
+    },
+    "cars 3|": {
+      "candidates": [],
+      "query": "Cars 3",
+      "status": "matched",
+      "tmdb_id": 260514,
+      "year": null
+    },
+    "casino royale|2006": {
+      "candidates": [],
+      "query": "Casino Royale",
+      "status": "matched",
+      "tmdb_id": 36557,
+      "year": 2006
+    },
+    "catch me if you can|": {
+      "candidates": [],
+      "query": "Catch Me If You Can",
+      "status": "matched",
+      "tmdb_id": 640,
+      "year": null
+    },
+    "central station|": {
+      "candidates": [],
+      "query": "Central Station",
+      "status": "matched",
+      "tmdb_id": 666,
+      "year": null
+    },
+    "cinema paradiso|": {
+      "candidates": [],
+      "query": "Cinema Paradiso",
+      "status": "matched",
+      "tmdb_id": 11216,
+      "year": null
+    },
+    "cobra verde|1987": {
+      "candidates": [],
+      "query": "Cobra Verde",
+      "status": "matched",
+      "tmdb_id": 11513,
+      "year": 1987
+    },
+    "cold war|": {
+      "candidates": [
+        {
+          "original_title": "Zimna wojna",
+          "title": "Cold War",
+          "tmdb_id": 440298,
+          "vote_count": 1650,
+          "year": 2018
+        },
+        {
+          "original_title": "寒戰",
+          "title": "Cold War",
+          "tmdb_id": 137409,
+          "vote_count": 208,
+          "year": 2012
+        },
+        {
+          "original_title": "Cold War",
+          "title": "Cold War",
+          "tmdb_id": 66836,
+          "vote_count": 32,
+          "year": 1951
+        },
+        {
+          "original_title": "Cold War",
+          "title": "Cold War",
+          "tmdb_id": 517104,
+          "vote_count": 10,
+          "year": 2017
+        },
+        {
+          "original_title": "冷戰",
+          "title": "Cold War",
+          "tmdb_id": 223878,
+          "vote_count": 3,
+          "year": 2000
+        },
+        {
+          "original_title": "Zero - Cold War",
+          "title": "Cold War",
+          "tmdb_id": 354262,
+          "vote_count": 1,
+          "year": 2013
+        },
+        {
+          "original_title": "The Cold War",
+          "title": "The Cold War",
+          "tmdb_id": 660570,
+          "vote_count": 0,
+          "year": 2016
+        },
+        {
+          "original_title": "Guerra fría",
+          "title": "Cold War",
+          "tmdb_id": 1340120,
+          "vote_count": 0,
+          "year": 2024
+        },
+        {
+          "original_title": "Guerra Fria",
+          "title": "Cold War",
+          "tmdb_id": 1393515,
+          "vote_count": 0,
+          "year": 2021
+        },
+        {
+          "original_title": "Холодна війна",
+          "title": "The Cold War",
+          "tmdb_id": 1539745,
+          "vote_count": 0,
+          "year": 2015
+        },
+        {
+          "original_title": "Cold War",
+          "title": "Cold War",
+          "tmdb_id": 1638419,
+          "vote_count": 0,
+          "year": null
+        }
+      ],
+      "query": "Cold War",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "colonel redl|1985": {
+      "candidates": [],
+      "query": "Colonel Redl",
+      "status": "matched",
+      "tmdb_id": 29471,
+      "year": 1985
+    },
+    "conclave|": {
+      "candidates": [],
+      "query": "Conclave",
+      "status": "matched",
+      "tmdb_id": 974576,
+      "year": null
+    },
+    "concussion|": {
+      "candidates": [],
+      "query": "Concussion",
+      "status": "matched",
+      "tmdb_id": 321741,
+      "year": null
+    },
+    "container|2006": {
+      "candidates": [],
+      "query": "Container",
+      "status": "matched",
+      "tmdb_id": 110761,
+      "year": 2006
+    },
+    "contempt|1963": {
+      "candidates": [],
+      "query": "Contempt",
+      "status": "matched",
+      "tmdb_id": 266,
+      "year": 1963
+    },
+    "creed|": {
+      "candidates": [],
+      "query": "Creed",
+      "status": "matched",
+      "tmdb_id": 312221,
+      "year": null
+    },
+    "cutter's way|": {
+      "candidates": [],
+      "query": "Cutter's Way",
+      "status": "matched",
+      "tmdb_id": 31593,
+      "year": null
+    },
+    "dancer in the dark|2000": {
+      "candidates": [],
+      "query": "Dancer in the Dark",
+      "status": "matched",
+      "tmdb_id": 16,
+      "year": 2000
+    },
+    "days of grace|": {
+      "candidates": [
+        {
+          "original_title": "Días de gracia",
+          "title": "Days of Grace",
+          "tmdb_id": 68556,
+          "vote_count": 27,
+          "year": 2012
+        },
+        {
+          "original_title": "Armon aika",
+          "title": "Days of Grace",
+          "tmdb_id": 1265016,
+          "vote_count": 1,
+          "year": 1999
+        }
+      ],
+      "query": "Days of Grace",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "deadly outlaw: rekka|2002": {
+      "candidates": [],
+      "query": "Deadly Outlaw: Rekka",
+      "status": "matched",
+      "tmdb_id": 36274,
+      "year": 2002
+    },
+    "despicable me|": {
+      "candidates": [],
+      "query": "Despicable Me",
+      "status": "matched",
+      "tmdb_id": 20352,
+      "year": null
+    },
+    "diamonds are forever|1971": {
+      "candidates": [],
+      "query": "Diamonds Are Forever",
+      "status": "matched",
+      "tmdb_id": 681,
+      "year": 1971
+    },
+    "dogville|2003": {
+      "candidates": [],
+      "query": "Dogville",
+      "status": "matched",
+      "tmdb_id": 553,
+      "year": 2003
+    },
+    "dr. no|1962": {
+      "candidates": [],
+      "query": "Dr. No",
+      "status": "matched",
+      "tmdb_id": 646,
+      "year": 1962
+    },
+    "du côté d'orouët|": {
+      "candidates": [],
+      "query": "Du côté d'Orouët",
+      "status": "matched",
+      "tmdb_id": 133467,
+      "year": null
+    },
+    "dunkirk|": {
+      "candidates": [],
+      "query": "Dunkirk",
+      "status": "matched",
+      "tmdb_id": 374720,
+      "year": null
+    },
+    "easy a|": {
+      "candidates": [],
+      "query": "Easy A",
+      "status": "matched",
+      "tmdb_id": 37735,
+      "year": null
+    },
+    "en man som heter ove|": {
+      "candidates": [],
+      "query": "En man som heter Ove",
+      "status": "matched",
+      "tmdb_id": 348678,
+      "year": null
+    },
+    "epidemic|1987": {
+      "candidates": [],
+      "query": "Epidemic",
+      "status": "matched",
+      "tmdb_id": 29445,
+      "year": 1987
+    },
+    "europa|1991": {
+      "candidates": [],
+      "query": "Europa",
+      "status": "matched",
+      "tmdb_id": 9065,
+      "year": 1991
+    },
+    "every thing will be fine|2015": {
+      "candidates": [],
+      "query": "Every Thing Will Be Fine",
+      "status": "matched",
+      "tmdb_id": 246127,
+      "year": 2015
+    },
+    "ex machina|": {
+      "candidates": [],
+      "query": "Ex Machina",
+      "status": "matched",
+      "tmdb_id": 264660,
+      "year": null
+    },
+    "exotica|1994": {
+      "candidates": [],
+      "query": "Exotica",
+      "status": "matched",
+      "tmdb_id": 20156,
+      "year": 1994
+    },
+    "family viewing|1987": {
+      "candidates": [],
+      "query": "Family Viewing",
+      "status": "matched",
+      "tmdb_id": 26964,
+      "year": 1987
+    },
+    "faraway, so close!|1993": {
+      "candidates": [],
+      "query": "Faraway, So Close!",
+      "status": "matched",
+      "tmdb_id": 10434,
+      "year": 1993
+    },
+    "fast times at ridgemont high|": {
+      "candidates": [],
+      "query": "Fast Times at Ridgemont High",
+      "status": "matched",
+      "tmdb_id": 13342,
+      "year": null
+    },
+    "fata morgana|1971": {
+      "candidates": [],
+      "query": "Fata Morgana",
+      "status": "matched",
+      "tmdb_id": 55624,
+      "year": 1971
+    },
+    "fifi martingale|2001": {
+      "candidates": [],
+      "query": "Fifi Martingale",
+      "status": "matched",
+      "tmdb_id": 522612,
+      "year": 2001
+    },
+    "fight club|": {
+      "candidates": [],
+      "query": "Fight Club",
+      "status": "matched",
+      "tmdb_id": 550,
+      "year": null
+    },
+    "fitzcarraldo|1982": {
+      "candidates": [],
+      "query": "Fitzcarraldo",
+      "status": "matched",
+      "tmdb_id": 9343,
+      "year": 1982
+    },
+    "flickan som lekte med elden|": {
+      "candidates": [],
+      "query": "Flickan som lekte med elden",
+      "status": "matched",
+      "tmdb_id": 24253,
+      "year": null
+    },
+    "for a few dollars more|1965": {
+      "candidates": [],
+      "query": "For a Few Dollars More",
+      "status": "matched",
+      "tmdb_id": 938,
+      "year": 1965
+    },
+    "force majeure|2014": {
+      "candidates": [],
+      "query": "Force Majeure",
+      "status": "matched",
+      "tmdb_id": 265189,
+      "year": 2014
+    },
+    "ford v ferrari|": {
+      "candidates": [],
+      "query": "Ford v Ferrari",
+      "status": "matched",
+      "tmdb_id": 359724,
+      "year": null
+    },
+    "four letter words|2000": {
+      "candidates": [],
+      "query": "Four Letter Words",
+      "status": "matched",
+      "tmdb_id": 253106,
+      "year": 2000
+    },
+    "from russia with love|1963": {
+      "candidates": [],
+      "query": "From Russia with Love",
+      "status": "matched",
+      "tmdb_id": 657,
+      "year": 1963
+    },
+    "frozen|": {
+      "candidates": [
+        {
+          "original_title": "Frozen",
+          "title": "Frozen",
+          "tmdb_id": 109445,
+          "vote_count": 18120,
+          "year": 2013
+        },
+        {
+          "original_title": "Frozen",
+          "title": "Frozen",
+          "tmdb_id": 44363,
+          "vote_count": 2120,
+          "year": 2010
+        },
+        {
+          "original_title": "The Frozen",
+          "title": "The Frozen",
+          "tmdb_id": 150211,
+          "vote_count": 41,
+          "year": 2012
+        },
+        {
+          "original_title": "Frozen",
+          "title": "Frozen",
+          "tmdb_id": 26041,
+          "vote_count": 20,
+          "year": 2005
+        },
+        {
+          "original_title": "极度寒冷",
+          "title": "Frozen",
+          "tmdb_id": 68413,
+          "vote_count": 14,
+          "year": 1996
+        },
+        {
+          "original_title": "Frozen",
+          "title": "Frozen",
+          "tmdb_id": 170986,
+          "vote_count": 4,
+          "year": 2007
+        },
+        {
+          "original_title": "為你鍾情",
+          "title": "Frozen",
+          "tmdb_id": 95174,
+          "vote_count": 2,
+          "year": 2010
+        },
+        {
+          "original_title": "Frozen",
+          "title": "Frozen",
+          "tmdb_id": 950554,
+          "vote_count": 0,
+          "year": null
+        },
+        {
+          "original_title": "Frozen",
+          "title": "Frozen",
+          "tmdb_id": 1619218,
+          "vote_count": 0,
+          "year": 2026
+        }
+      ],
+      "query": "Frozen",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "fucking åmål|1998": {
+      "candidates": [],
+      "query": "Fucking Åmål",
+      "status": "matched",
+      "tmdb_id": 11634,
+      "year": 1998
+    },
+    "fudoh: the new generation|1996": {
+      "candidates": [],
+      "query": "Fudoh: The New Generation",
+      "status": "matched",
+      "tmdb_id": 36282,
+      "year": 1996
+    },
+    "furious 7|": {
+      "candidates": [],
+      "query": "Furious 7",
+      "status": "matched",
+      "tmdb_id": 168259,
+      "year": null
+    },
+    "fury|": {
+      "candidates": [],
+      "query": "Fury",
+      "status": "matched",
+      "tmdb_id": 228150,
+      "year": null
+    },
+    "gitarrmongot|2004": {
+      "candidates": [],
+      "query": "Gitarrmongot",
+      "status": "matched",
+      "tmdb_id": 69313,
+      "year": 2004
+    },
+    "god's angry man|1980": {
+      "candidates": [
+        {
+          "original_title": "Glaube und Währung: Dr. Gene Scott, Fernsehprediger",
+          "title": "God's Angry Man",
+          "tmdb_id": 45555,
+          "vote_count": 28,
+          "year": 1983
+        }
+      ],
+      "query": "God's Angry Man",
+      "status": "none",
+      "tmdb_id": null,
+      "year": 1980
+    },
+    "godzilla minus one|": {
+      "candidates": [],
+      "query": "Godzilla Minus One",
+      "status": "matched",
+      "tmdb_id": 940721,
+      "year": null
+    },
+    "goldfinger|1964": {
+      "candidates": [],
+      "query": "Goldfinger",
+      "status": "matched",
+      "tmdb_id": 658,
+      "year": 1964
+    },
+    "handicapped future|1970": {
+      "candidates": [],
+      "query": "Handicapped Future",
+      "status": "matched",
+      "tmdb_id": 45764,
+      "year": 1970
+    },
+    "hanussen|1988": {
+      "candidates": [],
+      "query": "Hanussen",
+      "status": "matched",
+      "tmdb_id": 29932,
+      "year": 1988
+    },
+    "hardcore|": {
+      "candidates": [
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 42172,
+          "vote_count": 346,
+          "year": 1979
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 42318,
+          "vote_count": 42,
+          "year": 2004
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 166436,
+          "vote_count": 8,
+          "year": 1977
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 319065,
+          "vote_count": 7,
+          "year": 2001
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 455418,
+          "vote_count": 3,
+          "year": 2016
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 565609,
+          "vote_count": 3,
+          "year": 1994
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 422379,
+          "vote_count": 1,
+          "year": 1969
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 712790,
+          "vote_count": 1,
+          "year": 1997
+        },
+        {
+          "original_title": "По-хардкору",
+          "title": "Hardcore",
+          "tmdb_id": 543945,
+          "vote_count": 0,
+          "year": 2018
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 910626,
+          "vote_count": 0,
+          "year": 2005
+        },
+        {
+          "original_title": "HardCore",
+          "title": "HardCore",
+          "tmdb_id": 1129193,
+          "vote_count": 0,
+          "year": 2023
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 1226875,
+          "vote_count": 0,
+          "year": null
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 1377787,
+          "vote_count": 0,
+          "year": 2007
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 1463035,
+          "vote_count": 0,
+          "year": 2024
+        },
+        {
+          "original_title": "Hardcore",
+          "title": "Hardcore",
+          "tmdb_id": 1566017,
+          "vote_count": 0,
+          "year": 2023
+        }
+      ],
+      "query": "Hardcore",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "harry potter and the chamber of secrets|2002": {
+      "candidates": [],
+      "query": "Harry Potter and the Chamber of Secrets",
+      "status": "matched",
+      "tmdb_id": 672,
+      "year": 2002
+    },
+    "harry potter and the deathly hallows: part 1|2010": {
+      "candidates": [],
+      "query": "Harry Potter and the Deathly Hallows: Part 1",
+      "status": "matched",
+      "tmdb_id": 12444,
+      "year": 2010
+    },
+    "harry potter and the deathly hallows: part 2|2011": {
+      "candidates": [],
+      "query": "Harry Potter and the Deathly Hallows: Part 2",
+      "status": "matched",
+      "tmdb_id": 12445,
+      "year": 2011
+    },
+    "harry potter and the goblet of fire|2005": {
+      "candidates": [],
+      "query": "Harry Potter and the Goblet of Fire",
+      "status": "matched",
+      "tmdb_id": 674,
+      "year": 2005
+    },
+    "harry potter and the half-blood prince|2009": {
+      "candidates": [],
+      "query": "Harry Potter and the Half-Blood Prince",
+      "status": "matched",
+      "tmdb_id": 767,
+      "year": 2009
+    },
+    "harry potter and the order of the phoenix|2007": {
+      "candidates": [],
+      "query": "Harry Potter and the Order of the Phoenix",
+      "status": "matched",
+      "tmdb_id": 675,
+      "year": 2007
+    },
+    "harry potter and the philosopher's stone|2001": {
+      "candidates": [],
+      "query": "Harry Potter and the Philosopher's Stone",
+      "status": "matched",
+      "tmdb_id": 671,
+      "year": 2001
+    },
+    "harry potter and the prisoner of azkaban|2004": {
+      "candidates": [],
+      "query": "Harry Potter and the Prisoner of Azkaban",
+      "status": "matched",
+      "tmdb_id": 673,
+      "year": 2004
+    },
+    "heart of glass|1976": {
+      "candidates": [],
+      "query": "Heart of Glass",
+      "status": "matched",
+      "tmdb_id": 27378,
+      "year": 1976
+    },
+    "hitch-hike|": {
+      "candidates": [
+        {
+          "original_title": "Autostop rosso sangue",
+          "title": "Hitch Hike",
+          "tmdb_id": 54523,
+          "vote_count": 111,
+          "year": 1977
+        },
+        {
+          "original_title": "ヒッチハイク",
+          "title": "Hitch-Hike",
+          "tmdb_id": 332373,
+          "vote_count": 12,
+          "year": 2013
+        },
+        {
+          "original_title": "Les Petits Matins",
+          "title": "Hitch-Hike",
+          "tmdb_id": 79032,
+          "vote_count": 7,
+          "year": 1962
+        },
+        {
+          "original_title": "ヒッチハイク",
+          "title": "Hitch Hike",
+          "tmdb_id": 1150280,
+          "vote_count": 5,
+          "year": 2023
+        },
+        {
+          "original_title": "Hitch Hike",
+          "title": "Hitch Hike",
+          "tmdb_id": 281102,
+          "vote_count": 2,
+          "year": 2012
+        },
+        {
+          "original_title": "ヒッチハイク",
+          "title": "Hitch-Hike",
+          "tmdb_id": 1664105,
+          "vote_count": 1,
+          "year": 2004
+        },
+        {
+          "original_title": "Hitch Hike",
+          "title": "Hitch Hike",
+          "tmdb_id": 842521,
+          "vote_count": 0,
+          "year": 1979
+        },
+        {
+          "original_title": "Hitch-Hike",
+          "title": "Hitch-Hike",
+          "tmdb_id": 992498,
+          "vote_count": 0,
+          "year": 1990
+        }
+      ],
+      "query": "Hitch-Hike",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "housekeeping|": {
+      "candidates": [],
+      "query": "Housekeeping",
+      "status": "matched",
+      "tmdb_id": 65501,
+      "year": null
+    },
+    "how much wood would a woodchuck chuck|1976": {
+      "candidates": [],
+      "query": "How Much Wood Would a Woodchuck Chuck",
+      "status": "matched",
+      "tmdb_id": 100224,
+      "year": 1976
+    },
+    "huie's sermon|1980": {
+      "candidates": [
+        {
+          "original_title": "Huie's Predigt",
+          "title": "Huie's Sermon",
+          "tmdb_id": 113255,
+          "vote_count": 19,
+          "year": 1983
+        }
+      ],
+      "query": "Huie's Sermon",
+      "status": "none",
+      "tmdb_id": null,
+      "year": 1980
+    },
+    "inception|": {
+      "candidates": [],
+      "query": "Inception",
+      "status": "matched",
+      "tmdb_id": 27205,
+      "year": null
+    },
+    "insomnia|": {
+      "candidates": [],
+      "query": "Insomnia",
+      "status": "matched",
+      "tmdb_id": 320,
+      "year": null
+    },
+    "interstellar|": {
+      "candidates": [],
+      "query": "Interstellar",
+      "status": "matched",
+      "tmdb_id": 157336,
+      "year": null
+    },
+    "involuntary|2008": {
+      "candidates": [],
+      "query": "Involuntary",
+      "status": "matched",
+      "tmdb_id": 8927,
+      "year": 2008
+    },
+    "irreversible|": {
+      "candidates": [],
+      "query": "Irreversible",
+      "status": "matched",
+      "tmdb_id": 979,
+      "year": null
+    },
+    "jack reacher|": {
+      "candidates": [],
+      "query": "Jack Reacher",
+      "status": "matched",
+      "tmdb_id": 75780,
+      "year": null
+    },
+    "jackie|": {
+      "candidates": [],
+      "query": "Jackie",
+      "status": "matched",
+      "tmdb_id": 376866,
+      "year": null
+    },
+    "john wick: chapter 2|2017": {
+      "candidates": [],
+      "query": "John Wick: Chapter 2",
+      "status": "matched",
+      "tmdb_id": 324552,
+      "year": 2017
+    },
+    "john wick: chapter 3 - parabellum|2019": {
+      "candidates": [],
+      "query": "John Wick: Chapter 3 - Parabellum",
+      "status": "matched",
+      "tmdb_id": 458156,
+      "year": 2019
+    },
+    "john wick: chapter 4|2023": {
+      "candidates": [],
+      "query": "John Wick: Chapter 4",
+      "status": "matched",
+      "tmdb_id": 603692,
+      "year": 2023
+    },
+    "john wick|2014": {
+      "candidates": [],
+      "query": "John Wick",
+      "status": "matched",
+      "tmdb_id": 245891,
+      "year": 2014
+    },
+    "kings of the road|1976": {
+      "candidates": [],
+      "query": "Kings of the Road",
+      "status": "matched",
+      "tmdb_id": 10834,
+      "year": 1976
+    },
+    "knight and day|": {
+      "candidates": [],
+      "query": "Knight and Day",
+      "status": "matched",
+      "tmdb_id": 37834,
+      "year": null
+    },
+    "l'atalante|1934": {
+      "candidates": [],
+      "query": "L'Atalante",
+      "status": "matched",
+      "tmdb_id": 43904,
+      "year": 1934
+    },
+    "la haine|": {
+      "candidates": [],
+      "query": "La Haine",
+      "status": "matched",
+      "tmdb_id": 406,
+      "year": null
+    },
+    "land of silence and darkness|1971": {
+      "candidates": [],
+      "query": "Land of Silence and Darkness",
+      "status": "matched",
+      "tmdb_id": 62437,
+      "year": 1971
+    },
+    "last words|1968": {
+      "candidates": [],
+      "query": "Last Words",
+      "status": "matched",
+      "tmdb_id": 172011,
+      "year": 1968
+    },
+    "les naufragés de l'île de la tortue|1976": {
+      "candidates": [],
+      "query": "Les naufragés de l'île de la Tortue",
+      "status": "matched",
+      "tmdb_id": 64564,
+      "year": 1976
+    },
+    "lightning over water|1980": {
+      "candidates": [],
+      "query": "Lightning Over Water",
+      "status": "matched",
+      "tmdb_id": 42156,
+      "year": 1980
+    },
+    "lilya 4-ever|2002": {
+      "candidates": [],
+      "query": "Lilya 4-ever",
+      "status": "matched",
+      "tmdb_id": 12093,
+      "year": 2002
+    },
+    "limitless|": {
+      "candidates": [],
+      "query": "Limitless",
+      "status": "matched",
+      "tmdb_id": 51876,
+      "year": null
+    },
+    "lisbon story|1994": {
+      "candidates": [],
+      "query": "Lisbon Story",
+      "status": "matched",
+      "tmdb_id": 390,
+      "year": 1994
+    },
+    "mad max 2|1981": {
+      "candidates": [],
+      "query": "Mad Max 2",
+      "status": "matched",
+      "tmdb_id": 8810,
+      "year": 1981
+    },
+    "mad max beyond thunderdome|1985": {
+      "candidates": [],
+      "query": "Mad Max Beyond Thunderdome",
+      "status": "matched",
+      "tmdb_id": 9355,
+      "year": 1985
+    },
+    "mad max: fury road|2015": {
+      "candidates": [],
+      "query": "Mad Max: Fury Road",
+      "status": "matched",
+      "tmdb_id": 76341,
+      "year": 2015
+    },
+    "mad max|1979": {
+      "candidates": [],
+      "query": "Mad Max",
+      "status": "matched",
+      "tmdb_id": 9659,
+      "year": 1979
+    },
+    "madeo|2009": {
+      "candidates": [
+        {
+          "original_title": "마더",
+          "title": "Mother",
+          "tmdb_id": 30018,
+          "vote_count": 1787,
+          "year": 2009
+        },
+        {
+          "original_title": "Madea's Destination Wedding",
+          "title": "Madea's Destination Wedding",
+          "tmdb_id": 1246310,
+          "vote_count": 98,
+          "year": 2025
+        },
+        {
+          "original_title": "Madeon: Good Faith Live - Tokyo 2020",
+          "title": "Madeon: Good Faith Live - Tokyo 2020",
+          "tmdb_id": 822845,
+          "vote_count": 0,
+          "year": 2020
+        },
+        {
+          "original_title": "Madeon: Live at Red Rocks",
+          "title": "Madeon: Live at Red Rocks",
+          "tmdb_id": 1203105,
+          "vote_count": 0,
+          "year": 2023
+        },
+        {
+          "original_title": "Porter Robinson & Madeon - Shelter: The Movie",
+          "title": "Porter Robinson & Madeon - Shelter: The Movie",
+          "tmdb_id": 1452574,
+          "vote_count": 0,
+          "year": 2017
+        },
+        {
+          "original_title": "Madeon: There Is No Band",
+          "title": "Madeon: There Is No Band",
+          "tmdb_id": 1703361,
+          "vote_count": 0,
+          "year": 2026
+        },
+        {
+          "original_title": "Madeon: Victory Live at Red Rocks",
+          "title": "Madeon: Victory Live at Red Rocks",
+          "tmdb_id": 1708716,
+          "vote_count": 0,
+          "year": 2025
+        }
+      ],
+      "query": "Madeo",
+      "status": "none",
+      "tmdb_id": null,
+      "year": 2009
+    },
+    "maine-océan|1986": {
+      "candidates": [],
+      "query": "Maine-Océan",
+      "status": "matched",
+      "tmdb_id": 63663,
+      "year": 1986
+    },
+    "mammoth|2009": {
+      "candidates": [],
+      "query": "Mammoth",
+      "status": "matched",
+      "tmdb_id": 33974,
+      "year": 2009
+    },
+    "manderlay|2005": {
+      "candidates": [],
+      "query": "Manderlay",
+      "status": "matched",
+      "tmdb_id": 1951,
+      "year": 2005
+    },
+    "mean girls|": {
+      "candidates": [],
+      "query": "Mean Girls",
+      "status": "matched",
+      "tmdb_id": 10625,
+      "year": null
+    },
+    "medea|1988": {
+      "candidates": [],
+      "query": "Medea",
+      "status": "matched",
+      "tmdb_id": 34870,
+      "year": 1988
+    },
+    "melancholia|2011": {
+      "candidates": [],
+      "query": "Melancholia",
+      "status": "matched",
+      "tmdb_id": 62215,
+      "year": 2011
+    },
+    "memories of murder|2003": {
+      "candidates": [],
+      "query": "Memories of Murder",
+      "status": "matched",
+      "tmdb_id": 11423,
+      "year": 2003
+    },
+    "mephisto|1981": {
+      "candidates": [],
+      "query": "Mephisto",
+      "status": "matched",
+      "tmdb_id": 11911,
+      "year": 1981
+    },
+    "minority report|": {
+      "candidates": [],
+      "query": "Minority Report",
+      "status": "matched",
+      "tmdb_id": 180,
+      "year": null
+    },
+    "modern romance|": {
+      "candidates": [],
+      "query": "Modern Romance",
+      "status": "matched",
+      "tmdb_id": 63443,
+      "year": null
+    },
+    "molly's game|": {
+      "candidates": [],
+      "query": "Molly's Game",
+      "status": "matched",
+      "tmdb_id": 396371,
+      "year": null
+    },
+    "moneyball|": {
+      "candidates": [],
+      "query": "Moneyball",
+      "status": "matched",
+      "tmdb_id": 60308,
+      "year": null
+    },
+    "monkey man|": {
+      "candidates": [],
+      "query": "Monkey Man",
+      "status": "matched",
+      "tmdb_id": 560016,
+      "year": null
+    },
+    "moulin rouge!|": {
+      "candidates": [],
+      "query": "Moulin Rouge!",
+      "status": "matched",
+      "tmdb_id": 824,
+      "year": null
+    },
+    "next of kin|1984": {
+      "candidates": [],
+      "query": "Next of Kin",
+      "status": "matched",
+      "tmdb_id": 108241,
+      "year": 1984
+    },
+    "no time to die|2021": {
+      "candidates": [],
+      "query": "No Time to Die",
+      "status": "matched",
+      "tmdb_id": 370172,
+      "year": 2021
+    },
+    "nocturnal animals|": {
+      "candidates": [],
+      "query": "Nocturnal Animals",
+      "status": "matched",
+      "tmdb_id": 340666,
+      "year": null
+    },
+    "nosferatu the vampyre|1979": {
+      "candidates": [],
+      "query": "Nosferatu the Vampyre",
+      "status": "matched",
+      "tmdb_id": 6404,
+      "year": 1979
+    },
+    "notebook on cities and clothes|1989": {
+      "candidates": [],
+      "query": "Notebook on Cities and Clothes",
+      "status": "matched",
+      "tmdb_id": 77352,
+      "year": 1989
+    },
+    "nouvelle vague|": {
+      "candidates": [
+        {
+          "original_title": "Nouvelle Vague",
+          "title": "Nouvelle Vague",
+          "tmdb_id": 1254808,
+          "vote_count": 303,
+          "year": 2025
+        },
+        {
+          "original_title": "Nouvelle Vague",
+          "title": "Nouvelle Vague",
+          "tmdb_id": 32691,
+          "vote_count": 38,
+          "year": 1990
+        },
+        {
+          "original_title": "Nouvelle Vague",
+          "title": "Nouvelle Vague",
+          "tmdb_id": 678552,
+          "vote_count": 2,
+          "year": 2015
+        },
+        {
+          "original_title": "Nouvelle Vague",
+          "title": "Nouvelle Vague",
+          "tmdb_id": 676205,
+          "vote_count": 0,
+          "year": 2018
+        },
+        {
+          "original_title": "Nouvelle Vague",
+          "title": "Nouvelle Vague",
+          "tmdb_id": 1480682,
+          "vote_count": 0,
+          "year": 2004
+        },
+        {
+          "original_title": "Nouvelle Vague",
+          "title": "Nouvelle Vague",
+          "tmdb_id": 1513126,
+          "vote_count": 0,
+          "year": 2024
+        }
+      ],
+      "query": "Nouvelle Vague",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "no|": {
+      "candidates": [],
+      "query": "No",
+      "status": "matched",
+      "tmdb_id": 110398,
+      "year": null
+    },
+    "nymphomaniac: vol. ii|2013": {
+      "candidates": [],
+      "query": "Nymphomaniac: Vol. II",
+      "status": "matched",
+      "tmdb_id": 249397,
+      "year": 2013
+    },
+    "nymphomaniac: vol. i|2013": {
+      "candidates": [],
+      "query": "Nymphomaniac: Vol. I",
+      "status": "matched",
+      "tmdb_id": 258216,
+      "year": 2013
+    },
+    "ocean's eleven|2001": {
+      "candidates": [],
+      "query": "Ocean's Eleven",
+      "status": "matched",
+      "tmdb_id": 161,
+      "year": 2001
+    },
+    "ocean's thirteen|2007": {
+      "candidates": [],
+      "query": "Ocean's Thirteen",
+      "status": "matched",
+      "tmdb_id": 298,
+      "year": 2007
+    },
+    "ocean's twelve|2004": {
+      "candidates": [],
+      "query": "Ocean's Twelve",
+      "status": "matched",
+      "tmdb_id": 163,
+      "year": 2004
+    },
+    "only the brave|": {
+      "candidates": [],
+      "query": "Only the Brave",
+      "status": "matched",
+      "tmdb_id": 395991,
+      "year": null
+    },
+    "oppenheimer|": {
+      "candidates": [],
+      "query": "Oppenheimer",
+      "status": "matched",
+      "tmdb_id": 872585,
+      "year": null
+    },
+    "oslo, august 31st|2011": {
+      "candidates": [],
+      "query": "Oslo, August 31st",
+      "status": "matched",
+      "tmdb_id": 75233,
+      "year": 2011
+    },
+    "palermo shooting|2008": {
+      "candidates": [],
+      "query": "Palermo Shooting",
+      "status": "matched",
+      "tmdb_id": 8886,
+      "year": 2008
+    },
+    "parasite|2019": {
+      "candidates": [],
+      "query": "Parasite",
+      "status": "matched",
+      "tmdb_id": 496243,
+      "year": 2019
+    },
+    "paris, texas|1984": {
+      "candidates": [],
+      "query": "Paris, Texas",
+      "status": "matched",
+      "tmdb_id": 655,
+      "year": 1984
+    },
+    "past lives|": {
+      "candidates": [],
+      "query": "Past Lives",
+      "status": "matched",
+      "tmdb_id": 666277,
+      "year": null
+    },
+    "pearl harbor|": {
+      "candidates": [],
+      "query": "Pearl Harbor",
+      "status": "matched",
+      "tmdb_id": 676,
+      "year": null
+    },
+    "perfect days|": {
+      "candidates": [],
+      "query": "Perfect Days",
+      "status": "matched",
+      "tmdb_id": 976893,
+      "year": null
+    },
+    "pierrot le fou|1965": {
+      "candidates": [],
+      "query": "Pierrot le Fou",
+      "status": "matched",
+      "tmdb_id": 2786,
+      "year": 1965
+    },
+    "pina|2011": {
+      "candidates": [],
+      "query": "Pina",
+      "status": "matched",
+      "tmdb_id": 57276,
+      "year": 2011
+    },
+    "play|2011": {
+      "candidates": [],
+      "query": "Play",
+      "status": "matched",
+      "tmdb_id": 85743,
+      "year": 2011
+    },
+    "poetic justice|1993": {
+      "candidates": [],
+      "query": "Poetic Justice",
+      "status": "matched",
+      "tmdb_id": 8291,
+      "year": 1993
+    },
+    "precautions against fanatics|1969": {
+      "candidates": [],
+      "query": "Precautions Against Fanatics",
+      "status": "matched",
+      "tmdb_id": 146473,
+      "year": 1969
+    },
+    "pretty woman|": {
+      "candidates": [],
+      "query": "Pretty Woman",
+      "status": "matched",
+      "tmdb_id": 114,
+      "year": null
+    },
+    "prince of broadway|2008": {
+      "candidates": [
+        {
+          "original_title": "Prince of Broadway",
+          "title": "Prince of Broadway",
+          "tmdb_id": 87081,
+          "vote_count": 28,
+          "year": 2010
+        },
+        {
+          "original_title": "The Prince of Broadway",
+          "title": "The Prince of Broadway",
+          "tmdb_id": 1385262,
+          "vote_count": 1,
+          "year": 1926
+        }
+      ],
+      "query": "Prince of Broadway",
+      "status": "none",
+      "tmdb_id": null,
+      "year": 2008
+    },
+    "priscilla|": {
+      "candidates": [],
+      "query": "Priscilla",
+      "status": "matched",
+      "tmdb_id": 1020006,
+      "year": null
+    },
+    "punch-drunk love|": {
+      "candidates": [],
+      "query": "Punch-Drunk Love",
+      "status": "matched",
+      "tmdb_id": 8051,
+      "year": null
+    },
+    "pusher iii|2005": {
+      "candidates": [
+        {
+          "original_title": "Pusher 3",
+          "title": "Pusher 3",
+          "tmdb_id": 11330,
+          "vote_count": 468,
+          "year": 2005
+        }
+      ],
+      "query": "Pusher III",
+      "status": "none",
+      "tmdb_id": null,
+      "year": 2005
+    },
+    "pusher ii|2004": {
+      "candidates": [],
+      "query": "Pusher II",
+      "status": "matched",
+      "tmdb_id": 11328,
+      "year": 2004
+    },
+    "pusher|1996": {
+      "candidates": [],
+      "query": "Pusher",
+      "status": "matched",
+      "tmdb_id": 2061,
+      "year": 1996
+    },
+    "quantum of solace|2008": {
+      "candidates": [],
+      "query": "Quantum of Solace",
+      "status": "matched",
+      "tmdb_id": 10764,
+      "year": 2008
+    },
+    "reprise|2006": {
+      "candidates": [],
+      "query": "Reprise",
+      "status": "matched",
+      "tmdb_id": 12197,
+      "year": 2006
+    },
+    "rogue one: a star wars story|": {
+      "candidates": [],
+      "query": "Rogue One: A Star Wars Story",
+      "status": "matched",
+      "tmdb_id": 330459,
+      "year": null
+    },
+    "sad hill unearthed|2017": {
+      "candidates": [],
+      "query": "Sad Hill Unearthed",
+      "status": "matched",
+      "tmdb_id": 508466,
+      "year": 2017
+    },
+    "scott pilgrim vs. the world|": {
+      "candidates": [],
+      "query": "Scott Pilgrim vs. the World",
+      "status": "matched",
+      "tmdb_id": 22538,
+      "year": null
+    },
+    "se7en|": {
+      "candidates": [],
+      "query": "Se7en",
+      "status": "matched",
+      "tmdb_id": 807,
+      "year": null
+    },
+    "searching for sugar man|": {
+      "candidates": [],
+      "query": "Searching for Sugar Man",
+      "status": "matched",
+      "tmdb_id": 84334,
+      "year": null
+    },
+    "sex and the city 2|": {
+      "candidates": [],
+      "query": "Sex and the City 2",
+      "status": "matched",
+      "tmdb_id": 37786,
+      "year": null
+    },
+    "skyfall|2012": {
+      "candidates": [],
+      "query": "Skyfall",
+      "status": "matched",
+      "tmdb_id": 37724,
+      "year": 2012
+    },
+    "snowpiercer|2013": {
+      "candidates": [],
+      "query": "Snowpiercer",
+      "status": "matched",
+      "tmdb_id": 110415,
+      "year": 2013
+    },
+    "speaking parts|1989": {
+      "candidates": [],
+      "query": "Speaking Parts",
+      "status": "matched",
+      "tmdb_id": 85556,
+      "year": 1989
+    },
+    "spectre|2015": {
+      "candidates": [],
+      "query": "Spectre",
+      "status": "matched",
+      "tmdb_id": 206647,
+      "year": 2015
+    },
+    "starlet|2012": {
+      "candidates": [],
+      "query": "Starlet",
+      "status": "matched",
+      "tmdb_id": 91679,
+      "year": 2012
+    },
+    "steve jobs|": {
+      "candidates": [],
+      "query": "Steve Jobs",
+      "status": "matched",
+      "tmdb_id": 321697,
+      "year": null
+    },
+    "stroszek|1977": {
+      "candidates": [],
+      "query": "Stroszek",
+      "status": "matched",
+      "tmdb_id": 11698,
+      "year": 1977
+    },
+    "sunset boulevard|": {
+      "candidates": [],
+      "query": "Sunset Boulevard",
+      "status": "matched",
+      "tmdb_id": 599,
+      "year": null
+    },
+    "take out|2004": {
+      "candidates": [],
+      "query": "Take Out",
+      "status": "matched",
+      "tmdb_id": 1006006,
+      "year": 2004
+    },
+    "tangerine|": {
+      "candidates": [],
+      "query": "Tangerine",
+      "status": "matched",
+      "tmdb_id": 308084,
+      "year": null
+    },
+    "tangled|": {
+      "candidates": [],
+      "query": "Tangled",
+      "status": "matched",
+      "tmdb_id": 38757,
+      "year": null
+    },
+    "taris, roi de l'eau|1931": {
+      "candidates": [],
+      "query": "Taris, roi de l'eau",
+      "status": "matched",
+      "tmdb_id": 49836,
+      "year": 1931
+    },
+    "the accountant|": {
+      "candidates": [],
+      "query": "The Accountant",
+      "status": "matched",
+      "tmdb_id": 302946,
+      "year": null
+    },
+    "the adjuster|1991": {
+      "candidates": [],
+      "query": "The Adjuster",
+      "status": "matched",
+      "tmdb_id": 41796,
+      "year": 1991
+    },
+    "the american friend|1977": {
+      "candidates": [],
+      "query": "The American Friend",
+      "status": "matched",
+      "tmdb_id": 11222,
+      "year": 1977
+    },
+    "the animatrix|2003": {
+      "candidates": [],
+      "query": "The Animatrix",
+      "status": "matched",
+      "tmdb_id": 55931,
+      "year": 2003
+    },
+    "the boss of it all|2006": {
+      "candidates": [],
+      "query": "The Boss of It All",
+      "status": "matched",
+      "tmdb_id": 5206,
+      "year": 2006
+    },
+    "the bourne identity|": {
+      "candidates": [],
+      "query": "The Bourne Identity",
+      "status": "matched",
+      "tmdb_id": 2501,
+      "year": null
+    },
+    "the bourne supremacy|": {
+      "candidates": [],
+      "query": "The Bourne Supremacy",
+      "status": "matched",
+      "tmdb_id": 2502,
+      "year": null
+    },
+    "the bourne ultimatum|": {
+      "candidates": [],
+      "query": "The Bourne Ultimatum",
+      "status": "matched",
+      "tmdb_id": 2503,
+      "year": null
+    },
+    "the breakfast club|": {
+      "candidates": [],
+      "query": "The Breakfast Club",
+      "status": "matched",
+      "tmdb_id": 2108,
+      "year": null
+    },
+    "the collector|": {
+      "candidates": [
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 21407,
+          "vote_count": 1778,
+          "year": 2009
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 42740,
+          "vote_count": 236,
+          "year": 1965
+        },
+        {
+          "original_title": "Inkasso",
+          "title": "The Collector",
+          "tmdb_id": 15931,
+          "vote_count": 18,
+          "year": 2004
+        },
+        {
+          "original_title": "La coleccionista",
+          "title": "The Collector",
+          "tmdb_id": 1518257,
+          "vote_count": 5,
+          "year": 2025
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 85440,
+          "vote_count": 2,
+          "year": 2012
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 627142,
+          "vote_count": 2,
+          "year": 2019
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 444206,
+          "vote_count": 1,
+          "year": 2012
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 721209,
+          "vote_count": 1,
+          "year": 1978
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1045396,
+          "vote_count": 1,
+          "year": 2022
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 770406,
+          "vote_count": 0,
+          "year": 2004
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 970134,
+          "vote_count": 0,
+          "year": 2006
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1051370,
+          "vote_count": 0,
+          "year": 2022
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1085683,
+          "vote_count": 0,
+          "year": 1998
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1103507,
+          "vote_count": 0,
+          "year": null
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1198304,
+          "vote_count": 0,
+          "year": 2023
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1313313,
+          "vote_count": 0,
+          "year": 2024
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1340509,
+          "vote_count": 0,
+          "year": 2024
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1469671,
+          "vote_count": 0,
+          "year": 2019
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1506394,
+          "vote_count": 0,
+          "year": null
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1524911,
+          "vote_count": 0,
+          "year": 2020
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1642430,
+          "vote_count": 0,
+          "year": null
+        },
+        {
+          "original_title": "THE COLLECTOR",
+          "title": "THE COLLECTOR",
+          "tmdb_id": 1730900,
+          "vote_count": 0,
+          "year": 2026
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1778672,
+          "vote_count": 0,
+          "year": 2026
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1815470,
+          "vote_count": 0,
+          "year": 2022
+        },
+        {
+          "original_title": "The Collector",
+          "title": "The Collector",
+          "tmdb_id": 1816531,
+          "vote_count": 0,
+          "year": null
+        }
+      ],
+      "query": "The Collector",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "the crimson rivers|": {
+      "candidates": [],
+      "query": "The Crimson Rivers",
+      "status": "matched",
+      "tmdb_id": 60670,
+      "year": null
+    },
+    "the dark knight rises|": {
+      "candidates": [],
+      "query": "The Dark Knight Rises",
+      "status": "matched",
+      "tmdb_id": 49026,
+      "year": null
+    },
+    "the dark knight|": {
+      "candidates": [],
+      "query": "The Dark Knight",
+      "status": "matched",
+      "tmdb_id": 155,
+      "year": null
+    },
+    "the devil wears prada|": {
+      "candidates": [],
+      "query": "The Devil Wears Prada",
+      "status": "matched",
+      "tmdb_id": 350,
+      "year": null
+    },
+    "the element of crime|1984": {
+      "candidates": [],
+      "query": "The Element of Crime",
+      "status": "matched",
+      "tmdb_id": 9063,
+      "year": 1984
+    },
+    "the enigma of kaspar hauser|1974": {
+      "candidates": [],
+      "query": "The Enigma of Kaspar Hauser",
+      "status": "matched",
+      "tmdb_id": 11710,
+      "year": 1974
+    },
+    "the equalizer 2|": {
+      "candidates": [],
+      "query": "The Equalizer 2",
+      "status": "matched",
+      "tmdb_id": 345887,
+      "year": null
+    },
+    "the equalizer|": {
+      "candidates": [],
+      "query": "The Equalizer",
+      "status": "matched",
+      "tmdb_id": 156022,
+      "year": null
+    },
+    "the fighter|": {
+      "candidates": [],
+      "query": "The Fighter",
+      "status": "matched",
+      "tmdb_id": 45317,
+      "year": null
+    },
+    "the five obstructions|2003": {
+      "candidates": [],
+      "query": "The Five Obstructions",
+      "status": "matched",
+      "tmdb_id": 12456,
+      "year": 2003
+    },
+    "the goalkeeper's fear of the penalty|1972": {
+      "candidates": [
+        {
+          "original_title": "Die Angst des Tormanns beim Elfmeter",
+          "title": "The Goalie's Anxiety at the Penalty Kick",
+          "tmdb_id": 42481,
+          "vote_count": 50,
+          "year": 1975
+        }
+      ],
+      "query": "The Goalkeeper's Fear of the Penalty",
+      "status": "none",
+      "tmdb_id": null,
+      "year": 1972
+    },
+    "the good, the bad and the ugly|1966": {
+      "candidates": [],
+      "query": "The Good, the Bad and the Ugly",
+      "status": "matched",
+      "tmdb_id": 429,
+      "year": 1966
+    },
+    "the great ecstasy of woodcarver steiner|1975": {
+      "candidates": [],
+      "query": "The Great Ecstasy of Woodcarver Steiner",
+      "status": "matched",
+      "tmdb_id": 46595,
+      "year": 1975
+    },
+    "the great gatsby|": {
+      "candidates": [],
+      "query": "The Great Gatsby",
+      "status": "matched",
+      "tmdb_id": 64682,
+      "year": null
+    },
+    "the hireling|": {
+      "candidates": [],
+      "query": "The Hireling",
+      "status": "matched",
+      "tmdb_id": 80382,
+      "year": null
+    },
+    "the host|2006": {
+      "candidates": [],
+      "query": "The Host",
+      "status": "matched",
+      "tmdb_id": 1255,
+      "year": 2006
+    },
+    "the house that jack built|2018": {
+      "candidates": [],
+      "query": "The House That Jack Built",
+      "status": "matched",
+      "tmdb_id": 398173,
+      "year": 2018
+    },
+    "the hunger games: catching fire|": {
+      "candidates": [],
+      "query": "The Hunger Games: Catching Fire",
+      "status": "matched",
+      "tmdb_id": 101299,
+      "year": null
+    },
+    "the hunger games: mockingjay - part 2|": {
+      "candidates": [],
+      "query": "The Hunger Games: Mockingjay - Part 2",
+      "status": "matched",
+      "tmdb_id": 131634,
+      "year": null
+    },
+    "the hunger games: mockingjay part 1|": {
+      "candidates": [],
+      "query": "The Hunger Games: Mockingjay Part 1",
+      "status": "matched",
+      "tmdb_id": 131631,
+      "year": null
+    },
+    "the hunger games|": {
+      "candidates": [],
+      "query": "The Hunger Games",
+      "status": "matched",
+      "tmdb_id": 70160,
+      "year": null
+    },
+    "the idiots|1998": {
+      "candidates": [],
+      "query": "The Idiots",
+      "status": "matched",
+      "tmdb_id": 452,
+      "year": 1998
+    },
+    "the infiltrator|": {
+      "candidates": [],
+      "query": "The Infiltrator",
+      "status": "matched",
+      "tmdb_id": 325789,
+      "year": null
+    },
+    "the japanese godfather: ambition|1977": {
+      "candidates": [],
+      "query": "The Japanese Godfather: Ambition",
+      "status": "none",
+      "tmdb_id": null,
+      "year": 1977
+    },
+    "the japanese godfather: conclusion|1978": {
+      "candidates": [],
+      "query": "The Japanese Godfather: Conclusion",
+      "status": "matched",
+      "tmdb_id": 537395,
+      "year": 1978
+    },
+    "the japanese godfather|1977": {
+      "candidates": [],
+      "query": "The Japanese Godfather",
+      "status": "matched",
+      "tmdb_id": 537375,
+      "year": 1977
+    },
+    "the lady from shanghai|": {
+      "candidates": [],
+      "query": "The Lady from Shanghai",
+      "status": "matched",
+      "tmdb_id": 3766,
+      "year": null
+    },
+    "the liberation of l.b. jones|": {
+      "candidates": [],
+      "query": "The Liberation of L.B. Jones",
+      "status": "matched",
+      "tmdb_id": 95556,
+      "year": null
+    },
+    "the lincoln lawyer|": {
+      "candidates": [],
+      "query": "The Lincoln Lawyer",
+      "status": "matched",
+      "tmdb_id": 50348,
+      "year": null
+    },
+    "the mask|": {
+      "candidates": [],
+      "query": "The Mask",
+      "status": "matched",
+      "tmdb_id": 854,
+      "year": null
+    },
+    "the matrix reloaded|2003": {
+      "candidates": [],
+      "query": "The Matrix Reloaded",
+      "status": "matched",
+      "tmdb_id": 604,
+      "year": 2003
+    },
+    "the matrix resurrections|2021": {
+      "candidates": [],
+      "query": "The Matrix Resurrections",
+      "status": "matched",
+      "tmdb_id": 624860,
+      "year": 2021
+    },
+    "the matrix revolutions|2003": {
+      "candidates": [],
+      "query": "The Matrix Revolutions",
+      "status": "matched",
+      "tmdb_id": 605,
+      "year": 2003
+    },
+    "the matrix|1999": {
+      "candidates": [],
+      "query": "The Matrix",
+      "status": "matched",
+      "tmdb_id": 603,
+      "year": 1999
+    },
+    "the million dollar hotel|2000": {
+      "candidates": [],
+      "query": "The Million Dollar Hotel",
+      "status": "matched",
+      "tmdb_id": 318,
+      "year": 2000
+    },
+    "the nice guys|": {
+      "candidates": [],
+      "query": "The Nice Guys",
+      "status": "matched",
+      "tmdb_id": 290250,
+      "year": null
+    },
+    "the queen|": {
+      "candidates": [],
+      "query": "The Queen",
+      "status": "matched",
+      "tmdb_id": 1165,
+      "year": null
+    },
+    "the red shoes|": {
+      "candidates": [
+        {
+          "original_title": "The Red Shoes",
+          "title": "The Red Shoes",
+          "tmdb_id": 19542,
+          "vote_count": 790,
+          "year": 1948
+        },
+        {
+          "original_title": "분홍신",
+          "title": "The Red Shoes",
+          "tmdb_id": 64792,
+          "vote_count": 101,
+          "year": 2005
+        },
+        {
+          "original_title": "The Red Shoes",
+          "title": "The Red Shoes",
+          "tmdb_id": 482386,
+          "vote_count": 2,
+          "year": 2000
+        },
+        {
+          "original_title": "The Red Shoes",
+          "title": "The Red Shoes",
+          "tmdb_id": 222164,
+          "vote_count": 1,
+          "year": 1990
+        },
+        {
+          "original_title": "The Red Shoes",
+          "title": "The Red Shoes",
+          "tmdb_id": 290055,
+          "vote_count": 1,
+          "year": 2010
+        },
+        {
+          "original_title": "The Red Shoes",
+          "title": "The Red Shoes",
+          "tmdb_id": 456379,
+          "vote_count": 1,
+          "year": 1983
+        },
+        {
+          "original_title": "Die roten Schuhe",
+          "title": "The Red Shoes",
+          "tmdb_id": 655409,
+          "vote_count": 1,
+          "year": 1917
+        },
+        {
+          "original_title": "The Red Shoes",
+          "title": "The Red Shoes",
+          "tmdb_id": 1242289,
+          "vote_count": 1,
+          "year": 2006
+        },
+        {
+          "original_title": "Sarkanās kurpītes",
+          "title": "Red Shoes",
+          "tmdb_id": 1424140,
+          "vote_count": 1,
+          "year": 1971
+        },
+        {
+          "original_title": "The Red Shoes",
+          "title": "The Red Shoes",
+          "tmdb_id": 1310307,
+          "vote_count": 0,
+          "year": 2023
+        }
+      ],
+      "query": "The Red Shoes",
+      "status": "ambiguous",
+      "tmdb_id": null,
+      "year": null
+    },
+    "the salt of the earth|2014": {
+      "candidates": [],
+      "query": "The Salt of the Earth",
+      "status": "matched",
+      "tmdb_id": 265297,
+      "year": 2014
+    },
+    "the scarlet letter|1972": {
+      "candidates": [],
+      "query": "The Scarlet Letter",
+      "status": "matched",
+      "tmdb_id": 42461,
+      "year": 1972
+    },
+    "the silence of the lambs|": {
+      "candidates": [],
+      "query": "The Silence of the Lambs",
+      "status": "matched",
+      "tmdb_id": 274,
+      "year": null
+    },
+    "the social network|": {
+      "candidates": [],
+      "query": "The Social Network",
+      "status": "matched",
+      "tmdb_id": 37799,
+      "year": null
+    },
+    "the square|2017": {
+      "candidates": [],
+      "query": "The Square",
+      "status": "matched",
+      "tmdb_id": 401246,
+      "year": 2017
+    },
+    "the state of things|1982": {
+      "candidates": [],
+      "query": "The State of Things",
+      "status": "matched",
+      "tmdb_id": 30363,
+      "year": 1982
+    },
+    "the sweet hereafter|1997": {
+      "candidates": [],
+      "query": "The Sweet Hereafter",
+      "status": "matched",
+      "tmdb_id": 10217,
+      "year": 1997
+    },
+    "the town|": {
+      "candidates": [],
+      "query": "The Town",
+      "status": "matched",
+      "tmdb_id": 23168,
+      "year": null
+    },
+    "the truman show|": {
+      "candidates": [],
+      "query": "The Truman Show",
+      "status": "matched",
+      "tmdb_id": 37165,
+      "year": null
+    },
+    "the twilight saga: eclipse|": {
+      "candidates": [],
+      "query": "The Twilight Saga: Eclipse",
+      "status": "matched",
+      "tmdb_id": 24021,
+      "year": null
+    },
+    "the twilight saga: new moon|": {
+      "candidates": [],
+      "query": "The Twilight Saga: New Moon",
+      "status": "matched",
+      "tmdb_id": 18239,
+      "year": null
+    },
+    "the unprecedented defence of the fortress deutschkreuz|1967": {
+      "candidates": [],
+      "query": "The Unprecedented Defence of the Fortress Deutschkreuz",
+      "status": "matched",
+      "tmdb_id": 45518,
+      "year": 1967
+    },
+    "the worst person in the world|2021": {
+      "candidates": [],
+      "query": "The Worst Person in the World",
+      "status": "matched",
+      "tmdb_id": 660120,
+      "year": 2021
+    },
+    "thelma & louise|": {
+      "candidates": [],
+      "query": "Thelma & Louise",
+      "status": "matched",
+      "tmdb_id": 1541,
+      "year": null
+    },
+    "things change|": {
+      "candidates": [],
+      "query": "Things Change",
+      "status": "matched",
+      "tmdb_id": 52770,
+      "year": null
+    },
+    "thunderball|1965": {
+      "candidates": [],
+      "query": "Thunderball",
+      "status": "matched",
+      "tmdb_id": 660,
+      "year": 1965
+    },
+    "tillsammans|2000": {
+      "candidates": [],
+      "query": "Tillsammans",
+      "status": "matched",
+      "tmdb_id": 742,
+      "year": 2000
+    },
+    "titanic|": {
+      "candidates": [],
+      "query": "Titanic",
+      "status": "matched",
+      "tmdb_id": 597,
+      "year": null
+    },
+    "to live and die in l.a.|": {
+      "candidates": [],
+      "query": "To Live and Die in L.A.",
+      "status": "matched",
+      "tmdb_id": 9846,
+      "year": null
+    },
+    "tokyo-ga|1985": {
+      "candidates": [],
+      "query": "Tokyo-Ga",
+      "status": "matched",
+      "tmdb_id": 76406,
+      "year": 1985
+    },
+    "triangle of sadness|2022": {
+      "candidates": [],
+      "query": "Triangle of Sadness",
+      "status": "matched",
+      "tmdb_id": 497828,
+      "year": 2022
+    },
+    "twilight|": {
+      "candidates": [],
+      "query": "Twilight",
+      "status": "matched",
+      "tmdb_id": 8966,
+      "year": null
+    },
+    "until the end of the world|1991": {
+      "candidates": [],
+      "query": "Until the End of the World",
+      "status": "matched",
+      "tmdb_id": 10341,
+      "year": 1991
+    },
+    "up in the air|": {
+      "candidates": [],
+      "query": "Up in the Air",
+      "status": "matched",
+      "tmdb_id": 22947,
+      "year": null
+    },
+    "war dogs|": {
+      "candidates": [],
+      "query": "War Dogs",
+      "status": "matched",
+      "tmdb_id": 308266,
+      "year": null
+    },
+    "we are the best!|2013": {
+      "candidates": [],
+      "query": "We Are the Best!",
+      "status": "matched",
+      "tmdb_id": 191294,
+      "year": 2013
+    },
+    "wings of desire|1987": {
+      "candidates": [],
+      "query": "Wings of Desire",
+      "status": "matched",
+      "tmdb_id": 144,
+      "year": 1987
+    },
+    "woyzeck|1979": {
+      "candidates": [],
+      "query": "Woyzeck",
+      "status": "matched",
+      "tmdb_id": 10319,
+      "year": 1979
+    },
+    "wrong move|1975": {
+      "candidates": [],
+      "query": "Wrong Move",
+      "status": "matched",
+      "tmdb_id": 20017,
+      "year": 1975
+    },
+    "you only live twice|1967": {
+      "candidates": [],
+      "query": "You Only Live Twice",
+      "status": "matched",
+      "tmdb_id": 667,
+      "year": 1967
+    },
+    "zero dark thirty|": {
+      "candidates": [],
+      "query": "Zero Dark Thirty",
+      "status": "matched",
+      "tmdb_id": 97630,
+      "year": null
+    },
+    "zéro de conduite|1933": {
+      "candidates": [],
+      "query": "Zéro de conduite",
+      "status": "matched",
+      "tmdb_id": 44494,
+      "year": 1933
+    },
+    "à propos de nice|1930": {
+      "candidates": [],
+      "query": "À propos de Nice",
+      "status": "matched",
+      "tmdb_id": 47831,
+      "year": 1930
+    }
+  },
   "version": 1
 }
