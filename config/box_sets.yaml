@@ -1,0 +1,545 @@
+# Samlingsboxar. Nyckeln ska matcha kolumnen Title i exporten, inklusive " 4K".
+# Matchningen bryr sig inte om skiftläge eller om apostrofen är rak eller typografisk.
+#
+# Varje film behöver title och gärna year (bioår, inte skivans datum), eller tmdb_id.
+# format kan sättas per film (4k, bluray, dvd) när boxen blandar format.
+# Utan format ärvs formatet från exporttiteln: titlar som slutar på " 4K" blir 4k.
+# uncertain: true betyder att innehållet eller titlarna bör kontrolleras.
+# skip: true hoppar över hela titeln (används för TV-säsonger).
+#
+# Kortfilmer som bara ligger som bonus nämns i notes och är inte egna rader,
+# utom när de är själva innehållet (Jean Vigo).
+
+not_box_sets: []
+
+sets:
+  "007: The Daniel Craig 5-Film Collection 4K":
+    uncertain: false
+    notes: "Eon-filmerna med Daniel Craig. Casino Royale är 2006, inte 1967."
+    films:
+      - title: "Casino Royale"
+        year: 2006
+      - title: "Quantum of Solace"
+        year: 2008
+      - title: "Skyfall"
+        year: 2012
+      - title: "Spectre"
+        year: 2015
+      - title: "No Time to Die"
+        year: 2021
+
+  "007: The Sean Connery James Bond 6-Film Collection 4K":
+    uncertain: false
+    notes: "De sex Eon-filmerna. Never Say Never Again (1983) ingår inte."
+    films:
+      - title: "Dr. No"
+        year: 1962
+      - title: "From Russia with Love"
+        year: 1963
+      - title: "Goldfinger"
+        year: 1964
+      - title: "Thunderball"
+        year: 1965
+      - title: "You Only Live Twice"
+        year: 1967
+      - title: "Diamonds Are Forever"
+        year: 1971
+
+  "The Atom Egoyan Collection":
+    uncertain: false
+    notes: >-
+      Curzon/Artificial Eye, sju långfilmer: Next of Kin, Family Viewing,
+      Speaking Parts, The Adjuster, Calendar, Exotica, The Sweet Hereafter.
+      Kortfilmerna Howard in Particular, Peep Show och Open House samt
+      dokumentären Formulas for Seduction är bonus och ingår inte.
+      Calendar och Next of Kin är allmänna titlar och kan behöva en override.
+    films:
+      - title: "Next of Kin"
+        year: 1984
+      - title: "Family Viewing"
+        year: 1987
+      - title: "Speaking Parts"
+        year: 1989
+      - title: "The Adjuster"
+        year: 1991
+      - title: "Calendar"
+        year: 1993
+      - title: "Exotica"
+        year: 1994
+      - title: "The Sweet Hereafter"
+        year: 1997
+
+  "A Better Tomorrow Trilogy 4K":
+    uncertain: false
+    notes: "John Woo-trilogin. Del III regisserades av Tsui Hark."
+    films:
+      - title: "A Better Tomorrow"
+        year: 1986
+      - title: "A Better Tomorrow II"
+        year: 1987
+      - title: "A Better Tomorrow III"
+        year: 1989
+        note: "Även kallad Love and Death in Saigon."
+
+  "Bong Joon Ho Collection":
+    uncertain: false
+    notes: >-
+      Curzon Artificial Eye, sju skivor men sex filmer. Parasite Black and White
+      är samma film som Parasite och listas en gång. Okja ingår inte.
+      Madeo söks på originaltiteln eftersom Mother är tvetydig. The Host avser
+      2006, inte 2013.
+    films:
+      - title: "Barking Dogs Never Bite"
+        year: 2000
+      - title: "Memories of Murder"
+        year: 2003
+      - title: "The Host"
+        year: 2006
+      - title: "Madeo"
+        year: 2009
+        note: "Engelsk titel Mother."
+      - title: "Snowpiercer"
+        year: 2013
+      - title: "Parasite"
+        year: 2019
+
+  "Godard: The Essential Collection":
+    uncertain: false
+    notes: "StudioCanal, fem filmer. Breathless är À bout de souffle (1960), inte 1983."
+    films:
+      - title: "Breathless"
+        year: 1960
+        note: "À bout de souffle."
+      - title: "A Woman Is a Woman"
+        year: 1961
+        note: "Une femme est une femme."
+      - title: "Contempt"
+        year: 1963
+        note: "Le Mépris."
+      - title: "Alphaville"
+        year: 1965
+      - title: "Pierrot le Fou"
+        year: 1965
+
+  "Harry Potter: The Complete 8-Film Collection":
+    uncertain: false
+    notes: "Philosopher's Stone är originaltiteln. Den amerikanska titeln är Sorcerer's Stone."
+    films:
+      - title: "Harry Potter and the Philosopher's Stone"
+        year: 2001
+      - title: "Harry Potter and the Chamber of Secrets"
+        year: 2002
+      - title: "Harry Potter and the Prisoner of Azkaban"
+        year: 2004
+      - title: "Harry Potter and the Goblet of Fire"
+        year: 2005
+      - title: "Harry Potter and the Order of the Phoenix"
+        year: 2007
+      - title: "Harry Potter and the Half-Blood Prince"
+        year: 2009
+      - title: "Harry Potter and the Deathly Hallows: Part 1"
+        year: 2010
+      - title: "Harry Potter and the Deathly Hallows: Part 2"
+        year: 2011
+
+  "István Szabó: Collected Works":
+    uncertain: false
+    notes: >-
+      Second Run, tre långfilmer med Klaus Maria Brandauer. Kortfilmerna
+      Variations on a Theme (1961), You (1963), Concert (1963) och City Map
+      (1977) är bonus och ingår inte.
+    films:
+      - title: "Mephisto"
+        year: 1981
+      - title: "Colonel Redl"
+        year: 1985
+      - title: "Hanussen"
+        year: 1988
+
+  "The Japanese Godfather Trilogy":
+    uncertain: true
+    notes: >-
+      Radiance, Sadao Nakajima: The Japanese Godfather (1977), Ambition (1977)
+      och Conclusion (1978). De engelska titlarna är utgivningens namn. TMDb
+      kan använda 日本の首領 eller Japan's Don. Kontrollera omatchade kandidater.
+    films:
+      - title: "The Japanese Godfather"
+        year: 1977
+      - title: "The Japanese Godfather: Ambition"
+        year: 1977
+      - title: "The Japanese Godfather: Conclusion"
+        year: 1978
+
+  "Jean Vigo: A Curzon Collection 4K":
+    uncertain: false
+    notes: "Hela Vigos filmografi, inklusive kortfilmerna, enligt utgåvan."
+    films:
+      - title: "À propos de Nice"
+        year: 1930
+      - title: "Taris, roi de l'eau"
+        year: 1931
+        note: "Även kallad Taris."
+      - title: "Zéro de conduite"
+        year: 1933
+      - title: "L'Atalante"
+        year: 1934
+
+  "John Singleton's Hood Trilogy 4K":
+    uncertain: false
+    notes: "Boyz n the Hood, Poetic Justice och Baby Boy. Higher Learning ingår inte."
+    films:
+      - title: "Boyz n the Hood"
+        year: 1991
+      - title: "Poetic Justice"
+        year: 1993
+      - title: "Baby Boy"
+        year: 2001
+
+  "John Wick - The 4 Chapters 4K":
+    uncertain: false
+    notes: "De fyra John Wick-filmerna. Ballerina ingår inte."
+    films:
+      - title: "John Wick"
+        year: 2014
+      - title: "John Wick: Chapter 2"
+        year: 2017
+      - title: "John Wick: Chapter 3 - Parabellum"
+        year: 2019
+      - title: "John Wick: Chapter 4"
+        year: 2023
+
+  "Lars Von Trier: A Curzon Collection":
+    uncertain: true
+    notes: >-
+      Curzon, 15 skivor. Medea (1988) är en TV-film som ligger på Epidemic-skivan
+      och är med eftersom utgåvan räknar den som en av filmerna; ta bort raden
+      om den inte ska in. The Orchid Gardener (1978) är en kortfilmsbonus och
+      ingår inte. Nymphomaniac står som regissörsversionens volym I och II.
+      Europa är en allmän titel och kan behöva en override.
+    films:
+      - title: "The Element of Crime"
+        year: 1984
+      - title: "Epidemic"
+        year: 1987
+      - title: "Medea"
+        year: 1988
+        note: "TV-film på Epidemic-skivan."
+      - title: "Europa"
+        year: 1991
+      - title: "Breaking the Waves"
+        year: 1996
+      - title: "The Idiots"
+        year: 1998
+      - title: "Dancer in the Dark"
+        year: 2000
+      - title: "Dogville"
+        year: 2003
+      - title: "The Five Obstructions"
+        year: 2003
+      - title: "Manderlay"
+        year: 2005
+      - title: "The Boss of It All"
+        year: 2006
+      - title: "Antichrist"
+        year: 2009
+      - title: "Melancholia"
+        year: 2011
+      - title: "Nymphomaniac: Vol. I"
+        year: 2013
+        note: "Regissörsversionen på skivan."
+      - title: "Nymphomaniac: Vol. II"
+        year: 2013
+        note: "Regissörsversionen på skivan."
+      - title: "The House That Jack Built"
+        year: 2018
+
+  "The Lukas Moodysson Collection":
+    uncertain: false
+    notes: >-
+      Arrow, sju långfilmer. Tillsammans och Fucking Åmål söks på originaltitel.
+      Container och Mammoth kan behöva en override om träffen blir tvetydig.
+      Kortfilmen Talk (1997) är bonus och ingår inte.
+    films:
+      - title: "Fucking Åmål"
+        year: 1998
+        note: "Show Me Love."
+      - title: "Tillsammans"
+        year: 2000
+        note: "Together."
+      - title: "Lilya 4-ever"
+        year: 2002
+      - title: "A Hole in My Heart"
+        year: 2004
+      - title: "Container"
+        year: 2006
+      - title: "Mammoth"
+        year: 2009
+        note: "Originaltitel Mammut."
+      - title: "We Are the Best!"
+        year: 2013
+
+  "Mad Max: Fury Road Anthology":
+    uncertain: false
+    notes: >-
+      Warner, de fyra långfilmerna (1979–2015), inte bara Fury Road.
+      Dokumentären Madness of Max är bonus och ingår inte. Black & Chrome är
+      samma film som Fury Road på Letterboxd.
+    films:
+      - title: "Mad Max"
+        year: 1979
+      - title: "Mad Max 2"
+        year: 1981
+        note: "The Road Warrior."
+      - title: "Mad Max Beyond Thunderdome"
+        year: 1985
+      - title: "Mad Max: Fury Road"
+        year: 2015
+
+  "The Matrix Ultimate Collection 4K":
+    uncertain: false
+    notes: >-
+      Fyra långfilmer på 4K plus The Animatrix på Blu-ray. Animatrix är därför
+      markerad bluray och hamnar på Blu-ray-listan, inte på 4K-listan.
+    films:
+      - title: "The Matrix"
+        year: 1999
+      - title: "The Matrix Reloaded"
+        year: 2003
+      - title: "The Matrix Revolutions"
+        year: 2003
+      - title: "The Matrix Resurrections"
+        year: 2021
+      - title: "The Animatrix"
+        year: 2003
+        format: bluray
+
+  "Ocean's Trilogy 4K":
+    uncertain: false
+    notes: "Soderbergh-trilogin. Ocean's Eleven är 2001, inte 1960."
+    films:
+      - title: "Ocean's Eleven"
+        year: 2001
+      - title: "Ocean's Twelve"
+        year: 2004
+      - title: "Ocean's Thirteen"
+        year: 2007
+
+  "The Oslo Trilogy: Three Films by Joachim Trier":
+    uncertain: false
+    notes: "Reprise, Oslo 31 augusti och Världens värsta människa."
+    films:
+      - title: "Reprise"
+        year: 2006
+      - title: "Oslo, August 31st"
+        year: 2011
+      - title: "The Worst Person in the World"
+        year: 2021
+
+  "Pusher Collection 4K":
+    uncertain: false
+    notes: "Nicolas Winding Refns danska trilogi, inte den indiska nyinspelningen."
+    films:
+      - title: "Pusher"
+        year: 1996
+      - title: "Pusher II"
+        year: 2004
+        note: "With Blood on My Hands."
+      - title: "Pusher III"
+        year: 2005
+        note: "I'm the Angel of Death."
+
+  "Ruben Östlund: A Curzon Collection":
+    uncertain: false
+    notes: >-
+      Sex långfilmer. Kortfilmerna Family Again, Autobiographical Scene No. 6882
+      och Incident by a Bank är bonus och ingår inte. Gitarrmongot söks på
+      originaltiteln. Play (2011) kan behöva en override.
+    films:
+      - title: "Gitarrmongot"
+        year: 2004
+        note: "The Guitar Mongoloid."
+      - title: "Involuntary"
+        year: 2008
+        note: "De ofrivilliga."
+      - title: "Play"
+        year: 2011
+      - title: "Force Majeure"
+        year: 2014
+        note: "Turist."
+      - title: "The Square"
+        year: 2017
+      - title: "Triangle of Sadness"
+        year: 2022
+
+  "Sean Baker - Les Oubliés de l'Amérique":
+    uncertain: false
+    notes: >-
+      The Jokers, fyra tidiga långfilmer. Tangerine, The Florida Project,
+      Red Rocket och Anora ingår inte. Take Out kan behöva en override.
+    films:
+      - title: "Four Letter Words"
+        year: 2000
+      - title: "Take Out"
+        year: 2004
+      - title: "Prince of Broadway"
+        year: 2008
+      - title: "Starlet"
+        year: 2012
+
+  "Time to Play: Films by Jacques Rozier":
+    uncertain: true
+    notes: >-
+      Radiance, fem långfilmer. Du côté d'Orouët saknar årtal här eftersom
+      källorna anger både 1971 och 1973. Kortfilmerna Blue Jeans, Paparazzi,
+      Le parti des choses och Lettre de la Sierra Morena är bonus och ingår inte.
+    films:
+      - title: "Adieu Philippine"
+        year: 1962
+      - title: "Du côté d'Orouët"
+        note: "Near Orouët. Årtal 1971 eller 1973."
+      - title: "Les naufragés de l'île de la Tortue"
+        year: 1976
+        note: "The Castaways of Turtle Island."
+      - title: "Maine-Océan"
+        year: 1986
+        note: "Maine-Ocean Express."
+      - title: "Fifi Martingale"
+        year: 2001
+
+  "Underworld Chronicles: Three Yakuza Fables by Takashi Miike":
+    uncertain: true
+    notes: >-
+      Radiance. Fudoh ligger på 4K i boxen och är markerad 4k; de andra två
+      ärver Blu-ray om exporttiteln inte slutar på " 4K". Den förlängda
+      versionen av Agitator är samma film. Titeln är allmän och kan behöva
+      en override.
+    films:
+      - title: "Fudoh: The New Generation"
+        year: 1996
+        format: 4k
+      - title: "Agitator"
+        year: 2001
+      - title: "Deadly Outlaw: Rekka"
+        year: 2002
+
+  "The Werner Herzog Collection":
+    uncertain: true
+    notes: >-
+      BFI, 18 filmer inklusive kortfilmerna som BFI räknar som en del av boxen.
+      Årtalen för några kortfilmer skiljer sig ett år mellan källor
+      (Precautions Against Fanatics, Handicapped Future, The Great Ecstasy of
+      Woodcarver Steiner, Huie's Sermon, God's Angry Man). Burden of Dreams och
+      Werner Herzog Eats His Shoe är Les Blank-bonus och ingår inte.
+      Nosferatu the Vampyre är stavningen (inte Vampire) och avser 1979.
+    films:
+      - title: "The Unprecedented Defence of the Fortress Deutschkreuz"
+        year: 1967
+      - title: "Last Words"
+        year: 1968
+      - title: "Precautions Against Fanatics"
+        year: 1969
+      - title: "Handicapped Future"
+        year: 1970
+      - title: "Fata Morgana"
+        year: 1971
+      - title: "Land of Silence and Darkness"
+        year: 1971
+      - title: "Aguirre, the Wrath of God"
+        year: 1972
+      - title: "The Enigma of Kaspar Hauser"
+        year: 1974
+      - title: "The Great Ecstasy of Woodcarver Steiner"
+        year: 1975
+      - title: "Heart of Glass"
+        year: 1976
+      - title: "How Much Wood Would a Woodchuck Chuck"
+        year: 1976
+      - title: "Stroszek"
+        year: 1977
+      - title: "Nosferatu the Vampyre"
+        year: 1979
+      - title: "Woyzeck"
+        year: 1979
+      - title: "Huie's Sermon"
+        year: 1980
+      - title: "God's Angry Man"
+        year: 1980
+      - title: "Fitzcarraldo"
+        year: 1982
+      - title: "Cobra Verde"
+        year: 1987
+
+  "Wim Wenders: A Curzon Collection":
+    uncertain: true
+    notes: >-
+      Curzon, 22 långfilmer på 22 skivor. Kortfilmerna (Same Player Shoots Again,
+      Silver City Revisited, From the Family of Reptiles, The Island, Room 666,
+      Reverse Angle, Arisha, the Bear and the Stone Ring) är bonus och ingår inte.
+      Until the End of the World är regissörsversionen, samma film som 1991.
+      Every Thing Will Be Fine stavas med mellanslag. The Scarlet Letter,
+      The State of Things och The Salt of the Earth är allmänna titlar.
+      The Goalkeeper's Fear of the Penalty kallas även The Goalie's Anxiety at the Penalty Kick.
+    films:
+      - title: "The Goalkeeper's Fear of the Penalty"
+        year: 1972
+      - title: "The Scarlet Letter"
+        year: 1972
+        note: "Ibland daterad 1973. Inte Demi Moore-filmen från 1995."
+      - title: "Alice in the Cities"
+        year: 1974
+      - title: "Wrong Move"
+        year: 1975
+      - title: "Kings of the Road"
+        year: 1976
+      - title: "The American Friend"
+        year: 1977
+      - title: "Lightning Over Water"
+        year: 1980
+      - title: "The State of Things"
+        year: 1982
+      - title: "Paris, Texas"
+        year: 1984
+      - title: "Tokyo-Ga"
+        year: 1985
+      - title: "Wings of Desire"
+        year: 1987
+      - title: "Notebook on Cities and Clothes"
+        year: 1989
+      - title: "Until the End of the World"
+        year: 1991
+        note: "Regissörsversionen (färdigställd 1994) är samma TMDb-film."
+      - title: "Faraway, So Close!"
+        year: 1993
+      - title: "Lisbon Story"
+        year: 1994
+      - title: "A Trick of the Light"
+        year: 1995
+        note: "Die Gebrüder Skladanowsky."
+      - title: "Buena Vista Social Club"
+        year: 1999
+      - title: "The Million Dollar Hotel"
+        year: 2000
+      - title: "Palermo Shooting"
+        year: 2008
+      - title: "Pina"
+        year: 2011
+      - title: "The Salt of the Earth"
+        year: 2014
+      - title: "Every Thing Will Be Fine"
+        year: 2015
+
+  "The Dollars Trilogy 4K":
+    uncertain: false
+    notes: >-
+      För en näve dollar, För några få dollar mer, Den gode, den onde, den fule
+      och dokumentären Sad Hill Unearthed (2017), som följer med 4K-boxen.
+    films:
+      - title: "A Fistful of Dollars"
+        year: 1964
+      - title: "For a Few Dollars More"
+        year: 1965
+      - title: "The Good, the Bad and the Ugly"
+        year: 1966
+      - title: "Sad Hill Unearthed"
+        year: 2017
+        note: "Dokumentär som ingår i 4K-boxen."

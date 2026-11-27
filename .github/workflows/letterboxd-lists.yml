@@ -1,0 +1,101 @@
+name: Letterboxd lists
+
+on:
+  pull_request:
+  push:
+    paths:
+      - "data/export.csv"
+      - "config/**"
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "README.md"
+      - ".github/workflows/letterboxd-lists.yml"
+  workflow_dispatch:
+    inputs:
+      refresh_unmatched:
+        description: "Search TMDb again for titles that did not match last time"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: letterboxd-lists-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Test
+        run: pytest
+
+  generate:
+    needs: test
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.event_name == 'workflow_dispatch' || hashFiles('data/export.csv') != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e .
+      - name: Check TMDb API key
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "TMDB_API_KEY is not set. Add it as a repository Actions secret named TMDB_API_KEY."
+            echo "Create a v3 API key at https://www.themoviedb.org/settings/api"
+            exit 2
+          fi
+      - name: Check export
+        run: |
+          if [ ! -f data/export.csv ]; then
+            echo "data/export.csv is missing."
+            echo "On blu-ray.com: log in, open Collection, choose Export, then Export as CSV instead."
+            echo "Commit that file as data/export.csv."
+            exit 1
+          fi
+      - name: Generate lists
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          extra=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.refresh_unmatched }}" = "true" ]; then
+            extra="--refresh-unmatched"
+          fi
+          br2lb generate $extra
+      - name: Upload CSVs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: letterboxd-lists
+          if-no-files-found: ignore
+          path: |
+            output/**
+            cache/tmdb.json
+      - name: Commit lists and cache
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output cache/tmdb.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update Letterboxd lists and TMDb cache [skip ci]"
+            git push
+          fi

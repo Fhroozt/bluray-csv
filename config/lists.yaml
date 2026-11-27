@@ -1,0 +1,48 @@
+# Listor som blir Letterboxd-CSV:er.
+#
+# rules.formats: 4k, bluray och/eller dvd. Utelämna formats (eller lämna listan tom)
+#   för att ta med alla format. En film som finns på både Blu-ray och 4K matchar båda.
+# rules.min_runtime: kortaste speltid i minuter, inklusive.
+# rules.max_runtime: längsta speltid i minuter, inklusive.
+#   Under 100 minuter skrivs alltså max_runtime: 99.
+#   Saknas speltid hos TMDb utelämnas filmen från listor som har en speltidsregel.
+# rules.genres.include: filmen måste ha minst en av genrerna (engelska TMDb-namn).
+# rules.genres.exclude: filmen tas bort om den har någon av genrerna.
+#   Action, Adventure, Animation, Comedy, Crime, Documentary, Drama, Family,
+#   Fantasy, History, Horror, Music, Mystery, Romance, Science Fiction, TV Movie,
+#   Thriller, War, Western.
+# include: ta med filmen även om reglerna säger nej.
+# exclude: ta bort filmen även om reglerna säger ja. exclude vinner över include.
+#
+# Exempel:
+#   include:
+#     - tmdb_id: 550
+#     - title: "The Hireling"
+#       year: 1973
+#   exclude:
+#     - title: "The Animatrix"
+
+lists:
+  - name: "Filmer under 100 minuter"
+    filename: under-100-minutes.csv
+    description: "Speltid under 100 minuter, alla format."
+    rules:
+      max_runtime: 99
+    include: []
+    exclude: []
+
+  - name: "Filmer på Blu-ray"
+    filename: bluray.csv
+    description: "Vanlig Blu-ray, inte 4K."
+    rules:
+      formats: [bluray]
+    include: []
+    exclude: []
+
+  - name: "Filmer på 4K UHD"
+    filename: 4k.csv
+    description: "4K UHD Blu-ray."
+    rules:
+      formats: [4k]
+    include: []
+    exclude: []
