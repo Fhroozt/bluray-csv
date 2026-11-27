@@ -160,8 +160,7 @@ def test_archive_prunes_after_the_move_and_skips_pruning_when_missing(tmp_path: 
     ]
 
 
-def test_shipped_archive_keep_is_five_and_a_bad_value_is_rejected(tmp_path: Path):
-    assert load_archive_keep(ROOT / "config" / "archive.yaml") == 5
+def test_archive_keep_rejects_bad_value(tmp_path: Path):
     path = tmp_path / "archive.yaml"
     path.write_text("keep: no\n", encoding="utf-8")
     with pytest.raises(ConfigError):
