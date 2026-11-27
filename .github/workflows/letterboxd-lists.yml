@@ -28,6 +28,8 @@ concurrency:
 
 jobs:
   test:
+    # contains() is valid in a job-level if. The file-hash function is not:
+    # it is only allowed in a step if, and using it on a job makes GitHub run zero jobs.
     if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
     steps:
@@ -44,17 +46,32 @@ jobs:
     needs: test
     if: >-
       github.event_name != 'pull_request' &&
-      (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')) &&
-      (github.event_name == 'workflow_dispatch' || hashFiles('data/export.csv') != '')
+      (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check export
+        id: export
+        run: |
+          if [ ! -f data/export.csv ]; then
+            echo "Nothing new to convert: data/export.csv is not present."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.export.outputs.present == 'true'
         with:
           python-version: "3.12"
+
       - name: Install
+        if: steps.export.outputs.present == 'true'
         run: pip install -e .
+
       - name: Check TMDb API key
+        if: steps.export.outputs.present == 'true'
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
@@ -63,15 +80,9 @@ jobs:
             echo "Create a v3 API key at https://www.themoviedb.org/settings/api"
             exit 2
           fi
-      - name: Check export
-        run: |
-          if [ ! -f data/export.csv ]; then
-            echo "data/export.csv is missing."
-            echo "On blu-ray.com: log in, open Collection, choose Export, then Export as CSV instead."
-            echo "Commit that file as data/export.csv."
-            exit 1
-          fi
+
       - name: Generate lists
+        if: steps.export.outputs.present == 'true'
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -83,8 +94,13 @@ jobs:
             extra="--refresh-unmatched"
           fi
           br2lb generate $extra
+
+      - name: Archive converted export
+        if: success() && steps.export.outputs.present == 'true'
+        run: br2lb archive-export
+
       - name: Upload CSVs and reports
-        if: always()
+        if: always() && steps.export.outputs.present == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: letterboxd-lists
@@ -92,12 +108,14 @@ jobs:
           path: |
             output/**
             cache/tmdb.json
-      - name: Commit lists and cache
-        if: success()
+
+      - name: Commit lists, cache, and archived export
+        if: success() && steps.export.outputs.present == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output cache/tmdb.json config/box_sets.yaml
+          # -A stages the new archive file and the removal of data/export.csv.
+          git add -A output cache/tmdb.json config/box_sets.yaml data
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else

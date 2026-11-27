@@ -24,6 +24,10 @@ data/export.csv
 
 Committa och pusha filen. GitHub Action körs då och skriver listorna.
 
+När konverteringen har lyckats flyttar Actionen filen till `data/archive/export-YYYY-MM-DD.csv`. Datumet är körningens datum i UTC. Finns det redan en fil för den dagen blir namnet `export-YYYY-MM-DD-2.csv`, sedan `-3`, och så vidare. Inget skrivs över.
+
+Nästa export lägger du åter som `data/export.csv`. Den gamla filen ligger kvar i arkivet.
+
 ## TMDb-nyckel
 
 1. Skapa ett konto på [themoviedb.org](https://www.themoviedb.org/).
@@ -212,9 +216,11 @@ Dokumentation: [letterboxd.com/about/importing-data](https://letterboxd.com/abou
 `.github/workflows/letterboxd-lists.yml` gör två saker:
 
 - **test** kör `pytest` på varje pull request, och på push som rör exporten, konfigurationen eller koden.
-- **generate** körs vid push om `data/export.csv` finns, och vid manuell körning (Actions → Letterboxd lists → Run workflow). Den anropar TMDb, fyller i nya boxar, skriver CSV:erna, rapporterna och cachen, laddar upp dem som artifact och committar `output/`, `cache/tmdb.json` och `config/box_sets.yaml` tillbaka till samma branch.
+- **generate** körs vid push av de filer som workflowen lyssnar på, och vid manuell körning (Actions → Letterboxd lists → Run workflow). Finns `data/export.csv` anropar den TMDb, fyller i nya boxar, skriver CSV:erna, rapporterna och cachen, flyttar exporten till `data/archive/` och committar `output/`, `cache/tmdb.json`, `config/box_sets.yaml` och arkivet i samma commit.
 
-Actionen committar inte om inget ändrats. Committen är märkt `[skip ci]` så att den inte startar en ny körning. Manuell körning har ett val för att söka om titlar som inte matchade förra gången.
+Saknas `data/export.csv` avslutas jobbet utan fel. Meddelandet är `Nothing new to convert: data/export.csv is not present.` Det gäller både en senare push och en manuell körning när det inte finns någon ny export.
+
+Actionen committar inte om inget ändrats. Committen som arkiverar exporten är märkt `[skip ci]`, så den startar inte en ny körning och faller inte på att filen har flyttats. Manuell körning har ett val för att söka om titlar som inte matchade förra gången.
 
 CSV:erna och rapporterna laddas också upp som artifact. Om branchen är skyddad och committen inte får pushas ligger filerna kvar där.
 
@@ -231,10 +237,10 @@ Testerna kör inga riktiga TMDb- eller blu-ray.com-anrop. De täcker CSV-tolken 
 
 ## Det här behöver du göra
 
-Nyckeln finns inte i den här miljön, så ingen riktig TMDb-körning har gjorts och `data/export.csv` ligger inte i repot.
+`data/export.csv` ligger i repot. Nästa lyckade körning av Actionen konverterar den och flyttar den till `data/archive/`.
 
-1. Exportera samlingen och committa den som `data/export.csv`.
-2. Skapa en v3-nyckel hos TMDb och lägg den som secret `TMDB_API_KEY`. Exportera samma variabel lokalt om du kör verktyget på din dator.
-3. Pusha exporten, eller kör Actionen manuellt. Första körningen tar en stund. Därefter räcker cachen.
+1. Lägg en ny export som `data/export.csv` när samlingen har ändrats, och pusha.
+2. Skapa en v3-nyckel hos TMDb och lägg den som secret `TMDB_API_KEY` om den inte redan finns. Exportera samma variabel lokalt om du kör verktyget på din dator.
+3. Pusha exporten, eller kör Actionen manuellt. Första körningen tar en stund. Därefter räcker cachen. När den är klar finns exporten i `data/archive/`, inte kvar som `data/export.csv`.
 4. Läs `output/reports/box_sets_review.md` och `output/reports/unmatched.md`. Nya boxar fylls i automatiskt. Kontrollera dem som är `uncertain: true`, tysta vanliga filmer på flera skivor, och fyll i `config/overrides.yaml` där en enstaka film är tvetydig. Vill du att en språkmodell ska föreslå de boxar som fortfarande saknas, lägg till secret `LLM_API_KEY`.
 5. Skapa de tre listorna på Letterboxd och importera CSV:erna med **completely replace the existing list items**.
