@@ -33,6 +33,8 @@ overrides:
   "Huie's Sermon": 113255  # The Werner Herzog Collection
   "God's Angry Man": 45555  # The Werner Herzog Collection
   "The Goalkeeper's Fear of the Penalty": 42481  # Wim Wenders: A Curzon Collection
+  "Take Out": 37736  # Sean Baker - Les Oubliés de l'Amérique
+  "Villa Vennely": 308896  # Pusher Collection 4K
 
 # Hela exporttitlar som inte ska bli filmrader (till exempel en TV-säsong
 # som inte fångas av titelns mönster). De hoppas över innan TMDb anropas.
