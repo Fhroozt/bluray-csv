@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from br2lb.boxsets import BoxConfig, Expansion
 from br2lb.letterboxd import exceeds_letterboxd_limit
-from br2lb.models import DuplicateFilm, ListBuild, ManualRef, Unmatched
+from br2lb.models import LibraryFilm, ListBuild, ManualRef, Unmatched
 
 _REASON_SV = {
     "collection": "collection",
@@ -125,10 +125,14 @@ def render_diff(
     previous: list[dict[str, str]] | None,
     current: list[dict[str, str]],
 ) -> str:
-    old_map = {} if previous is None else {_row_key(row): row for row in previous}
-    new_map = {_row_key(row): row for row in current}
-    added = [new_map[key] for key in new_map if key not in old_map]
-    removed = [old_map[key] for key in old_map if key not in new_map]
+    old_counts, old_rows = _tally(previous)
+    new_counts, new_rows = _tally(current)
+    added = []
+    for key, count in new_counts.items():
+        added.extend([new_rows[key]] * max(0, count - old_counts.get(key, 0)))
+    removed = []
+    for key, count in old_counts.items():
+        removed.extend([old_rows[key]] * max(0, count - new_counts.get(key, 0)))
     lines = [f"# {name}", ""]
     if previous is None:
         lines.append(f"Ingen tidigare `{filename}`. Alla rader räknas som nya.")
@@ -158,38 +162,25 @@ def render_summary(
     unmatched: int,
     skipped: int,
     builds: list[tuple[ListBuild, int, str]],
-    duplicates: list[DuplicateFilm] | None = None,
 ) -> str:
     """``builds`` is (result, file size in bytes, relative diff path)."""
-    duplicates = duplicates or []
     lines = [
         "# Sammanfattning",
         "",
         f"- Skivor i exporten: {disc_count}",
-        f"- Filmer efter box-split (före dubblettborttagning): {film_count}",
+        f"- Filmer efter box-split: {film_count}",
         f"- Matchade filmer: {matched}",
-        f"- Dubbletter borttagna: {len(duplicates)}",
         f"- Omatchade: {unmatched}",
         f"- TV/övrigt överhoppat: {skipped}",
         "",
-        "Matchade + dubbletter + omatchade = filmer efter box-split. "
+        "Matchade + omatchade = filmer efter box-split. Varje skiva är en egen rad. "
         "Överhoppade titlar blir inga filmrader.",
         "",
+        "Letterboxd-listor kan inte innehålla samma film två gånger. "
+        "Finns samma TMDb-id flera gånger i en CSV behåller importen en rad. "
+        "De raderna står kvar här och nämns under respektive lista.",
+        "",
     ]
-    if duplicates:
-        lines.append("## Dubbletter")
-        lines.append("")
-        lines.append(
-            "Samma TMDb-film från mer än en skiva. De blir en rad i listorna, "
-            "och formaten slås ihop."
-        )
-        lines.append("")
-        for item in duplicates:
-            lines.append(
-                f"- {item.title} (tmdb {item.tmdb_id}) från {item.source_title}. "
-                f"Redan med från {item.kept_source}."
-            )
-        lines.append("")
     for build, size, diff_path in builds:
         lines.append(f"## {build.spec.name}")
         lines.append("")
@@ -200,6 +191,12 @@ def render_summary(
         lines.append(f"- Filmer: {len(build.films)}")
         lines.append(f"- Diff: `{diff_path}`")
         lines.append(f"- Storlek: {size} byte")
+        collapsed = _letterboxd_collapse_lines(build.films)
+        if collapsed:
+            lines.append(
+                "- Letterboxd slår ihop dessa till en rad vid import:"
+            )
+            lines.extend(collapsed)
         if exceeds_letterboxd_limit(size):
             lines.append(
                 "- **Filen är minst 1 MB.** Letterboxd tar inte emot importfiler på 1 MB eller mer. "
@@ -245,6 +242,39 @@ def _status_sv(status: str) -> str:
         "not-found": "TMDb-id finns inte",
         "empty": "tom titel",
     }.get(status, status)
+
+
+def _tally(
+    rows: list[dict[str, str]] | None,
+) -> tuple[dict[str, int], dict[str, dict[str, str]]]:
+    counts: dict[str, int] = {}
+    exemplars: dict[str, dict[str, str]] = {}
+    for row in rows or []:
+        key = _row_key(row)
+        counts[key] = counts.get(key, 0) + 1
+        exemplars.setdefault(key, row)
+    return counts, exemplars
+
+
+def _letterboxd_collapse_lines(films: list[LibraryFilm]) -> list[str]:
+    grouped: dict[int, list[LibraryFilm]] = {}
+    order: list[int] = []
+    for film in films:
+        tmdb_id = film.movie.tmdb_id
+        if tmdb_id not in grouped:
+            grouped[tmdb_id] = []
+            order.append(tmdb_id)
+        grouped[tmdb_id].append(film)
+    lines = []
+    for tmdb_id in order:
+        group = grouped[tmdb_id]
+        if len(group) < 2:
+            continue
+        sources = ", ".join(film.sources[0] if film.sources else film.movie.title for film in group)
+        lines.append(
+            f"  - {group[0].movie.title} (tmdb {tmdb_id}), {len(group)} rader från {sources}"
+        )
+    return lines
 
 
 def _row_key(row: dict[str, str]) -> str:

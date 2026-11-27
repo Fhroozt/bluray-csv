@@ -86,17 +86,6 @@ class SkippedTitle:
     line_number: int
 
 
-@dataclass
-class DuplicateFilm:
-    """A later copy of a film already matched to the same TMDb id."""
-
-    query_title: str
-    source_title: str
-    tmdb_id: int
-    title: str
-    kept_source: str
-
-
 @dataclass(frozen=True)
 class SearchHit:
     tmdb_id: int
@@ -120,7 +109,7 @@ class MovieDetails:
 
 @dataclass
 class LibraryFilm:
-    """One resolved film, with every owned format folded together."""
+    """One owned copy of a resolved film. Two discs stay two copies."""
 
     movie: MovieDetails
     formats: set[str] = field(default_factory=set)

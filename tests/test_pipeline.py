@@ -117,7 +117,7 @@ def _titles(path: Path) -> list[str]:
     return [row["Title"] for row in rows]
 
 
-def test_generate_filters_box_sets_and_dedupes_with_a_fake_tmdb(tmp_path: Path):
+def test_generate_keeps_every_disc_copy(tmp_path: Path):
     paths = _write_configs(tmp_path)
     # A previous Blu-ray list, so the diff has something to remove.
     bluray = paths["output"] / "bluray.csv"
@@ -153,16 +153,17 @@ def test_generate_filters_box_sets_and_dedupes_with_a_fake_tmdb(tmp_path: Path):
     assert "The Hireling" not in uhd
 
     drama = _titles(paths["output"] / "drama.csv")
-    assert "Fight Club" in drama
+    assert drama.count("Fight Club") == 2
     assert "1917" in drama
     assert "No Runtime Known" in drama
     assert "A Real Short" not in drama
     assert "Quantum of Solace" not in drama
 
     forced = _titles(paths["output"] / "forced.csv")
-    # include adds Fight Club despite the runtime rule; exclude still drops the short.
+    # include adds both Fight Club copies despite the runtime rule.
     assert forced == [
         "DVD Only",
+        "Fight Club",
         "Fight Club",
         "The Hireling",
         "Two Disc Special",
@@ -182,20 +183,15 @@ def test_generate_filters_box_sets_and_dedupes_with_a_fake_tmdb(tmp_path: Path):
 
     summary = (paths["output"] / "reports" / "summary.md").read_text(encoding="utf-8")
     assert "No Runtime Known" in summary
-    assert "Fight Club (tmdb 550) från Fight Club 4K. Redan med från Fight Club." in summary
+    assert "Letterboxd slår ihop dessa till en rad" in summary
+    assert "Fight Club (tmdb 550), 2 rader från Fight Club, Fight Club 4K" in summary
     counts = {}
     for line in summary.splitlines():
         if line.startswith("- ") and ": " in line:
             label, value = line[2:].split(": ", 1)
             if value.isdigit():
                 counts[label] = int(value)
-    assert (
-        counts["Matchade filmer"]
-        + counts["Dubbletter borttagna"]
-        + counts["Omatchade"]
-        == counts["Filmer efter box-split (före dubblettborttagning)"]
-    )
-    assert counts["Dubbletter borttagna"] == 1
+    assert counts["Matchade filmer"] + counts["Omatchade"] == counts["Filmer efter box-split"]
     suspected = (paths["output"] / "reports" / "suspected-box-sets.md").read_text(encoding="utf-8")
     pattern = suspected.split("## Ser ut som en box")[1].split("## Flera skivor")[0]
     discs_only = suspected.split("## Flera skivor")[1].split("## TV")[0]

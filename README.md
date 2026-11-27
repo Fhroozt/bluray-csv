@@ -77,7 +77,7 @@ Reglerna ligger i `config/lists.yaml`. De tre första listorna är:
 | Filmer på Blu-ray | `output/bluray.csv` | vanlig Blu-ray, inte 4K |
 | Filmer på 4K UHD | `output/4k.csv` | titlar som slutar på ` 4K` |
 
-En film som finns på både Blu-ray och 4K ligger i båda formatlistorna, men bara en gång i listan under 100 minuter. Inom en lista tas dubbletter bort på TMDb-id. Raderna sorteras på engelsk titel. Den extra kopian står under Dubbletter i `output/reports/summary.md`, med skiva. Matchade + dubbletter + omatchade är samma antal som filmerna efter box-split. Överhoppade titlar blir inga filmrader och räknas för sig.
+Varje skiva är en egen rad, även när det är samma film. En vanlig Blu-ray och en 4K av Fight Club ligger i varsin formatlista. Hamnar båda i samma lista, till exempel under 100 minuter, ligger båda raderna kvar i CSV-filen. Letterboxd-listor kan inte innehålla samma film två gånger, så importen behåller en rad. Sammanfattningen talar om vilka rader som slås ihop. Raderna sorteras på engelsk titel. Matchade + omatchade är samma antal som filmerna efter box-split. Överhoppade titlar blir inga filmrader och räknas för sig.
 
 Lägg till en lista genom att kopiera ett block:
 
