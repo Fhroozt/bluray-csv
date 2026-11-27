@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from br2lb.boxsets import load_yaml
-from br2lb.models import ConfigError, LibraryFilm, ListBuild, ListSpec, ManualRef
+from br2lb.models import ConfigError, LibraryFilm, ListBuild, ListSpec, ManualRef, TitleOverride
 from br2lb.titles import normalize_format, normalize_for_match, normalize_key
 
 
@@ -112,21 +112,18 @@ def _refs(path: Path, name: str, raw: object) -> list[ManualRef]:
     return refs
 
 
-def load_overrides(path: Path) -> tuple[dict[str, int], dict[str, str]]:
-    """Return (normalised title → tmdb id, normalised title → skip reason)."""
+def load_overrides(path: Path) -> tuple[dict[str, TitleOverride], dict[str, str]]:
+    """Return (normalised title → override, normalised title → skip reason)."""
     if not path.exists():
         return {}, {}
     data = load_yaml(path)
-    overrides: dict[str, int] = {}
+    overrides: dict[str, TitleOverride] = {}
     raw = data.get("overrides") or {}
     if not isinstance(raw, dict):
         raise ConfigError(f"{path}: 'overrides' must be a mapping of title → tmdb id.")
     for key, value in raw.items():
-        tmdb_id = value.get("tmdb_id") if isinstance(value, dict) else value
-        if not isinstance(tmdb_id, int):
-            raise ConfigError(f"{path}: override {key!r} must be an integer tmdb id.")
-        norm = normalize_key(str(key))
-        overrides[norm] = tmdb_id
+        entry = _parse_title_override(path, key, value)
+        overrides[normalize_key(str(key))] = entry
     skips: dict[str, str] = {}
     raw_skip = data.get("skip") or []
     if not isinstance(raw_skip, list):
@@ -141,13 +138,59 @@ def load_overrides(path: Path) -> tuple[dict[str, int], dict[str, str]]:
     return overrides, skips
 
 
-def lookup_override(overrides: dict[str, int], *titles: str) -> int | None:
+def _parse_title_override(path: Path, key: object, value: object) -> TitleOverride:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return TitleOverride(tmdb_id=value)
+    if isinstance(value, list):
+        if not value or len(value) > 2:
+            raise ConfigError(
+                f"{path}: override {key!r} as a list must be [tmdb_id] or [tmdb_id, runtime]."
+            )
+        tmdb_id = value[0]
+        if not isinstance(tmdb_id, int) or isinstance(tmdb_id, bool):
+            raise ConfigError(f"{path}: override {key!r} tmdb id must be an integer.")
+        runtime = None
+        if len(value) == 2:
+            runtime = value[1]
+            if not isinstance(runtime, int) or isinstance(runtime, bool) or runtime <= 0:
+                raise ConfigError(
+                    f"{path}: override {key!r} runtime must be a positive number of minutes."
+                )
+        return TitleOverride(tmdb_id=tmdb_id, runtime=runtime)
+    if isinstance(value, dict):
+        tmdb_id = value.get("tmdb_id")
+        if not isinstance(tmdb_id, int) or isinstance(tmdb_id, bool):
+            raise ConfigError(f"{path}: override {key!r} must include an integer tmdb_id.")
+        runtime = value.get("runtime")
+        if runtime is not None and (
+            isinstance(runtime, bool) or not isinstance(runtime, int) or runtime <= 0
+        ):
+            raise ConfigError(
+                f"{path}: override {key!r} runtime must be a positive number of minutes."
+            )
+        return TitleOverride(tmdb_id=tmdb_id, runtime=runtime)
+    raise ConfigError(
+        f"{path}: override {key!r} must be a tmdb id, [tmdb_id, runtime], or {{tmdb_id, runtime?}}."
+    )
+
+
+def lookup_override(overrides: dict[str, TitleOverride], *titles: str) -> int | None:
     for title in titles:
         if not title:
             continue
         found = overrides.get(normalize_key(title))
         if found is not None:
-            return found
+            return found.tmdb_id
+    return None
+
+
+def lookup_override_runtime(overrides: dict[str, TitleOverride], *titles: str) -> int | None:
+    for title in titles:
+        if not title:
+            continue
+        found = overrides.get(normalize_key(title))
+        if found is not None and found.runtime is not None:
+            return found.runtime
     return None
 
 

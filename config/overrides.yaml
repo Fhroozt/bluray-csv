@@ -1,7 +1,8 @@
 # Manuella TMDb-träffar för titlar som verktyget inte kan avgöra.
 #
 # Nyckeln är filmtiteln som söks (exporttiteln utan " 4K" och utan edition-ord,
-# eller titeln som står i box_sets.yaml). Värdet är TMDb:s film-id.
+# eller titeln som står i box_sets.yaml). Värdet är TMDb:s film-id och, valfritt,
+# speltid i minuter om TMDb saknar den.
 # Skiftläge och typografiska apostrofer spelar ingen roll. 4K-suffixet gör det
 # om du skriver exporttiteln exakt, men bara för enstaka skivor — inte för
 # varje film inuti en box.
@@ -14,6 +15,10 @@
 # overrides:
 #   "Calendar": 10573
 #   "Casino Royale": 36557
+#   "Casino Royale": [36557, 144]
+#   "Casino Royale":
+#     tmdb_id: 36557
+#     runtime: 144
 
 overrides:
   "Ben-Hur": 665  # Ben-Hur 4K — Ben-Hur (1959)
