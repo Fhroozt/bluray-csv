@@ -21,3 +21,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The pytest console script does not put the repo root on sys.path.
+# Without this, `from tests...` fails on a clean CI checkout.
+pythonpath = ["."]

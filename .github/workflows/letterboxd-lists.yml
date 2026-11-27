@@ -50,6 +50,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
       - name: Check export
         id: export
@@ -120,5 +122,5 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "Update Letterboxd lists, box sets, and TMDb cache [skip ci]"
-            git push
+            git push origin "HEAD:${{ github.ref_name }}"
           fi
