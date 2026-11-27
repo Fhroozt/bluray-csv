@@ -9,151 +9,295 @@ Inga.
 ## Kunde inte lösas
 
 - **After Hours 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: blocked
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **All the President's Men 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
   - director-filmography: no TMDb person named All the President
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Almost Famous 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Anora 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Avatar**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Babylon 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Ben-Hur 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Bourne Identity 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Bourne Supremacy 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Bourne Ultimatum 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Catch Me If You Can 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Central Station 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Cinema Paradiso 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Conclave 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Crimson Rivers 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Dark Knight**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Dark Knight Rises**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Despicable Me**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Fight Club 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Ford v Ferrari 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Godzilla Minus One 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **La Haine 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **A Hard Day's Night 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
   - director-filmography: no TMDb person named A Hard Day
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Hunger Games**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Hunger Games: Catching Fire**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Hunger Games: Mockingjay - Part 2**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Inception**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Insomnia 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Interstellar**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Irreversible**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Knight and Day**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Limitless**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Minority Report 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Monkey Man 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Nouvelle Vague 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Oppenheimer 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Priscilla 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Punch-Drunk Love 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Rogue One: A Star Wars Story**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Se7en 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Sex and the City 2**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Social Network 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Sunset Boulevard 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Thelma & Louise 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **Titanic 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Truman Show 4K**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Twilight Saga: Eclipse**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 - **The Twilight Saga: New Moon**
-  - blu-ray.com: no product page
+  - blu-ray.com: skipped after a block
   - tmdb-collection: title has no film count
+  - llm: HTTP 401 {
+    "error": {
+        "message": "Incorrect API key provided: AIzaSyBH***************************OVu0. You can find your API key at https://platform.openai.c
 
 ## Osäkra poster som redan ligger i kartan
 
