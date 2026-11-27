@@ -26,6 +26,8 @@ from br2lb.pipeline import generate
 from tests.export_factory import write_export
 from tests.fake_tmdb import FakeTMDb
 
+ROOT = Path(__file__).resolve().parents[1]
+
 BUNDLE_OK = """
 <html><body>
 <p>2001-2007 | 3 Movies | 350 min</p>
@@ -430,6 +432,128 @@ def test_title_counts_and_names():
     assert director_name("Mystery Collection") is None
     assert "Daniel Craig" in person_phrases("007: The Daniel Craig 5-Film Collection 4K")
     assert "Sean Connery" in person_phrases("007: The Sean Connery James Bond 6-Film Collection 4K")
+
+
+def test_mapped_pusher_box_keeps_films_that_are_not_by_refn(tmp_path: Path):
+    """A hand-written box is not replaced by a shorter Refn-only guess."""
+    import shutil
+
+    from br2lb.boxsets import expand_discs
+    from br2lb.models import Disc
+
+    path = tmp_path / "box.yaml"
+    shutil.copy(ROOT / "config" / "box_sets.yaml", path)
+    config = load_box_sets(path)
+    disc = Disc(
+        title="Pusher Collection 4K",
+        studio="",
+        country="",
+        release_date="",
+        date_added="",
+        bluray_discs=3,
+        dvd_discs=None,
+        format="4k",
+        asin="",
+        line_number=2,
+        ean="5708758726740",
+    )
+    expansion = expand_discs([disc], config, {})
+    assert [film.query_title for film in expansion.films] == [
+        "Pusher",
+        "Pusher II",
+        "Pusher III",
+        "Gambler",
+        "Mellem venner",
+        "Villa Vennely",
+        "Stenbroens helte",
+    ]
+    assert {film.tmdb_id for film in expansion.films} >= {158605, 280166, 308896, 368277}
+
+    class RefnOnly:
+        def lookup_bundle(self, _disc):
+            raise AssertionError("a mapped box must not be looked up again")
+
+        blocked = False
+
+        def search_collections(self, _query):
+            raise AssertionError("a mapped box must not be replaced by a TMDb collection")
+
+        def director_credits(self, _person_id):
+            raise AssertionError("a mapped box must not be replaced by a director filmography")
+
+    _report, written = auto_resolve_sets(
+        [disc],
+        config,
+        path,
+        tmdb=RefnOnly(),
+        bluray=RefnOnly(),
+    )
+    assert written == 0
+    kept = load_box_sets(path).find("Pusher Collection 4K")
+    assert kept is not None
+    assert len(kept.films) == 7
+
+
+def test_mapped_herzog_box_keeps_les_blank_films(tmp_path: Path):
+    """A Herzog-only director check must not drop Les Blank's films."""
+    import shutil
+
+    from br2lb.boxsets import expand_discs
+    from br2lb.models import Disc
+
+    path = tmp_path / "box.yaml"
+    shutil.copy(ROOT / "config" / "box_sets.yaml", path)
+    config = load_box_sets(path)
+    assert director_name("The Werner Herzog Collection") == "Werner Herzog"
+    disc = Disc(
+        title="The Werner Herzog Collection",
+        studio="",
+        country="",
+        release_date="",
+        date_added="",
+        bluray_discs=18,
+        dvd_discs=None,
+        format="bluray",
+        asin="",
+        line_number=2,
+    )
+    expansion = expand_discs([disc], config, {})
+    by_title = {film.query_title: film for film in expansion.films}
+    assert by_title["Werner Herzog Eats His Shoe"].year == 1980
+    assert by_title["Werner Herzog Eats His Shoe"].tmdb_id == 99189
+    assert by_title["Burden of Dreams"].year == 1982
+    assert by_title["Burden of Dreams"].tmdb_id == 42124
+    assert len(expansion.films) == 20
+
+    class HerzogOnly:
+        def lookup_bundle(self, _disc):
+            raise AssertionError("a mapped box must not be looked up again")
+
+        blocked = False
+
+        def search_collections(self, _query):
+            raise AssertionError("a mapped box must not be replaced by a TMDb collection")
+
+        def director_credits(self, _person_id):
+            raise AssertionError("a director check must not drop Les Blank's films")
+
+        def search_people(self, _name):
+            raise AssertionError("a director check must not drop Les Blank's films")
+
+    _report, written = auto_resolve_sets(
+        [disc],
+        config,
+        path,
+        tmdb=HerzogOnly(),
+        bluray=HerzogOnly(),
+    )
+    assert written == 0
+    kept = load_box_sets(path).find("The Werner Herzog Collection")
+    assert kept is not None
+    titles = [film.title for film in kept.films]
+    assert "Burden of Dreams" in titles
+    assert "Werner Herzog Eats His Shoe" in titles
+    assert "Les Blank" in kept.notes
 
 
 def test_append_roundtrip_keeps_hand_written_sets(tmp_path: Path):

@@ -6,6 +6,8 @@
 # rules.max_runtime: längsta speltid i minuter, inklusive.
 #   Under 100 minuter skrivs alltså max_runtime: 99.
 #   Saknas speltid hos TMDb utelämnas filmen från listor som har en speltidsregel.
+#   Det finns ingen undre gräns. Kortfilmer från boxarna ska med och hamnar
+#   i under-100-listan när speltiden är högst 99 minuter.
 # rules.genres.include: filmen måste ha minst en av genrerna (engelska TMDb-namn).
 # rules.genres.exclude: filmen tas bort om den har någon av genrerna.
 #   Action, Adventure, Animation, Comedy, Crime, Documentary, Drama, Family,

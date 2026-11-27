@@ -262,6 +262,21 @@ def render_box_review(config: BoxConfig, attempts: list[SetAttempt]) -> str:
         if item.notes:
             lines.append(f"  - {item.notes}")
     lines.append("")
+    lines.append("## Filmer markerade som osäkra")
+    lines.append("")
+    flagged = [
+        (item.key, film)
+        for item in config.sets
+        for film in item.films
+        if film.uncertain
+    ]
+    if not flagged:
+        lines.append("Inga.")
+    for key, film in flagged:
+        year = "—" if film.year is None else str(film.year)
+        ident = f", tmdb {film.tmdb_id}" if film.tmdb_id else ""
+        lines.append(f"- **{key}**: {film.title} ({year}){ident}")
+    lines.append("")
     return "\n".join(lines)
 
 
