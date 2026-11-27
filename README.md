@@ -24,9 +24,11 @@ data/export.csv
 
 Committa och pusha filen. GitHub Action körs då och skriver listorna.
 
-När konverteringen har lyckats flyttar Actionen filen till `data/archive/export-YYYY-MM-DD.csv`. Datumet är körningens datum i UTC. Finns det redan en fil för den dagen blir namnet `export-YYYY-MM-DD-2.csv`, sedan `-3`, och så vidare. Inget skrivs över.
+När konverteringen har lyckats flyttar Actionen filen till `data/archive/export-YYYY-MM-DD_HHMMSS.csv`, till exempel `export-2026-11-27_115500.csv`. Tiden är lokal tid i Europe/Stockholm, inte UTC. Finns det filnamnet redan blir det `export-YYYY-MM-DD_HHMMSS-2.csv`, sedan `-3`, och så vidare. Inget skrivs över.
 
-Nästa export lägger du åter som `data/export.csv`. Den gamla filen ligger kvar i arkivet.
+Därefter behålls bara de nyaste filerna i `data/archive/`. Standard är fem. Äldre filer tas bort och följer med i samma commit som arkivet. Sorteringen använder tidsstämpeln i filnamnet. Ett gammalt namn utan klockslag, `export-YYYY-MM-DD.csv`, räknas som 00:00:00 den dagen. Suffixet `-2` är nyare än filen utan suffix när tidsstämpeln är densamma. Antalet styrs av `keep` i `config/archive.yaml`.
+
+Nästa export lägger du åter som `data/export.csv`.
 
 ## TMDb-nyckel
 
@@ -216,7 +218,7 @@ Dokumentation: [letterboxd.com/about/importing-data](https://letterboxd.com/abou
 `.github/workflows/letterboxd-lists.yml` gör två saker:
 
 - **test** kör `pytest` på varje pull request, och på push som rör exporten, konfigurationen eller koden.
-- **generate** körs vid push av de filer som workflowen lyssnar på, och vid manuell körning (Actions → Letterboxd lists → Run workflow). Finns `data/export.csv` anropar den TMDb, fyller i nya boxar, skriver CSV:erna, rapporterna och cachen, flyttar exporten till `data/archive/` och committar `output/`, `cache/tmdb.json`, `config/box_sets.yaml` och arkivet i samma commit.
+- **generate** körs vid push av de filer som workflowen lyssnar på, och vid manuell körning (Actions → Letterboxd lists → Run workflow). Finns `data/export.csv` anropar den TMDb, fyller i nya boxar, skriver CSV:erna, rapporterna och cachen, flyttar exporten till `data/archive/`, tar bort arkivfiler utöver `keep` och committar `output/`, `cache/tmdb.json`, `config/box_sets.yaml` och arkivet, inklusive borttagningarna, i samma commit.
 
 Saknas `data/export.csv` avslutas jobbet utan fel. Meddelandet är `Nothing new to convert: data/export.csv is not present.` Det gäller både en senare push och en manuell körning när det inte finns någon ny export.
 

@@ -1,0 +1,6 @@
+# Hur många exportfiler som behålls i data/archive efter varje lyckad arkivering.
+# Nyast först, sorterat på tidsstämpeln i filnamnet. Ett namn utan klockslag
+# (export-YYYY-MM-DD.csv) räknas som 00:00:00 den dagen. Suffixet -2 är nyare
+# än filen utan suffix när tidsstämpeln är densamma.
+
+keep: 5
