@@ -571,23 +571,32 @@ def _sets_end(text: str) -> int:
     return len(text)
 
 
-class LlmClient:
-    """OpenAI-compatible chat client. Constructed only when ``LLM_API_KEY`` is set."""
+GEMINI_API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+# First match wins. LLM_API_KEY is the name the workflow used to read before
+# this step called Gemini, so an existing secret under that name still works.
+_GEMINI_KEY_ENVS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "LLM_API_KEY")
 
-    def __init__(self, api_key: str, *, base_url: str, model: str, opener=None):
+
+class LlmClient:
+    """Gemini generateContent client. Missing when no API key is set."""
+
+    def __init__(self, api_key: str, *, model: str, opener=None):
         self.api_key = api_key
-        self.base_url = base_url.rstrip("/")
         self.model = model
         self.opener = opener or urllib.request.urlopen
 
     @classmethod
     def from_env(cls, opener=None) -> LlmClient | None:
-        key = os.environ.get("LLM_API_KEY", "").strip()
+        key = ""
+        for name in _GEMINI_KEY_ENVS:
+            key = os.environ.get(name, "").strip()
+            if key:
+                break
         if not key:
             return None
-        base = os.environ.get("LLM_API_BASE", "https://api.openai.com/v1").strip()
-        model = os.environ.get("LLM_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini"
-        return cls(key, base_url=base or "https://api.openai.com/v1", model=model, opener=opener)
+        model = os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+        return cls(key, model=model, opener=opener)
 
     def suggest(self, disc: Disc) -> tuple[Proposal | None, str]:
         expected = expected_film_count(disc.title)
@@ -607,21 +616,25 @@ class LlmClient:
         )
         body = json.dumps(
             {
-                "model": self.model,
-                "temperature": 0,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": [
+                    {
+                        "role": "user",
+                        "parts": [{"text": json.dumps(prompt, ensure_ascii=False)}],
+                    }
                 ],
+                "generationConfig": {
+                    "temperature": 0,
+                    "responseMimeType": "application/json",
+                },
             }
         ).encode("utf-8")
         request = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
+            f"{GEMINI_API_ROOT}/{self.model}:generateContent",
             data=body,
             headers={
-                "Authorization": f"Bearer {self.api_key}",
+                "x-goog-api-key": self.api_key,
                 "Content-Type": "application/json",
-                "Accept": "application/json",
             },
             method="POST",
         )
@@ -633,8 +646,7 @@ class LlmClient:
             return None, f"llm: HTTP {exc.code} {detail[:160]}".rstrip()
         except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as exc:
             return None, f"llm: {redact(str(exc), self.api_key)}"
-        content = _message_content(payload)
-        films = _films_from_llm(content)
+        films = _films_from_llm(_gemini_text(payload))
         if films is None:
             return None, "llm: response was not a film list"
         if len(films) < 2:
@@ -655,15 +667,13 @@ class LlmClient:
         )
 
 
-def _message_content(payload: dict) -> str:
-    choices = payload.get("choices") or []
-    if not choices:
+def _gemini_text(payload: dict) -> str:
+    candidates = payload.get("candidates") or []
+    if not candidates:
         return ""
-    message = choices[0].get("message") or {}
-    content = message.get("content") or ""
-    if isinstance(content, list):
-        return "".join(part.get("text", "") for part in content if isinstance(part, dict))
-    return str(content)
+    content = (candidates[0] or {}).get("content") or {}
+    parts = content.get("parts") or []
+    return "".join(part.get("text", "") for part in parts if isinstance(part, dict))
 
 
 def _films_from_llm(content: str) -> list[ProposedFilm] | None:
