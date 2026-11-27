@@ -1,0 +1,19 @@
+# Manuella TMDb-träffar för titlar som verktyget inte kan avgöra.
+#
+# Nyckeln är filmtiteln som söks (exporttiteln utan " 4K" och utan edition-ord,
+# eller titeln som står i box_sets.yaml). Värdet är TMDb:s film-id.
+# Skiftläge och typografiska apostrofer spelar ingen roll. 4K-suffixet gör det
+# om du skriver exporttiteln exakt, men bara för enstaka skivor — inte för
+# varje film inuti en box.
+#
+# overrides:
+#   "Calendar": 10573
+#   "Casino Royale": 36557
+
+overrides: {}
+
+# Hela exporttitlar som inte ska bli filmrader (till exempel en TV-säsong
+# som inte fångas av titelns mönster). De hoppas över innan TMDb anropas.
+skip: []
+  # - title: "Example Show Season 1"
+  #   reason: "TV-säsong"
