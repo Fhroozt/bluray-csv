@@ -89,3 +89,8 @@ def test_shipped_lists_are_the_three_starter_lists():
     overrides, skips = load_overrides(ROOT / "config" / "overrides.yaml")
     assert overrides == {}
     assert skips == {}
+    box = load_box_sets(ROOT / "config" / "box_sets.yaml")
+    assert box.settings.bluray_com is True
+    assert box.settings.tmdb_collection is True
+    assert box.settings.director is True
+    assert box.settings.llm is True

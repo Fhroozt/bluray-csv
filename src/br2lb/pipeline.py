@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from br2lb.boxresolve import auto_resolve_sets
 from br2lb.boxsets import expand_discs, load_box_sets
 from br2lb.letterboxd import read_letterboxd, rows_from_films, write_letterboxd
 from br2lb.lists import apply_list, load_lists, load_overrides, lookup_override
@@ -23,11 +24,24 @@ def generate(
     output_dir: Path,
     client,
     refresh_unmatched: bool = False,
+    bluray_client=None,
+    llm_client=None,
 ) -> None:
     discs = parse_export(export_path)
     box_config = load_box_sets(box_sets_path)
     specs = load_lists(lists_path)
     overrides, skip_titles = load_overrides(overrides_path)
+    review, written = auto_resolve_sets(
+        discs,
+        box_config,
+        box_sets_path,
+        tmdb=client,
+        bluray=bluray_client,
+        llm=llm_client,
+        skip_titles=skip_titles,
+    )
+    if written:
+        box_config = load_box_sets(box_sets_path)
     expansion = expand_discs(discs, box_config, skip_titles)
     cache = Cache(cache_path)
     resolver = Resolver(CachingClient(client, cache), cache, overrides, refresh_unmatched)
@@ -58,6 +72,7 @@ def generate(
         render_suspected(box_config, expansion),
         encoding="utf-8",
     )
+    (reports / "box_sets_review.md").write_text(review, encoding="utf-8")
     (reports / "unmatched.md").write_text(render_unmatched(unmatched), encoding="utf-8")
     (reports / "summary.md").write_text(
         render_summary(
@@ -73,7 +88,8 @@ def generate(
     cache.save()
     print(
         f"Parsed {len(discs)} discs, {len(expansion.films)} films after box sets, "
-        f"matched {len(library)}, unmatched {len(unmatched)}, skipped {len(expansion.skipped)}.",
+        f"matched {len(library)}, unmatched {len(unmatched)}, skipped {len(expansion.skipped)}, "
+        f"auto-resolved {written} box sets.",
         file=sys.stderr,
     )
 

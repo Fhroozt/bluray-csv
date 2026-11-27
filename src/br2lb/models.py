@@ -21,6 +21,8 @@ class Disc:
     format: str
     asin: str
     line_number: int
+    ean: str = ""
+    upc: str = ""
 
 
 @dataclass
@@ -40,6 +42,17 @@ class BoxSet:
     notes: str
     skip: bool
     reason: str
+    source: str = ""
+
+
+@dataclass
+class ResolverSettings:
+    """Which automatic box-set resolvers may run. Missing keys stay on."""
+
+    bluray_com: bool = True
+    tmdb_collection: bool = True
+    director: bool = True
+    llm: bool = True
 
 
 @dataclass

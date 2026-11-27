@@ -85,6 +85,8 @@ def parse_export_text(text: str, source: str = "export") -> list[Disc]:
                 format=detect_format(title, bluray, dvd),
                 asin=aligned.get("ASIN", "").strip(),
                 line_number=offset,
+                ean=aligned.get("EAN", "").strip(),
+                upc=aligned.get("UPC", "").strip(),
             )
         )
     return discs

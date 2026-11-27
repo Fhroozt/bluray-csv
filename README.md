@@ -2,7 +2,7 @@
 
 Verktyget läser en officiell CSV-export från blu-ray.com och skriver en Letterboxd-importfil per lista. Vilka filmer som hamnar på vilken lista styr du själv i `config/lists.yaml`.
 
-Ingenting skrapas från blu-ray.com eller Letterboxd. Båda förbjuder det i sina användarvillkor, och Letterboxd har inget API för privata projekt. Filmdata hämtas från TMDb:s officiella API.
+Letterboxd skrapas inte, och blu-ray.com:s samlingssidor crawlas inte. Filmdata hämtas från TMDb:s officiella API. En saknad box kan slås upp en gång mot en produktsida på blu-ray.com. Det beskrivs under automatisk boxmatchning.
 
 Varje samlingsbox delas upp i enskilda filmer. Resultatet är en UTF-8-CSV per lista, med kolumnerna `tmdbID`, `imdbID`, `Title`, `Year` och `Directors`. Ett TMDb- eller IMDb-id ger en exakt träff vid importen.
 
@@ -131,14 +131,27 @@ Kartan är ifylld för boxarna i samlingen. Poster med `uncertain: true` ska du 
 
 Kortfilmer som bara är bonus ligger i `notes` och är inte egna rader. Jean Vigos fyra filmer, inklusive kortfilmerna, är med eftersom de är boxens innehåll. The Animatrix ligger på Blu-ray inuti 4K-boxen och är markerad `format: bluray`. Sad Hill Unearthed (2017) ingår i Dollars-boxen.
 
-En titel som ser ut som en box men saknas i kartan rapporteras i stället för att gissas. Träffar är bland annat Collection, Trilogy, Anthology, Films by, N-Film, Chapters, Saga och flera skivor. Flera skivor är ofta bara en film med bonusdisc. Tysta den så här:
+En titel som ser ut som en box (Collection, Trilogy, Anthology, Films by, N-Film, Chapters, Saga) eller som ligger på flera skivor, och som saknas i kartan, fylls i automatiskt. Se nästa avsnitt. Flera skivor är ofta bara en film med bonusdisc. Tysta den så här:
 
 ```yaml
 not_box_sets:
   - "Fight Club 4K"
 ```
 
-`br2lb inspect` skriver samma rapport utan TMDb.
+`br2lb inspect` skriver rapporten över misstänkta titlar utan att slå upp något. `br2lb generate` gör uppslagningarna.
+
+## Automatisk boxmatchning
+
+För varje ny, olöst titel provas källorna i den här ordningen. Första säkra träffen vinner och skrivs in i `config/box_sets.yaml` med fältet `source`. Nästa körning rör inte den boxen igen.
+
+1. **blu-ray.com produktsida** (`source: bluray-com`). Sökning på EAN, UPC eller titel, sedan en enda produktsida (`/movies/<slug>/<id>/`). Listan under "This Blu-ray bundle includes the following titles" används, tillsammans med ett angivet filmantal som `4 Movies`. Stämmer inte antalet med listan, eller med ett antal i själva titeln, kastas träffen. Sidan märks `uncertain: false` när filmantalet finns och stämmer, annars `uncertain: true`. Högst ett produktuppslag per ny titel och körning, några sekunder mellan anropen, vanlig webbläsar-User-Agent och gzip. Ett svar som inte är HTTP 200, eller som innehåller `error42`, stoppar blu-ray.com för resten av körningen och nästa källa provas. Samlingssidor crawlas inte. Stäng av med `resolvers.bluray_com: false` i `config/box_sets.yaml`. Standard är på.
+2. **TMDb-samling** (`source: tmdb-collection`). Används bara när titeln själv säger hur många filmer det är (`5-Film`, `Trilogy` = 3, `4 Chapters`, `Three Films`). Antalet måste stämma exakt. En person som namnges i titeln, till exempel Daniel Craig eller Sean Connery, måste höra till filmerna. Antalet ska också vara rimligt mot antalet skivor. Stämmer det inte kastas samlingen, och verktyget lägger aldrig till fler filmer än titeln anger.
+3. **Regissörens filmografi** (`source: director-filmography`) för titlar som "A Curzon Collection", "Collected Works" eller "Films by X". Förslag från TMDb, högst så många filmer som titeln eller skivantalet säger. Alltid `uncertain: true`.
+4. **Språkmodell**, bara om miljövariabeln `LLM_API_KEY` finns. Annars hoppas steget över utan fel. Valfritt `LLM_API_BASE` (standard `https://api.openai.com/v1`) och `LLM_MODEL` (standard `gpt-4o-mini`). Anropas bara när inget tidigare steg gav en lista. Alltid `uncertain: true`, `source: llm`. På GitHub lägger du nyckeln som secret med samma namn. Saknas den gör Actionen inget LLM-anrop.
+
+Wikidata används inte.
+
+Nya och osäkra träffar, och titlar som inte gick att lösa, samlas i `output/reports/box_sets_review.md`. Actionen committar den uppdaterade `config/box_sets.yaml` tillsammans med listorna.
 
 ## När en titel inte matchar
 
@@ -167,6 +180,7 @@ output/4k.csv
 output/reports/summary.md
 output/reports/unmatched.md
 output/reports/suspected-box-sets.md
+output/reports/box_sets_review.md
 output/reports/under-100-minutes.diff.md
 output/reports/bluray.diff.md
 output/reports/4k.diff.md
@@ -198,9 +212,9 @@ Dokumentation: [letterboxd.com/about/importing-data](https://letterboxd.com/abou
 `.github/workflows/letterboxd-lists.yml` gör två saker:
 
 - **test** kör `pytest` på varje pull request, och på push som rör exporten, konfigurationen eller koden.
-- **generate** körs vid push om `data/export.csv` finns, och vid manuell körning (Actions → Letterboxd lists → Run workflow). Den anropar TMDb, skriver CSV:erna, rapporterna och cachen, laddar upp dem som artifact och committar `output/` och `cache/tmdb.json` tillbaka till samma branch.
+- **generate** körs vid push om `data/export.csv` finns, och vid manuell körning (Actions → Letterboxd lists → Run workflow). Den anropar TMDb, fyller i nya boxar, skriver CSV:erna, rapporterna och cachen, laddar upp dem som artifact och committar `output/`, `cache/tmdb.json` och `config/box_sets.yaml` tillbaka till samma branch.
 
-Actionen committar inte om inget ändrats. En commit som bara rör `output/` och `cache/` startar inte en ny körning, eftersom workflowen bara lyssnar på exporten, konfigurationen och koden. Manuell körning har ett val för att söka om titlar som inte matchade förra gången.
+Actionen committar inte om inget ändrats. Committen är märkt `[skip ci]` så att den inte startar en ny körning. Manuell körning har ett val för att söka om titlar som inte matchade förra gången.
 
 CSV:erna och rapporterna laddas också upp som artifact. Om branchen är skyddad och committen inte får pushas ligger filerna kvar där.
 
@@ -213,7 +227,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Testerna kör inga riktiga TMDb-anrop. De täcker CSV-tolken (ASIN-kolumnen som saknas i rubriken, tom ASIN, kommatecken i titeln, `-1` i numeriska fält), box-uppdelning och filtren mot en fejkad TMDb-klient.
+Testerna kör inga riktiga TMDb- eller blu-ray.com-anrop. De täcker CSV-tolken (ASIN-kolumnen som saknas i rubriken, tom ASIN, kommatecken i titeln, `-1` i numeriska fält), box-uppdelning, filtren mot en fejkad TMDb-klient, och de automatiska boxkällorna (fel antal filmer, `error42`).
 
 ## Det här behöver du göra
 
@@ -222,5 +236,5 @@ Nyckeln finns inte i den här miljön, så ingen riktig TMDb-körning har gjorts
 1. Exportera samlingen och committa den som `data/export.csv`.
 2. Skapa en v3-nyckel hos TMDb och lägg den som secret `TMDB_API_KEY`. Exportera samma variabel lokalt om du kör verktyget på din dator.
 3. Pusha exporten, eller kör Actionen manuellt. Första körningen tar en stund. Därefter räcker cachen.
-4. Läs `output/reports/suspected-box-sets.md` och `output/reports/unmatched.md`. Rätta osäkra boxar, tysta vanliga filmer på flera skivor, och fyll i `config/overrides.yaml` där träffen är tvetydig.
+4. Läs `output/reports/box_sets_review.md` och `output/reports/unmatched.md`. Nya boxar fylls i automatiskt. Kontrollera dem som är `uncertain: true`, tysta vanliga filmer på flera skivor, och fyll i `config/overrides.yaml` där en enstaka film är tvetydig. Vill du att en språkmodell ska föreslå de boxar som fortfarande saknas, lägg till secret `LLM_API_KEY`.
 5. Skapa de tre listorna på Letterboxd och importera CSV:erna med **completely replace the existing list items**.

@@ -5,6 +5,8 @@ import os
 import sys
 from pathlib import Path
 
+from br2lb.bluray_web import BlurayComClient
+from br2lb.boxresolve import LlmClient
 from br2lb.models import ConfigError
 from br2lb.parser import ParseError
 from br2lb.pipeline import generate, inspect_export
@@ -77,6 +79,8 @@ def main(argv: list[str] | None = None) -> int:
             output_dir=output_dir,
             client=TMDbClient(api_key, pause=args.pause),
             refresh_unmatched=args.refresh_unmatched,
+            bluray_client=BlurayComClient(pause=3.0),
+            llm_client=LlmClient.from_env(),
         )
         return 0
     except (ConfigError, ParseError, TMDbAuthError) as exc:

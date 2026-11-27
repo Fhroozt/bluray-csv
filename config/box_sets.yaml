@@ -9,6 +9,16 @@
 #
 # Kortfilmer som bara ligger som bonus nämns i notes och är inte egna rader,
 # utom när de är själva innehållet (Jean Vigo).
+#
+# Saknas en box här försöker verktyget fylla i den själv och lägger resultatet
+# längst ner, med source och uncertain. Varje löst box slås bara upp en gång.
+# Wikidata används inte.
+
+resolvers:
+  bluray_com: true
+  tmdb_collection: true
+  director: true
+  llm: true
 
 not_box_sets: []
 

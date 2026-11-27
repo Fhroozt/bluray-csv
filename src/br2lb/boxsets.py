@@ -10,6 +10,7 @@ from br2lb.models import (
     ConfigError,
     Disc,
     FilmCopy,
+    ResolverSettings,
     SkippedTitle,
     SuspectedSet,
 )
@@ -23,9 +24,15 @@ from br2lb.titles import (
 
 
 class BoxConfig:
-    def __init__(self, sets: list[BoxSet], not_box_sets: list[str]):
+    def __init__(
+        self,
+        sets: list[BoxSet],
+        not_box_sets: list[str],
+        settings: ResolverSettings | None = None,
+    ):
         self.sets = sets
         self.not_box_sets = not_box_sets
+        self.settings = settings or ResolverSettings()
         self._by_norm: dict[str, BoxSet] = {}
         for item in sets:
             key = normalize_key(item.key)
@@ -70,7 +77,7 @@ def load_box_sets(path: Path) -> BoxConfig:
     if not isinstance(silent_raw, list):
         raise ConfigError(f"{path}: 'not_box_sets' must be a list of titles.")
     silent = [str(item) for item in silent_raw]
-    return BoxConfig(sets, silent)
+    return BoxConfig(sets, silent, _resolver_settings(data.get("resolvers"), path))
 
 
 def _parse_set(key: str, body: object, path: Path) -> BoxSet:
@@ -94,7 +101,37 @@ def _parse_set(key: str, body: object, path: Path) -> BoxSet:
         notes=notes,
         skip=skip,
         reason=reason,
+        source=str(body.get("source") or "").strip(),
     )
+
+
+def _resolver_settings(raw: object, path: Path) -> ResolverSettings:
+    if raw is None:
+        return ResolverSettings()
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{path}: 'resolvers' must be a mapping.")
+    return ResolverSettings(
+        bluray_com=_flag(raw, "bluray_com", path),
+        tmdb_collection=_flag(raw, "tmdb_collection", path),
+        director=_flag(raw, "director", path),
+        llm=_flag(raw, "llm", path),
+    )
+
+
+def _flag(raw: dict, name: str, path: Path) -> bool:
+    if name not in raw:
+        return True
+    value = raw[name]
+    if not isinstance(value, bool):
+        raise ConfigError(f"{path}: resolvers.{name} must be true or false.")
+    return value
+
+
+def physical_disc_count(disc: Disc) -> int | None:
+    counts = [count for count in (disc.bluray_discs, disc.dvd_discs) if count is not None]
+    if not counts:
+        return None
+    return sum(counts)
 
 
 def _parse_film(set_key: str, index: int, raw: object, path: Path) -> BoxFilm:
@@ -222,7 +259,5 @@ def _copy_from_box(disc: Disc, film: BoxFilm) -> FilmCopy:
 
 
 def _multi_disc(disc: Disc) -> bool:
-    counts = [count for count in (disc.bluray_discs, disc.dvd_discs) if count is not None]
-    if not counts:
-        return False
-    return sum(counts) >= 2
+    total = physical_disc_count(disc)
+    return total is not None and total >= 2

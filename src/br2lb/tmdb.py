@@ -156,6 +156,80 @@ class TMDbClient:
         )
         return movie_from_payload(payload)
 
+    def search_collections(self, query: str) -> list[dict]:
+        self._require_key()
+        payload = self._get("/search/collection", {"query": query, "language": "en-US"})
+        found = []
+        for item in payload.get("results") or []:
+            found.append({"id": int(item["id"]), "name": item.get("name") or ""})
+        return found
+
+    def collection_parts(self, collection_id: int) -> tuple[str, list[dict]]:
+        self._require_key()
+        payload = self._get(f"/collection/{collection_id}", {"language": "en-US"})
+        parts = []
+        for item in payload.get("parts") or []:
+            parts.append(
+                {
+                    "id": int(item["id"]),
+                    "title": item.get("title") or item.get("original_title") or "",
+                    "year": year_from_iso(item.get("release_date")),
+                }
+            )
+        parts.sort(key=lambda part: (part["year"] or 9999, part["title"].casefold()))
+        return payload.get("name") or "", parts
+
+    def search_people(self, query: str) -> list[dict]:
+        self._require_key()
+        payload = self._get("/search/person", {"query": query, "language": "en-US"})
+        people = []
+        for item in payload.get("results") or []:
+            people.append(
+                {
+                    "id": int(item["id"]),
+                    "name": item.get("name") or "",
+                    "known_for_department": item.get("known_for_department") or "",
+                    "popularity": float(item.get("popularity") or 0),
+                }
+            )
+        return people
+
+    def credit_person_ids(self, tmdb_id: int) -> set[int]:
+        self._require_key()
+        payload = self._get(f"/movie/{tmdb_id}/credits", {})
+        ids: set[int] = set()
+        for group in ("cast", "crew"):
+            for person in payload.get(group) or []:
+                if person.get("id") is not None:
+                    ids.add(int(person["id"]))
+        return ids
+
+    def director_credits(self, person_id: int) -> list[dict]:
+        self._require_key()
+        payload = self._get(
+            f"/person/{person_id}/movie_credits",
+            {"language": "en-US"},
+        )
+        films = []
+        seen: set[int] = set()
+        for item in payload.get("crew") or []:
+            if item.get("job") != "Director" or item.get("id") is None:
+                continue
+            movie_id = int(item["id"])
+            if movie_id in seen:
+                continue
+            seen.add(movie_id)
+            films.append(
+                {
+                    "id": movie_id,
+                    "title": item.get("title") or item.get("original_title") or "",
+                    "year": year_from_iso(item.get("release_date")),
+                    "popularity": float(item.get("popularity") or 0),
+                }
+            )
+        films.sort(key=lambda film: (-film["popularity"], film["year"] or 9999, film["id"]))
+        return films
+
     def _require_key(self) -> None:
         if not self.api_key:
             raise TMDbAuthError(MISSING_KEY_MESSAGE)

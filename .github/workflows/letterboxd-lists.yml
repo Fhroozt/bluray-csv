@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +44,7 @@ jobs:
     needs: test
     if: >-
       github.event_name != 'pull_request' &&
+      (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')) &&
       (github.event_name == 'workflow_dispatch' || hashFiles('data/export.csv') != '')
     runs-on: ubuntu-latest
     steps:
@@ -72,6 +74,9 @@ jobs:
       - name: Generate lists
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_BASE: ${{ secrets.LLM_API_BASE }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
         run: |
           extra=""
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.refresh_unmatched }}" = "true" ]; then
@@ -92,10 +97,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output cache/tmdb.json
+          git add output cache/tmdb.json config/box_sets.yaml
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Update Letterboxd lists and TMDb cache [skip ci]"
+            git commit -m "Update Letterboxd lists, box sets, and TMDb cache [skip ci]"
             git push
           fi
