@@ -100,8 +100,6 @@ def main(argv: list[str] | None = None) -> int:
             overrides_path=overrides_path,
             cache_path=args.cache or root / "cache" / "tmdb.json",
             output_dir=output_dir,
-            runtimes_path=root / "config" / "runtimes.yaml",
-            gemini_runtime_cache=root / "cache" / "gemini_runtimes.json",
             client=TMDbClient(api_key, pause=args.pause),
             refresh_unmatched=args.refresh_unmatched,
             bluray_client=BlurayComClient(pause=3.0),

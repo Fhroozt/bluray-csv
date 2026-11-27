@@ -10,8 +10,7 @@ from br2lb.lists import apply_list, load_lists, load_overrides, lookup_override
 from br2lb.match import choose
 from br2lb.models import FilmCopy, LibraryFilm, SearchHit, Unmatched
 from br2lb.parser import parse_export
-from br2lb.reports import render_diff, render_runtimes, render_summary, render_suspected, render_unmatched
-from br2lb.runtimes import fill_runtimes
+from br2lb.reports import render_diff, render_summary, render_suspected, render_unmatched
 from br2lb.tmdb import Cache, CachingClient, TMDbNotFound
 
 
@@ -27,8 +26,6 @@ def generate(
     refresh_unmatched: bool = False,
     bluray_client=None,
     llm_client=None,
-    runtimes_path: Path | None = None,
-    gemini_runtime_cache: Path | None = None,
 ) -> None:
     discs = parse_export(export_path)
     box_config = load_box_sets(box_sets_path)
@@ -49,7 +46,6 @@ def generate(
     cache = Cache(cache_path)
     resolver = Resolver(CachingClient(client, cache), cache, overrides, refresh_unmatched)
     library, unmatched = resolver.resolve(expansion.films)
-    runtime_fills = fill_runtimes(library, runtimes_path, gemini_runtime_cache, llm_client)
     output_dir.mkdir(parents=True, exist_ok=True)
     reports = output_dir / "reports"
     reports.mkdir(parents=True, exist_ok=True)
@@ -79,7 +75,6 @@ def generate(
     )
     (reports / "box_sets_review.md").write_text(review, encoding="utf-8")
     (reports / "unmatched.md").write_text(render_unmatched(unmatched), encoding="utf-8")
-    (reports / "runtimes.md").write_text(render_runtimes(runtime_fills), encoding="utf-8")
     (reports / "summary.md").write_text(
         render_summary(
             disc_count=len(discs),

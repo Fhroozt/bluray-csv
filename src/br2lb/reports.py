@@ -3,7 +3,6 @@ from __future__ import annotations
 from br2lb.boxsets import BoxConfig, Expansion
 from br2lb.letterboxd import exceeds_letterboxd_limit
 from br2lb.models import ListBuild, ManualRef, Unmatched
-from br2lb.runtimes import RuntimeFill
 
 _REASON_SV = {
     "collection": "collection",
@@ -81,57 +80,6 @@ def render_suspected(config: BoxConfig, expansion: Expansion) -> str:
             lines.append(f"- {key}")
     lines.append("")
     return "\n".join(lines)
-
-
-def render_runtimes(fills: list[RuntimeFill]) -> str:
-    lines = [
-        "# Speltider utanför TMDb",
-        "",
-        "TMDb saknade speltid, eller en manuell rad i `config/runtimes.yaml` ersatte den. "
-        "Manuella värden vinner över både TMDb och Gemini. "
-        "Ett cachat Gemini-svar, även `null`, frågas inte om igen. "
-        "Ta bort posten i `cache/gemini_runtimes.json` om den ska frågas om på nytt.",
-        "",
-    ]
-    if not fills:
-        lines.append("Inga.")
-        lines.append("")
-        return "\n".join(lines)
-    manual = [item for item in fills if item.origin == "manual"]
-    gemini = [item for item in fills if item.origin == "gemini"]
-    missing = [item for item in fills if item.origin == "missing"]
-    lines.extend(_runtime_section("Manuellt", manual))
-    lines.extend(_runtime_section("Gemini", gemini))
-    lines.extend(_runtime_section("Fortfarande utan speltid", missing))
-    return "\n".join(lines)
-
-
-def _runtime_section(title: str, items: list[RuntimeFill]) -> list[str]:
-    lines = [f"## {title}", ""]
-    if not items:
-        lines.append("Inga.")
-        lines.append("")
-        return lines
-    for item in items:
-        year = "—" if item.year is None else str(item.year)
-        if item.runtime_minutes is None:
-            detail = "okänd"
-        else:
-            detail = f"{item.runtime_minutes} min"
-        extra = []
-        if item.confidence:
-            extra.append(f"säkerhet {item.confidence}")
-        if item.source:
-            extra.append(f"källa {item.source}")
-        if item.note:
-            extra.append(item.note)
-        suffix = f" ({'; '.join(extra)})" if extra else ""
-        directors = f", {item.directors}" if item.directors else ""
-        lines.append(
-            f"- {item.title} ({year}{directors}, tmdb {item.tmdb_id}): {detail}{suffix}"
-        )
-    lines.append("")
-    return lines
 
 
 def render_unmatched(items: list[Unmatched]) -> str:
