@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from br2lb.boxsets import BoxConfig, Expansion
 from br2lb.letterboxd import exceeds_letterboxd_limit
-from br2lb.models import LibraryFilm, ListBuild, ManualRef, Unmatched
+from br2lb.models import ListBuild, ManualRef, Unmatched
 
 _REASON_SV = {
     "collection": "collection",
@@ -176,9 +176,8 @@ def render_summary(
         "Matchade + omatchade = filmer efter box-split. Varje skiva är en egen rad. "
         "Överhoppade titlar blir inga filmrader.",
         "",
-        "Letterboxd-listor kan inte innehålla samma film två gånger. "
-        "Finns samma TMDb-id flera gånger i en CSV behåller importen en rad. "
-        "De raderna står kvar här och nämns under respektive lista.",
+        "En film med mer än ett exemplar får en anteckning i kolumnen Review, "
+        "som Letterboxd lägger i listans Notes. Inom en lista finns filmen en gång.",
         "",
     ]
     for build, size, diff_path in builds:
@@ -191,12 +190,6 @@ def render_summary(
         lines.append(f"- Filmer: {len(build.films)}")
         lines.append(f"- Diff: `{diff_path}`")
         lines.append(f"- Storlek: {size} byte")
-        collapsed = _letterboxd_collapse_lines(build.films)
-        if collapsed:
-            lines.append(
-                "- Letterboxd slår ihop dessa till en rad vid import:"
-            )
-            lines.extend(collapsed)
         if exceeds_letterboxd_limit(size):
             lines.append(
                 "- **Filen är minst 1 MB.** Letterboxd tar inte emot importfiler på 1 MB eller mer. "
@@ -254,27 +247,6 @@ def _tally(
         counts[key] = counts.get(key, 0) + 1
         exemplars.setdefault(key, row)
     return counts, exemplars
-
-
-def _letterboxd_collapse_lines(films: list[LibraryFilm]) -> list[str]:
-    grouped: dict[int, list[LibraryFilm]] = {}
-    order: list[int] = []
-    for film in films:
-        tmdb_id = film.movie.tmdb_id
-        if tmdb_id not in grouped:
-            grouped[tmdb_id] = []
-            order.append(tmdb_id)
-        grouped[tmdb_id].append(film)
-    lines = []
-    for tmdb_id in order:
-        group = grouped[tmdb_id]
-        if len(group) < 2:
-            continue
-        sources = ", ".join(film.sources[0] if film.sources else film.movie.title for film in group)
-        lines.append(
-            f"  - {group[0].movie.title} (tmdb {tmdb_id}), {len(group)} rader från {sources}"
-        )
-    return lines
 
 
 def _row_key(row: dict[str, str]) -> str:

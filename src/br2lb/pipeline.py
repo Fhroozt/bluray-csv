@@ -5,7 +5,7 @@ from pathlib import Path
 
 from br2lb.boxresolve import auto_resolve_sets
 from br2lb.boxsets import expand_discs, load_box_sets
-from br2lb.letterboxd import read_letterboxd, rows_from_films, write_letterboxd
+from br2lb.letterboxd import ownership_notes, read_letterboxd, rows_from_films, write_letterboxd
 from br2lb.lists import apply_list, load_lists, load_overrides, lookup_override
 from br2lb.match import choose
 from br2lb.models import FilmCopy, LibraryFilm, SearchHit, Unmatched
@@ -50,12 +50,13 @@ def generate(
     reports = output_dir / "reports"
     reports.mkdir(parents=True, exist_ok=True)
 
+    notes = ownership_notes(library)
     summary_builds = []
     for spec in specs:
         build = apply_list(spec, library)
         csv_path = output_dir / spec.filename
         previous = read_letterboxd(csv_path)
-        rows = rows_from_films(build.films)
+        rows = rows_from_films(build.films, notes)
         size = write_letterboxd(csv_path, rows)
         diff_name = f"reports/{Path(spec.filename).stem}.diff.md"
         (output_dir / diff_name).write_text(

@@ -115,6 +115,7 @@ class LibraryFilm:
     formats: set[str] = field(default_factory=set)
     sources: list[str] = field(default_factory=list)
     queries: list[str] = field(default_factory=list)
+    review: str = ""
 
 
 @dataclass

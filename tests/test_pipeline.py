@@ -153,7 +153,7 @@ def test_generate_keeps_every_disc_copy(tmp_path: Path):
     assert "The Hireling" not in uhd
 
     drama = _titles(paths["output"] / "drama.csv")
-    assert drama.count("Fight Club") == 2
+    assert drama.count("Fight Club") == 1
     assert "1917" in drama
     assert "No Runtime Known" in drama
     assert "A Real Short" not in drama
@@ -164,7 +164,6 @@ def test_generate_keeps_every_disc_copy(tmp_path: Path):
     assert forced == [
         "DVD Only",
         "Fight Club",
-        "Fight Club",
         "The Hireling",
         "Two Disc Special",
         "Unknown Discs",
@@ -172,6 +171,11 @@ def test_generate_keeps_every_disc_copy(tmp_path: Path):
     assert "A Real Short" not in forced
 
     fight = next(row for row in read_letterboxd(paths["output"] / "bluray.csv") or [] if row["Title"] == "Fight Club")
+    assert fight["Review"] == "1x Blu-ray, 1x 4K"
+    fight_4k = next(row for row in read_letterboxd(paths["output"] / "4k.csv") or [] if row["Title"] == "Fight Club")
+    assert fight_4k["Review"] == "1x Blu-ray, 1x 4K"
+    single = next(row for row in read_letterboxd(paths["output"] / "bluray.csv") or [] if row["Title"] == "42")
+    assert single["Review"] == ""
     assert fight["tmdbID"] == "550"
     assert fight["imdbID"] == "tt550"
     assert fight["Year"] == "1999"
@@ -183,8 +187,7 @@ def test_generate_keeps_every_disc_copy(tmp_path: Path):
 
     summary = (paths["output"] / "reports" / "summary.md").read_text(encoding="utf-8")
     assert "No Runtime Known" in summary
-    assert "Letterboxd slår ihop dessa till en rad" in summary
-    assert "Fight Club (tmdb 550), 2 rader från Fight Club, Fight Club 4K" in summary
+    assert "Letterboxd slår ihop" not in summary
     counts = {}
     for line in summary.splitlines():
         if line.startswith("- ") and ": " in line:

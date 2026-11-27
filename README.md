@@ -77,7 +77,7 @@ Reglerna ligger i `config/lists.yaml`. De tre första listorna är:
 | Filmer på Blu-ray | `output/bluray.csv` | vanlig Blu-ray, inte 4K |
 | Filmer på 4K UHD | `output/4k.csv` | titlar som slutar på ` 4K` |
 
-Varje skiva är en egen rad, även när det är samma film. En vanlig Blu-ray och en 4K av Fight Club ligger i varsin formatlista. Hamnar båda i samma lista, till exempel under 100 minuter, ligger båda raderna kvar i CSV-filen. Letterboxd-listor kan inte innehålla samma film två gånger, så importen behåller en rad. Sammanfattningen talar om vilka rader som slås ihop. Raderna sorteras på engelsk titel. Matchade + omatchade är samma antal som filmerna efter box-split. Överhoppade titlar blir inga filmrader och räknas för sig.
+Varje skiva räknas. En vanlig Blu-ray och en 4K av samma film ligger i båda formatlistorna. Inom en lista skrivs filmen en gång, eftersom Letterboxd ändå inte kan ha samma film två gånger. Har filmen mer än ett exemplar i hela samlingen får raden en anteckning i kolumnen `Review`, som vid listimport blir Notes, till exempel `1x Blu-ray, 1x 4K` eller `8x Blu-ray`. Ordningen är Blu-ray, sedan 4K, sedan övriga format. Ett enda exemplar får ingen anteckning. Finns det redan text i `Review` läggs ägandet till efter den. Raderna sorteras på engelsk titel. Matchade + omatchade är samma antal som filmerna efter box-split. Överhoppade titlar blir inga filmrader och räknas för sig.
 
 Lägg till en lista genom att kopiera ett block:
 
