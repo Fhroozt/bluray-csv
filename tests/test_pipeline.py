@@ -1,6 +1,8 @@
 from pathlib import Path
 
 from br2lb.letterboxd import read_letterboxd
+
+ROOT = Path(__file__).resolve().parents[1]
 from br2lb.models import MovieDetails
 from br2lb.pipeline import generate
 from tests.export_factory import write_export
@@ -245,6 +247,97 @@ lists:
     assert fake.search_calls == []
     assert _titles(output / "all.csv") == ["Calendar"]
     assert read_letterboxd(output / "all.csv")[0]["tmdbID"] == "10573"
+
+
+def test_shipped_overrides_ignore_year_window_and_ambiguous_hits(tmp_path: Path):
+    """A chosen id is fetched directly, so a year or candidate count cannot reject it."""
+    from br2lb.match import choose
+    from br2lb.models import SearchHit
+
+    year_rejected = choose(
+        [SearchHit(113255, "Huie's Sermon", "Huie's Sermon", 1983, 19)],
+        "Huie's Sermon",
+        1980,
+    )
+    assert year_rejected.hit is None
+    ambiguous = choose(
+        [
+            SearchHit(21407, "The Collector", "The Collector", 2009, 1778),
+            SearchHit(42740, "The Collector", "The Collector", 1965, 236),
+        ],
+        "The Collector",
+        None,
+    )
+    assert ambiguous.status == "ambiguous"
+
+    export = tmp_path / "export.csv"
+    write_export(
+        export,
+        [
+            {"Title": "Ben-Hur 4K", "Blu-ray discs": "1"},
+            {"Title": "The Collector", "Blu-ray discs": "1"},
+            {"Title": "The Werner Herzog Collection", "Blu-ray discs": "18"},
+        ],
+    )
+    lists = tmp_path / "lists.yaml"
+    lists.write_text(
+        """
+lists:
+  - name: All
+    filename: all.csv
+    rules: {}
+""",
+        encoding="utf-8",
+    )
+    boxes = tmp_path / "box.yaml"
+    boxes.write_text(
+        """
+sets:
+  "The Werner Herzog Collection":
+    films:
+      - title: "Huie's Sermon"
+        year: 1980
+""",
+        encoding="utf-8",
+    )
+    fake = FakeTMDb()
+    fake.add(
+        _movie(665, "Ben-Hur", 1959, 212, ["Adventure"], ["William Wyler"]),
+        [("Ben-Hur", None)],
+    )
+    fake.add(
+        _movie(271969, "Ben-Hur", 2016, 125, ["Adventure"], ["Timur Bekmambetov"]),
+        [("Ben-Hur", None)],
+    )
+    fake.add(
+        _movie(42740, "The Collector", 1965, 119, ["Drama"], ["William Wyler"]),
+        [("The Collector", None)],
+    )
+    fake.add(
+        _movie(21407, "The Collector", 2009, 90, ["Horror"], ["Marcus Dunstan"]),
+        [("The Collector", None)],
+    )
+    fake.add(
+        _movie(113255, "Huie's Sermon", 1983, 40, ["Documentary"], ["Werner Herzog"]),
+        [("Huie's Sermon", 1980), ("Huie's Sermon", None)],
+    )
+    output = tmp_path / "output"
+    generate(
+        export_path=export,
+        lists_path=lists,
+        box_sets_path=boxes,
+        overrides_path=ROOT / "config" / "overrides.yaml",
+        cache_path=tmp_path / "cache.json",
+        output_dir=output,
+        client=fake,
+    )
+    assert fake.search_calls == []
+    rows = {row["Title"]: row["tmdbID"] for row in read_letterboxd(output / "all.csv")}
+    assert rows == {
+        "Ben-Hur": "665",
+        "Huie's Sermon": "113255",
+        "The Collector": "42740",
+    }
 
 
 def _kwargs(paths: dict[str, Path]) -> dict:

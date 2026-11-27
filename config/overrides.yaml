@@ -6,11 +6,33 @@
 # om du skriver exporttiteln exakt, men bara för enstaka skivor — inte för
 # varje film inuti en box.
 #
+# Kommentaren efter varje rad är källan (skivan eller boxen), inte en del av
+# nyckeln. En film inuti en box nycklas på filmtiteln, inte på boxens namn.
+# Ett id här hämtas direkt och påverkas inte av årtalsspannet eller av att
+# sökningen gav flera träffar.
+#
 # overrides:
 #   "Calendar": 10573
 #   "Casino Royale": 36557
 
-overrides: {}
+overrides:
+  "Ben-Hur": 665  # Ben-Hur 4K — Ben-Hur (1959)
+  "Madeo": 30018  # Bong Joon Ho Collection — Mother (2009)
+  "Bonjour Tristesse": 1937  # Bonjour Tristesse — 1958
+  "Cold War": 440298  # Cold War — 2018
+  "The Collector": 42740  # The Collector — 1965
+  "Days of Grace": 68556  # Days of Grace — 2012
+  "Frozen": 109445  # Frozen — 2013
+  "Hardcore": 42172  # Hardcore — 1979
+  "Hitch-Hike": 54523  # Hitch-Hike 4K — Hitch Hike (1977)
+  "The Japanese Godfather: Ambition": 255087  # The Japanese Godfather Trilogy — IMDb tt0076461
+  "Nouvelle Vague": 1254808  # Nouvelle Vague 4K — 2025
+  "Pusher III": 11330  # Pusher Collection 4K — Pusher 3 (2005)
+  "The Red Shoes": 19542  # The Red Shoes — 1948
+  "Prince of Broadway": 87081  # Sean Baker - Les Oubliés de l'Amérique
+  "Huie's Sermon": 113255  # The Werner Herzog Collection
+  "God's Angry Man": 45555  # The Werner Herzog Collection
+  "The Goalkeeper's Fear of the Penalty": 42481  # Wim Wenders: A Curzon Collection
 
 # Hela exporttitlar som inte ska bli filmrader (till exempel en TV-säsong
 # som inte fångas av titelns mönster). De hoppas över innan TMDb anropas.

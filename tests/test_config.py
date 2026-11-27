@@ -2,6 +2,7 @@ from pathlib import Path
 
 from br2lb.boxsets import load_box_sets
 from br2lb.lists import load_lists, load_overrides
+from br2lb.titles import normalize_key
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -87,7 +88,28 @@ def test_shipped_lists_are_the_three_starter_lists():
     assert bluray.max_runtime is None
     assert uhd.formats == {"4k"}
     overrides, skips = load_overrides(ROOT / "config" / "overrides.yaml")
-    assert overrides == {}
+    assert overrides == {
+        normalize_key(title): tmdb_id
+        for title, tmdb_id in {
+            "Ben-Hur": 665,
+            "Madeo": 30018,
+            "Bonjour Tristesse": 1937,
+            "Cold War": 440298,
+            "The Collector": 42740,
+            "Days of Grace": 68556,
+            "Frozen": 109445,
+            "Hardcore": 42172,
+            "Hitch-Hike": 54523,
+            "The Japanese Godfather: Ambition": 255087,
+            "Nouvelle Vague": 1254808,
+            "Pusher III": 11330,
+            "The Red Shoes": 19542,
+            "Prince of Broadway": 87081,
+            "Huie's Sermon": 113255,
+            "God's Angry Man": 45555,
+            "The Goalkeeper's Fear of the Penalty": 42481,
+        }.items()
+    }
     assert skips == {}
     box = load_box_sets(ROOT / "config" / "box_sets.yaml")
     assert box.settings.bluray_com is True
