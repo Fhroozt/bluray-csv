@@ -86,6 +86,17 @@ class SkippedTitle:
     line_number: int
 
 
+@dataclass
+class DuplicateFilm:
+    """A later copy of a film already matched to the same TMDb id."""
+
+    query_title: str
+    source_title: str
+    tmdb_id: int
+    title: str
+    kept_source: str
+
+
 @dataclass(frozen=True)
 class SearchHit:
     tmdb_id: int

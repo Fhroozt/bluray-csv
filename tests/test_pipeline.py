@@ -182,6 +182,20 @@ def test_generate_filters_box_sets_and_dedupes_with_a_fake_tmdb(tmp_path: Path):
 
     summary = (paths["output"] / "reports" / "summary.md").read_text(encoding="utf-8")
     assert "No Runtime Known" in summary
+    assert "Fight Club (tmdb 550) från Fight Club 4K. Redan med från Fight Club." in summary
+    counts = {}
+    for line in summary.splitlines():
+        if line.startswith("- ") and ": " in line:
+            label, value = line[2:].split(": ", 1)
+            if value.isdigit():
+                counts[label] = int(value)
+    assert (
+        counts["Matchade filmer"]
+        + counts["Dubbletter borttagna"]
+        + counts["Omatchade"]
+        == counts["Filmer efter box-split (före dubblettborttagning)"]
+    )
+    assert counts["Dubbletter borttagna"] == 1
     suspected = (paths["output"] / "reports" / "suspected-box-sets.md").read_text(encoding="utf-8")
     pattern = suspected.split("## Ser ut som en box")[1].split("## Flera skivor")[0]
     discs_only = suspected.split("## Flera skivor")[1].split("## TV")[0]

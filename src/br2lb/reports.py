@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from br2lb.boxsets import BoxConfig, Expansion
 from br2lb.letterboxd import exceeds_letterboxd_limit
-from br2lb.models import ListBuild, ManualRef, Unmatched
+from br2lb.models import DuplicateFilm, ListBuild, ManualRef, Unmatched
 
 _REASON_SV = {
     "collection": "collection",
@@ -158,18 +158,38 @@ def render_summary(
     unmatched: int,
     skipped: int,
     builds: list[tuple[ListBuild, int, str]],
+    duplicates: list[DuplicateFilm] | None = None,
 ) -> str:
     """``builds`` is (result, file size in bytes, relative diff path)."""
+    duplicates = duplicates or []
     lines = [
         "# Sammanfattning",
         "",
         f"- Skivor i exporten: {disc_count}",
         f"- Filmer efter box-split (före dubblettborttagning): {film_count}",
         f"- Matchade filmer: {matched}",
+        f"- Dubbletter borttagna: {len(duplicates)}",
         f"- Omatchade: {unmatched}",
         f"- TV/övrigt överhoppat: {skipped}",
         "",
+        "Matchade + dubbletter + omatchade = filmer efter box-split. "
+        "Överhoppade titlar blir inga filmrader.",
+        "",
     ]
+    if duplicates:
+        lines.append("## Dubbletter")
+        lines.append("")
+        lines.append(
+            "Samma TMDb-film från mer än en skiva. De blir en rad i listorna, "
+            "och formaten slås ihop."
+        )
+        lines.append("")
+        for item in duplicates:
+            lines.append(
+                f"- {item.title} (tmdb {item.tmdb_id}) från {item.source_title}. "
+                f"Redan med från {item.kept_source}."
+            )
+        lines.append("")
     for build, size, diff_path in builds:
         lines.append(f"## {build.spec.name}")
         lines.append("")

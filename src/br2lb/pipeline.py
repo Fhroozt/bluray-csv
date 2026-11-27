@@ -8,7 +8,7 @@ from br2lb.boxsets import expand_discs, load_box_sets
 from br2lb.letterboxd import read_letterboxd, rows_from_films, write_letterboxd
 from br2lb.lists import apply_list, load_lists, load_overrides, lookup_override
 from br2lb.match import choose
-from br2lb.models import FilmCopy, LibraryFilm, SearchHit, Unmatched
+from br2lb.models import DuplicateFilm, FilmCopy, LibraryFilm, SearchHit, Unmatched
 from br2lb.parser import parse_export
 from br2lb.reports import render_diff, render_summary, render_suspected, render_unmatched
 from br2lb.tmdb import Cache, CachingClient, TMDbNotFound
@@ -45,7 +45,7 @@ def generate(
     expansion = expand_discs(discs, box_config, skip_titles)
     cache = Cache(cache_path)
     resolver = Resolver(CachingClient(client, cache), cache, overrides, refresh_unmatched)
-    library, unmatched = resolver.resolve(expansion.films)
+    library, unmatched, duplicates = resolver.resolve(expansion.films)
     output_dir.mkdir(parents=True, exist_ok=True)
     reports = output_dir / "reports"
     reports.mkdir(parents=True, exist_ok=True)
@@ -81,6 +81,7 @@ def generate(
             matched=len(library),
             unmatched=len(unmatched),
             skipped=len(expansion.skipped),
+            duplicates=duplicates,
             builds=summary_builds,
         ),
         encoding="utf-8",
@@ -88,7 +89,8 @@ def generate(
     cache.save()
     print(
         f"Parsed {len(discs)} discs, {len(expansion.films)} films after box sets, "
-        f"matched {len(library)}, unmatched {len(unmatched)}, skipped {len(expansion.skipped)}, "
+        f"matched {len(library)}, duplicates {len(duplicates)}, "
+        f"unmatched {len(unmatched)}, skipped {len(expansion.skipped)}, "
         f"auto-resolved {written} box sets.",
         file=sys.stderr,
     )
@@ -125,10 +127,12 @@ class Resolver:
         self.overrides = overrides
         self.refresh_unmatched = refresh_unmatched
 
-    def resolve(self, copies: list[FilmCopy]) -> tuple[list[LibraryFilm], list[Unmatched]]:
+    def resolve(
+        self, copies: list[FilmCopy]
+    ) -> tuple[list[LibraryFilm], list[Unmatched], list[DuplicateFilm]]:
         library: dict[int, LibraryFilm] = {}
         unmatched: list[Unmatched] = []
-        seen_unmatched: set[tuple] = set()
+        duplicates: list[DuplicateFilm] = []
         for copy in copies:
             movie, problem = self._one(copy)
             if movie is None:
@@ -138,22 +142,29 @@ class Resolver:
                     f"unmatched: {copy.query_title} ({problem.status})",
                     file=sys.stderr,
                 )
-                key = (problem.query_title, problem.year, problem.source_title, problem.status)
-                if key not in seen_unmatched:
-                    seen_unmatched.add(key)
-                    unmatched.append(problem)
+                unmatched.append(problem)
                 continue
             print(f"matched: {copy.query_title} -> {movie.title} [{movie.tmdb_id}]", file=sys.stderr)
             entry = library.get(movie.tmdb_id)
             if entry is None:
                 entry = LibraryFilm(movie=movie)
                 library[movie.tmdb_id] = entry
+            else:
+                duplicates.append(
+                    DuplicateFilm(
+                        query_title=copy.query_title,
+                        source_title=copy.source_title,
+                        tmdb_id=movie.tmdb_id,
+                        title=movie.title,
+                        kept_source=entry.sources[0] if entry.sources else copy.source_title,
+                    )
+                )
             entry.formats.add(copy.format)
             _append_unique(entry.sources, copy.source_title)
             _append_unique(entry.queries, copy.query_title)
         ordered = list(library.values())
         ordered.sort(key=lambda film: film.movie.tmdb_id)
-        return ordered, unmatched
+        return ordered, unmatched, duplicates
 
     def _one(self, copy: FilmCopy):
         tmdb_id = copy.tmdb_id

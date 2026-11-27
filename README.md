@@ -77,7 +77,7 @@ Reglerna ligger i `config/lists.yaml`. De tre första listorna är:
 | Filmer på Blu-ray | `output/bluray.csv` | vanlig Blu-ray, inte 4K |
 | Filmer på 4K UHD | `output/4k.csv` | titlar som slutar på ` 4K` |
 
-En film som finns på både Blu-ray och 4K ligger i båda formatlistorna, men bara en gång i listan under 100 minuter. Inom en lista tas dubbletter bort på TMDb-id. Raderna sorteras på engelsk titel.
+En film som finns på både Blu-ray och 4K ligger i båda formatlistorna, men bara en gång i listan under 100 minuter. Inom en lista tas dubbletter bort på TMDb-id. Raderna sorteras på engelsk titel. Den extra kopian står under Dubbletter i `output/reports/summary.md`, med skiva. Matchade + dubbletter + omatchade är samma antal som filmerna efter box-split. Överhoppade titlar blir inga filmrader och räknas för sig.
 
 Lägg till en lista genom att kopiera ett block:
 
