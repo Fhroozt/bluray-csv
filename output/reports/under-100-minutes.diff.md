@@ -1,75 +1,46 @@
 # Filmer under 100 minuter
 
-Ingen tidigare `under-100-minutes.csv`. Alla rader räknas som nya.
+Jämfört med föregående `under-100-minutes.csv`.
 
-- Tidigare: 0
-- Nu: 61
-- Tillagda: 61
+- Tidigare: 61
+- Nu: 93
+- Tillagda: 32
 - Borttagna: 0
 
 ## Tillagda
 
-- 10 Things I Hate About You (1999) — tmdb 4951
-- A Better Tomorrow (1986) — tmdb 11471
-- A Fistful of Dollars (1964) — tmdb 391
-- A Hard Day's Night (1964) — tmdb 704
-- A Hole in My Heart (2005) — tmdb 34614
-- A Trick of the Light (1995) — tmdb 50106
-- A Woman Is a Woman (1961) — tmdb 31522
-- After Hours (1985) — tmdb 10843
-- Aguirre, the Wrath of God (1972) — tmdb 2000
-- Alphaville (1965) — tmdb 8072
-- Beck 32 - Steinar (2016) — tmdb 375880
-- Breathless (1960) — tmdb 269
-- Calendar (1993) — tmdb 83599
-- Carnal Knowledge (1971) — tmdb 36492
-- Container (2006) — tmdb 110761
-- Deadly Outlaw: Rekka (2002) — tmdb 36274
-- Despicable Me (2010) — tmdb 20352
-- Easy A (2010) — tmdb 37735
-- Family Viewing (1987) — tmdb 26964
-- Fast Times at Ridgemont High (1982) — tmdb 13342
-- Fata Morgana (1972) — tmdb 55624
-- Four Letter Words (2000) — tmdb 253106
-- Fudoh: The New Generation (1996) — tmdb 36282
-- Handicapped Future (1971) — tmdb 45764
-- Heart of Glass (1976) — tmdb 27378
-- How Much Wood Would a Woodchuck Chuck (1976) — tmdb 100224
-- Involuntary (2008) — tmdb 8927
-- Irreversible (2002) — tmdb 979
-- L'Atalante (1934) — tmdb 43904
-- La Haine (1995) — tmdb 406
-- Land of Silence and Darkness (1971) — tmdb 62437
-- Last Words (1968) — tmdb 172011
-- Lightning Over Water (1980) — tmdb 42156
-- Mad Max (1979) — tmdb 9659
-- Mad Max 2 (1981) — tmdb 8810
-- Mean Girls (2004) — tmdb 10625
-- Medea (1989) — tmdb 34870
-- Modern Romance (1981) — tmdb 63443
-- Next of Kin (1984) — tmdb 108241
-- Notebook on Cities and Clothes (1989) — tmdb 77352
-- Oslo, August 31st (2011) — tmdb 75233
-- Precautions Against Fanatics (1969) — tmdb 146473
-- Punch-Drunk Love (2002) — tmdb 8051
-- Sad Hill Unearthed (2018) — tmdb 508466
-- Searching for Sugar Man (2012) — tmdb 84334
-- Show Me Love (1998) — tmdb 11634
-- Speaking Parts (1990) — tmdb 85556
-- Tangerine (2015) — tmdb 308084
-- Taris (1931) — tmdb 49836
-- The Boss of It All (2006) — tmdb 5206
-- The Breakfast Club (1985) — tmdb 2108
-- The Five Obstructions (2003) — tmdb 12456
-- The Great Ecstasy of Woodcarver Steiner (1974) — tmdb 46595
-- The Guitar Mongoloid (2004) — tmdb 69313
-- The Lady from Shanghai (1947) — tmdb 3766
-- The Scarlet Letter (1973) — tmdb 42461
-- The Unprecedented Defence of the Fortress Deutschkreuz (1967) — tmdb 45518
-- Tokyo-Ga (1985) — tmdb 76406
-- Woyzeck (1979) — tmdb 10319
-- Zero for Conduct (1933) — tmdb 44494
-- À propos de Nice (1930) — tmdb 47831
+- A Theme with Variations (1962) — tmdb 570159
+- Arisha, the Bear, and the Stone Ring (1993) — tmdb 160294
+- Autobiographical Scene Number 6882 (2005) — tmdb 183786
+- Bardot et Godard (1964) — tmdb 254019
+- Blue Jeans (1958) — tmdb 282750
+- Bonjour Tristesse (1958) — tmdb 1937
+- Burden of Dreams (1982) — tmdb 42124
+- City Map (1977) — tmdb 1179197
+- Cold War (2018) — tmdb 440298
+- Days of Sin and Nights of Nymphomania (1963) — tmdb 280166
+- Family Again (2002) — tmdb 478506
+- From the Family of Reptiles (1974) — tmdb 405106
+- Gambler (2006) — tmdb 158605
+- God's Angry Man (1983) — tmdb 45555
+- Gutter Heroes (1965) — tmdb 368277
+- Howard in Particular (1979) — tmdb 330538
+- Huie's Sermon (1983) — tmdb 113255
+- Incident by a Bank (2010) — tmdb 183784
+- Lettre de la Sierra Morena (1983) — tmdb 558221
+- Open House (1982) — tmdb 330540
+- Paparazzi (1964) — tmdb 254018
+- Peep Show (1981) — tmdb 330539
+- Reverse Angle: New York, March 1982 (1982) — tmdb 345186
+- Room 666 (1985) — tmdb 118257
+- Same Player Shoots Again (1968) — tmdb 288065
+- Silver City Revisited (1969) — tmdb 377454
+- Talk (1997) — tmdb 47476
+- The Concert (1962) — tmdb 243239
+- The Island (1974) — tmdb 405107
+- The Orchid Gardener (1977) — tmdb 108799
+- Werner Herzog Eats His Shoe (1980) — tmdb 99189
+- You (1963) — tmdb 331219
 
 ## Borttagna
 

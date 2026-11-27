@@ -11,6 +11,7 @@ tmdbID,imdbID,Title,Year,Directors
 1064213,tt28607951,Anora,2024,Sean Baker
 16161,tt0255819,Baby Boy,2001,John Singleton
 615777,tt10640346,Babylon,2022,Damien Chazelle
+665,tt0052618,Ben-Hur,1959,William Wyler
 201088,tt2717822,Blackhat,2015,Michael Mann
 650,tt0101507,Boyz n the Hood,1991,John Singleton
 36492,tt0066892,Carnal Knowledge,1971,Mike Nichols
@@ -20,6 +21,7 @@ tmdbID,imdbID,Title,Year,Directors
 11216,tt0095765,Cinema Paradiso,1988,Giuseppe Tornatore
 974576,tt20215234,Conclave,2024,Edward Berger
 31593,tt0082220,Cutter's Way,1981,Ivan Passer
+280166,tt0133098,Days of Sin and Nights of Nymphomania,1963,Poul Nyrup
 681,tt0066995,Diamonds Are Forever,1971,Guy Hamilton
 646,tt0055928,Dr. No,1962,Terence Young
 550,tt0137523,Fight Club,1999,David Fincher
@@ -27,8 +29,11 @@ tmdbID,imdbID,Title,Year,Directors
 359724,tt1950186,Ford v Ferrari,2019,James Mangold
 657,tt0057076,From Russia with Love,1963,Terence Young
 36282,tt0123092,Fudoh: The New Generation,1996,Takashi Miike
+158605,tt0832348,Gambler,2006,Phie Ambo
 940721,tt23289160,Godzilla Minus One,2023,Takashi Yamazaki
 658,tt0058150,Goldfinger,1964,Guy Hamilton
+368277,tt0133215,Gutter Heroes,1965,Poul Nyrup
+54523,tt0077188,Hitch Hike,1977,Pasquale Festa Campanile
 320,tt0278504,Insomnia,2002,Christopher Nolan
 245891,tt2911666,John Wick,2014,"Chad Stahelski, David Leitch"
 324552,tt4425200,John Wick: Chapter 2,2017,Chad Stahelski
@@ -40,6 +45,7 @@ tmdbID,imdbID,Title,Year,Directors
 180,tt0181689,Minority Report,2002,Steven Spielberg
 560016,tt9214772,Monkey Man,2024,Dev Patel
 370172,tt2382320,No Time to Die,2021,Cary Joji Fukunaga
+1254808,tt31688586,Nouvelle Vague,2025,Richard Linklater
 161,tt0240772,Ocean's Eleven,2001,Steven Soderbergh
 298,tt0496806,Ocean's Thirteen,2007,Steven Soderbergh
 163,tt0349903,Ocean's Twelve,2004,Steven Soderbergh
@@ -49,6 +55,7 @@ tmdbID,imdbID,Title,Year,Directors
 1020006,tt22041854,Priscilla,2023,Sofia Coppola
 8051,tt0272338,Punch-Drunk Love,2002,Paul Thomas Anderson
 2061,tt0117407,Pusher,1996,Nicolas Winding Refn
+11330,tt0425379,Pusher 3,2005,Nicolas Winding Refn
 11328,tt0396184,Pusher II,2004,Nicolas Winding Refn
 10764,tt0830515,Quantum of Solace,2008,Marc Forster
 508466,tt6997426,Sad Hill Unearthed,2018,Guillermo de Oliveira
@@ -74,6 +81,7 @@ tmdbID,imdbID,Title,Year,Directors
 660,tt0059800,Thunderball,1965,Terence Young
 597,tt0120338,Titanic,1997,James Cameron
 9846,tt0090180,To Live and Die in L.A.,1985,William Friedkin
+308896,tt0133263,Villa Vennely,1964,Poul Nyrup
 667,tt0062512,You Only Live Twice,1967,Lewis Gilbert
 44494,tt0024803,Zero for Conduct,1933,Jean Vigo
 47831,tt0021576,À propos de Nice,1930,"Jean Vigo, Boris Kaufman"

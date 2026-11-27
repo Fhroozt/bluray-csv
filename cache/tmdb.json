@@ -225,6 +225,20 @@
       "tmdb_id": 10843,
       "year": 1985
     },
+    "108799": {
+      "directors": [
+        "Lars von Trier"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0075020",
+      "original_title": "Orchidégartneren",
+      "runtime": 35,
+      "title": "The Orchid Gardener",
+      "tmdb_id": 108799,
+      "year": 1977
+    },
     "109410": {
       "directors": [
         "Brian Helgeland"
@@ -237,6 +251,24 @@
       "runtime": 128,
       "title": "42",
       "tmdb_id": 109410,
+      "year": 2013
+    },
+    "109445": {
+      "directors": [
+        "Chris Buck",
+        "Jennifer Lee"
+      ],
+      "genres": [
+        "Animation",
+        "Family",
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdb_id": "tt2294629",
+      "original_title": "Frozen",
+      "runtime": 102,
+      "title": "Frozen",
+      "tmdb_id": 109445,
       "year": 2013
     },
     "110398": {
@@ -315,6 +347,21 @@
       "tmdb_id": 11222,
       "year": 1977
     },
+    "113255": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary",
+        "TV Movie"
+      ],
+      "imdb_id": "tt0080900",
+      "original_title": "Huie's Predigt",
+      "runtime": 42,
+      "title": "Huie's Sermon",
+      "tmdb_id": 113255,
+      "year": 1983
+    },
     "11328": {
       "directors": [
         "Nicolas Winding Refn"
@@ -330,6 +377,22 @@
       "title": "Pusher II",
       "tmdb_id": 11328,
       "year": 2004
+    },
+    "11330": {
+      "directors": [
+        "Nicolas Winding Refn"
+      ],
+      "genres": [
+        "Action",
+        "Thriller",
+        "Crime"
+      ],
+      "imdb_id": "tt0425379",
+      "original_title": "Pusher 3",
+      "runtime": 108,
+      "title": "Pusher 3",
+      "tmdb_id": 11330,
+      "year": 2005
     },
     "114": {
       "directors": [
@@ -468,6 +531,32 @@
       "tmdb_id": 11779,
       "year": 1999
     },
+    "1179197": {
+      "directors": [
+        "István Szabó"
+      ],
+      "genres": [],
+      "imdb_id": "tt0176308",
+      "original_title": "Várostérkép",
+      "runtime": 16,
+      "title": "City Map",
+      "tmdb_id": 1179197,
+      "year": 1977
+    },
+    "118257": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0083727",
+      "original_title": "Chambre 666",
+      "runtime": 45,
+      "title": "Room 666",
+      "tmdb_id": 118257,
+      "year": 1985
+    },
     "11911": {
       "directors": [
         "István Szabó"
@@ -555,6 +644,21 @@
       "title": "The Five Obstructions",
       "tmdb_id": 12456,
       "year": 2003
+    },
+    "1254808": {
+      "directors": [
+        "Richard Linklater"
+      ],
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "imdb_id": "tt31688586",
+      "original_title": "Nouvelle Vague",
+      "runtime": 106,
+      "title": "Nouvelle Vague",
+      "tmdb_id": 1254808,
+      "year": 2025
     },
     "1255": {
       "directors": [
@@ -774,6 +878,20 @@
       "tmdb_id": 157336,
       "year": 2014
     },
+    "158605": {
+      "directors": [
+        "Phie Ambo"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0832348",
+      "original_title": "Gambler",
+      "runtime": 82,
+      "title": "Gambler",
+      "tmdb_id": 158605,
+      "year": 2006
+    },
     "16": {
       "directors": [
         "Lars von Trier"
@@ -788,6 +906,20 @@
       "title": "Dancer in the Dark",
       "tmdb_id": 16,
       "year": 2000
+    },
+    "160294": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0109149",
+      "original_title": "Arisha, der Bär und der steinerne Ring",
+      "runtime": 29,
+      "title": "Arisha, the Bear, and the Stone Ring",
+      "tmdb_id": 160294,
+      "year": 1993
     },
     "161": {
       "directors": [
@@ -947,6 +1079,37 @@
       "tmdb_id": 18305,
       "year": 1987
     },
+    "183784": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Action",
+        "Comedy",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt1521791",
+      "original_title": "Händelse vid bank",
+      "runtime": 12,
+      "title": "Incident by a Bank",
+      "tmdb_id": 183784,
+      "year": 2010
+    },
+    "183786": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0765169",
+      "original_title": "Scen nr: 6882 ur mitt liv",
+      "runtime": 9,
+      "title": "Autobiographical Scene Number 6882",
+      "tmdb_id": 183786,
+      "year": 2005
+    },
     "191294": {
       "directors": [
         "Lukas Moodysson"
@@ -961,6 +1124,21 @@
       "title": "We Are the Best!",
       "tmdb_id": 191294,
       "year": 2013
+    },
+    "1937": {
+      "directors": [
+        "Otto Preminger"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0051429",
+      "original_title": "Bonjour Tristesse",
+      "runtime": 94,
+      "title": "Bonjour Tristesse",
+      "tmdb_id": 1937,
+      "year": 1958
     },
     "194": {
       "directors": [
@@ -990,6 +1168,22 @@
       "title": "Manderlay",
       "tmdb_id": 1951,
       "year": 2005
+    },
+    "19542": {
+      "directors": [
+        "Michael Powell",
+        "Emeric Pressburger"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "imdb_id": "tt0040725",
+      "original_title": "The Red Shoes",
+      "runtime": 133,
+      "title": "The Red Shoes",
+      "tmdb_id": 19542,
+      "year": 1948
     },
     "196": {
       "directors": [
@@ -1277,6 +1471,20 @@
       "tmdb_id": 24253,
       "year": 2009
     },
+    "243239": {
+      "directors": [
+        "István Szabó"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0056946",
+      "original_title": "Koncert",
+      "runtime": 16,
+      "title": "The Concert",
+      "tmdb_id": 243239,
+      "year": 1962
+    },
     "245891": {
       "directors": [
         "Chad Stahelski",
@@ -1385,6 +1593,49 @@
       "title": "Four Letter Words",
       "tmdb_id": 253106,
       "year": 2000
+    },
+    "254018": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0058448",
+      "original_title": "Paparazzi",
+      "runtime": 22,
+      "title": "Paparazzi",
+      "tmdb_id": 254018,
+      "year": 1964
+    },
+    "254019": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0057871",
+      "original_title": "Le Parti des choses : Bardot et Godard",
+      "runtime": 9,
+      "title": "Bardot et Godard",
+      "tmdb_id": 254019,
+      "year": 1964
+    },
+    "255087": {
+      "directors": [
+        "Sadao Nakajima"
+      ],
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0076461",
+      "original_title": "日本の首領 野望篇",
+      "runtime": 141,
+      "title": "Japanese Godfather: Ambition",
+      "tmdb_id": 255087,
+      "year": 1977
     },
     "258216": {
       "directors": [
@@ -1585,6 +1836,50 @@
       "tmdb_id": 2786,
       "year": 1965
     },
+    "280166": {
+      "directors": [
+        "Poul Nyrup"
+      ],
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "imdb_id": "tt0133098",
+      "original_title": "Mellem venner",
+      "runtime": 90,
+      "title": "Days of Sin and Nights of Nymphomania",
+      "tmdb_id": 280166,
+      "year": 1963
+    },
+    "282750": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "imdb_id": "tt0256653",
+      "original_title": "Blue Jeans",
+      "runtime": 22,
+      "title": "Blue Jeans",
+      "tmdb_id": 282750,
+      "year": 1958
+    },
+    "288065": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0063536",
+      "original_title": "Same Player Shoots Again",
+      "runtime": 12,
+      "title": "Same Player Shoots Again",
+      "tmdb_id": 288065,
+      "year": 1968
+    },
     "2896": {
       "directors": [
         "Takashi Miike"
@@ -1679,6 +1974,22 @@
       "tmdb_id": 29932,
       "year": 1988
     },
+    "30018": {
+      "directors": [
+        "Bong Joon Ho"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Mystery"
+      ],
+      "imdb_id": "tt1216496",
+      "original_title": "마더",
+      "runtime": 129,
+      "title": "Mother",
+      "tmdb_id": 30018,
+      "year": 2009
+    },
     "302946": {
       "directors": [
         "Gavin O'Connor"
@@ -1739,6 +2050,20 @@
       "title": "War Dogs",
       "tmdb_id": 308266,
       "year": 2016
+    },
+    "308896": {
+      "directors": [
+        "Poul Nyrup"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0133263",
+      "original_title": "Villa Vennely",
+      "runtime": null,
+      "title": "Villa Vennely",
+      "tmdb_id": 308896,
+      "year": 1964
     },
     "312221": {
       "directors": [
@@ -1895,6 +2220,64 @@
       "tmdb_id": 330459,
       "year": 2016
     },
+    "330538": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "imdb_id": "tt0079314",
+      "original_title": "Howard in Particular",
+      "runtime": 14,
+      "title": "Howard in Particular",
+      "tmdb_id": 330538,
+      "year": 1979
+    },
+    "330539": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Fantasy"
+      ],
+      "imdb_id": "tt0082891",
+      "original_title": "Peep Show",
+      "runtime": 7,
+      "title": "Peep Show",
+      "tmdb_id": 330539,
+      "year": 1981
+    },
+    "330540": {
+      "directors": [
+        "Atom Egoyan"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0084447",
+      "original_title": "Open House",
+      "runtime": 25,
+      "title": "Open House",
+      "tmdb_id": 330540,
+      "year": 1982
+    },
+    "331219": {
+      "directors": [
+        "István Szabó"
+      ],
+      "genres": [
+        "Romance",
+        "Comedy"
+      ],
+      "imdb_id": "tt0176226",
+      "original_title": "Te",
+      "runtime": 11,
+      "title": "You",
+      "tmdb_id": 331219,
+      "year": 1963
+    },
     "33974": {
       "directors": [
         "Lukas Moodysson"
@@ -1924,6 +2307,20 @@
       "title": "Nocturnal Animals",
       "tmdb_id": 340666,
       "year": 2016
+    },
+    "345186": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0084593",
+      "original_title": "Reverse Angle: Ein Brief aus New York",
+      "runtime": 17,
+      "title": "Reverse Angle: New York, March 1982",
+      "tmdb_id": 345186,
+      "year": 1982
     },
     "345887": {
       "directors": [
@@ -2083,6 +2480,20 @@
       "tmdb_id": 36557,
       "year": 2006
     },
+    "368277": {
+      "directors": [
+        "Poul Nyrup"
+      ],
+      "genres": [
+        "Crime"
+      ],
+      "imdb_id": "tt0133215",
+      "original_title": "Stenbroens helte",
+      "runtime": 98,
+      "title": "Gutter Heroes",
+      "tmdb_id": 368277,
+      "year": 1965
+    },
     "370172": {
       "directors": [
         "Cary Joji Fukunaga"
@@ -2207,6 +2618,20 @@
       "title": "Easy A",
       "tmdb_id": 37735,
       "year": 2010
+    },
+    "377454": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0064984",
+      "original_title": "Silver City Revisited",
+      "runtime": 25,
+      "title": "Silver City Revisited",
+      "tmdb_id": 377454,
+      "year": 1969
     },
     "37786": {
       "directors": [
@@ -2360,6 +2785,36 @@
       "tmdb_id": 401246,
       "year": 2017
     },
+    "405106": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Family",
+        "Drama"
+      ],
+      "imdb_id": "tt0394616",
+      "original_title": "Aus der Familie der Panzerechsen",
+      "runtime": 25,
+      "title": "From the Family of Reptiles",
+      "tmdb_id": 405106,
+      "year": 1974
+    },
+    "405107": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Family",
+        "Drama"
+      ],
+      "imdb_id": "tt0394617",
+      "original_title": "Die Insel",
+      "runtime": 25,
+      "title": "The Island",
+      "tmdb_id": 405107,
+      "year": 1974
+    },
     "406": {
       "directors": [
         "Mathieu Kassovitz"
@@ -2406,6 +2861,21 @@
       "tmdb_id": 41796,
       "year": 1991
     },
+    "42124": {
+      "directors": [
+        "Les Blank",
+        "Maureen Gosling"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt0083702",
+      "original_title": "Burden of Dreams",
+      "runtime": 97,
+      "title": "Burden of Dreams",
+      "tmdb_id": 42124,
+      "year": 1982
+    },
     "42156": {
       "directors": [
         "Nicholas Ray",
@@ -2420,6 +2890,22 @@
       "title": "Lightning Over Water",
       "tmdb_id": 42156,
       "year": 1980
+    },
+    "42172": {
+      "directors": [
+        "Paul Schrader"
+      ],
+      "genres": [
+        "Drama",
+        "Crime",
+        "Thriller"
+      ],
+      "imdb_id": "tt0079271",
+      "original_title": "Hardcore",
+      "runtime": 108,
+      "title": "Hardcore",
+      "tmdb_id": 42172,
+      "year": 1979
     },
     "42461": {
       "directors": [
@@ -2436,6 +2922,34 @@
       "title": "The Scarlet Letter",
       "tmdb_id": 42461,
       "year": 1973
+    },
+    "42481": {
+      "directors": [
+        "Wim Wenders"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0066773",
+      "original_title": "Die Angst des Tormanns beim Elfmeter",
+      "runtime": 101,
+      "title": "The Goalie's Anxiety at the Penalty Kick",
+      "tmdb_id": 42481,
+      "year": 1977
+    },
+    "42740": {
+      "directors": [
+        "William Wyler"
+      ],
+      "genres": [
+        "Thriller"
+      ],
+      "imdb_id": "tt0059043",
+      "original_title": "The Collector",
+      "runtime": 119,
+      "title": "The Collector",
+      "tmdb_id": 42740,
+      "year": 1965
     },
     "429": {
       "directors": [
@@ -2466,6 +2980,22 @@
       "title": "L'Atalante",
       "tmdb_id": 43904,
       "year": 1934
+    },
+    "440298": {
+      "directors": [
+        "Paweł Pawlikowski"
+      ],
+      "genres": [
+        "Romance",
+        "Music",
+        "Drama"
+      ],
+      "imdb_id": "tt6543652",
+      "original_title": "Zimna wojna",
+      "runtime": 88,
+      "title": "Cold War",
+      "tmdb_id": 440298,
+      "year": 2018
     },
     "44494": {
       "directors": [
@@ -2528,6 +3058,21 @@
       "tmdb_id": 45518,
       "year": 1967
     },
+    "45555": {
+      "directors": [
+        "Werner Herzog"
+      ],
+      "genres": [
+        "Documentary",
+        "TV Movie"
+      ],
+      "imdb_id": "tt0080796",
+      "original_title": "Glaube und Währung: Dr. Gene Scott, Fernsehprediger",
+      "runtime": 46,
+      "title": "God's Angry Man",
+      "tmdb_id": 45555,
+      "year": 1983
+    },
     "45764": {
       "directors": [
         "Werner Herzog"
@@ -2572,6 +3117,20 @@
       "tmdb_id": 46595,
       "year": 1974
     },
+    "47476": {
+      "directors": [
+        "Lukas Moodysson"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt0126208",
+      "original_title": "Bara prata lite",
+      "runtime": 14,
+      "title": "Talk",
+      "tmdb_id": 47476,
+      "year": 1997
+    },
     "47831": {
       "directors": [
         "Jean Vigo",
@@ -2586,6 +3145,20 @@
       "title": "À propos de Nice",
       "tmdb_id": 47831,
       "year": 1930
+    },
+    "478506": {
+      "directors": [
+        "Ruben Östlund"
+      ],
+      "genres": [
+        "Documentary"
+      ],
+      "imdb_id": "tt1340819",
+      "original_title": "Familj igen",
+      "runtime": 60,
+      "title": "Family Again",
+      "tmdb_id": 478506,
+      "year": 2002
     },
     "49013": {
       "directors": [
@@ -2834,6 +3407,22 @@
       "tmdb_id": 537395,
       "year": 1978
     },
+    "54523": {
+      "directors": [
+        "Pasquale Festa Campanile"
+      ],
+      "genres": [
+        "Thriller",
+        "Crime",
+        "Drama"
+      ],
+      "imdb_id": "tt0077188",
+      "original_title": "Autostop rosso sangue",
+      "runtime": 104,
+      "title": "Hitch Hike",
+      "tmdb_id": 54523,
+      "year": 1977
+    },
     "550": {
       "directors": [
         "David Fincher"
@@ -2879,6 +3468,20 @@
       "tmdb_id": 55624,
       "year": 1972
     },
+    "558221": {
+      "directors": [
+        "Jacques Rozier"
+      ],
+      "genres": [
+        "Comedy"
+      ],
+      "imdb_id": "tt0341441",
+      "original_title": "Lettre de la Sierra Morena",
+      "runtime": 23,
+      "title": "Lettre de la Sierra Morena",
+      "tmdb_id": 558221,
+      "year": 1983
+    },
     "55931": {
       "directors": [
         "Peter Chung",
@@ -2915,6 +3518,21 @@
       "title": "Monkey Man",
       "tmdb_id": 560016,
       "year": 2024
+    },
+    "570159": {
+      "directors": [
+        "István Szabó"
+      ],
+      "genres": [
+        "Drama",
+        "War"
+      ],
+      "imdb_id": "tt0055586",
+      "original_title": "Variációk egy témára",
+      "runtime": 11,
+      "title": "A Theme with Variations",
+      "tmdb_id": 570159,
+      "year": 1962
     },
     "57276": {
       "directors": [
@@ -3358,6 +3976,23 @@
       "tmdb_id": 660120,
       "year": 2021
     },
+    "665": {
+      "directors": [
+        "William Wyler"
+      ],
+      "genres": [
+        "History",
+        "Drama",
+        "Adventure",
+        "Action"
+      ],
+      "imdb_id": "tt0052618",
+      "original_title": "Ben-Hur",
+      "runtime": 212,
+      "title": "Ben-Hur",
+      "tmdb_id": 665,
+      "year": 1959
+    },
     "666": {
       "directors": [
         "Walter Salles"
@@ -3507,6 +4142,20 @@
       "title": "Diamonds Are Forever",
       "tmdb_id": 681,
       "year": 1971
+    },
+    "68556": {
+      "directors": [
+        "Everardo Gout"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1450320",
+      "original_title": "Días de gracia",
+      "runtime": 133,
+      "title": "Days of Grace",
+      "tmdb_id": 68556,
+      "year": 2012
     },
     "69313": {
       "directors": [
@@ -3848,6 +4497,20 @@
       "tmdb_id": 85743,
       "year": 2011
     },
+    "87081": {
+      "directors": [
+        "Sean Baker"
+      ],
+      "genres": [
+        "Drama"
+      ],
+      "imdb_id": "tt1000769",
+      "original_title": "Prince of Broadway",
+      "runtime": 102,
+      "title": "Prince of Broadway",
+      "tmdb_id": 87081,
+      "year": 2024
+    },
     "872585": {
       "directors": [
         "Christopher Nolan"
@@ -4155,6 +4818,21 @@
       "title": "To Live and Die in L.A.",
       "tmdb_id": 9846,
       "year": 1985
+    },
+    "99189": {
+      "directors": [
+        "Les Blank"
+      ],
+      "genres": [
+        "Documentary",
+        "Comedy"
+      ],
+      "imdb_id": "tt0081746",
+      "original_title": "Werner Herzog Eats His Shoe",
+      "runtime": 20,
+      "title": "Werner Herzog Eats His Shoe",
+      "tmdb_id": 99189,
+      "year": 1980
     },
     "994108": {
       "directors": [

@@ -1,208 +1,52 @@
 # Filmer på Blu-ray
 
-Ingen tidigare `bluray.csv`. Alla rader räknas som nya.
+Jämfört med föregående `bluray.csv`.
 
-- Tidigare: 0
-- Nu: 194
-- Tillagda: 194
+- Tidigare: 194
+- Nu: 232
+- Tillagda: 38
 - Borttagna: 0
 
 ## Tillagda
 
-- 10 Things I Hate About You (1999) — tmdb 4951
-- 300 (2007) — tmdb 1271
-- 42 (2013) — tmdb 109410
-- A Hole in My Heart (2005) — tmdb 34614
-- A Man Called Ove (2015) — tmdb 348678
-- A Trick of the Light (1995) — tmdb 50106
-- A Woman Is a Woman (1961) — tmdb 31522
-- Adieu Philippine (1962) — tmdb 63880
-- Agitator (2001) — tmdb 2896
-- Aguirre, the Wrath of God (1972) — tmdb 2000
-- Alice in the Cities (1974) — tmdb 2204
-- All of Us Strangers (2023) — tmdb 994108
-- Alphaville (1965) — tmdb 8072
-- Amélie (2001) — tmdb 194
-- Antichrist (2009) — tmdb 17609
-- Avatar (2009) — tmdb 19995
-- Back to the Future (1985) — tmdb 105
-- Back to the Future Part II (1989) — tmdb 165
-- Back to the Future Part III (1990) — tmdb 196
-- Barking Dogs Never Bite (2000) — tmdb 21531
-- Batman Begins (2005) — tmdb 272
-- Beck 32 - Steinar (2016) — tmdb 375880
-- Blue Collar (1978) — tmdb 14839
-- Breaking the Waves (1996) — tmdb 145
-- Breathless (1960) — tmdb 269
-- Buena Vista Social Club (1999) — tmdb 11779
-- Butch Cassidy and the Sundance Kid (1969) — tmdb 642
-- Calendar (1993) — tmdb 83599
-- Cars 2 (2011) — tmdb 49013
-- Cars 3 (2017) — tmdb 260514
-- Cobra Verde (1987) — tmdb 11513
-- Colonel Redl (1985) — tmdb 29471
-- Concussion (2015) — tmdb 321741
-- Container (2006) — tmdb 110761
-- Contempt (1963) — tmdb 266
-- Creed (2015) — tmdb 312221
-- Dancer in the Dark (2000) — tmdb 16
-- Deadly Outlaw: Rekka (2002) — tmdb 36274
-- Despicable Me (2010) — tmdb 20352
-- Dogville (2003) — tmdb 553
-- Dunkirk (2017) — tmdb 374720
-- Easy A (2010) — tmdb 37735
-- Epidemic (1987) — tmdb 29445
-- Europa (1991) — tmdb 9065
-- Every Thing Will Be Fine (2015) — tmdb 246127
-- Ex Machina (2015) — tmdb 264660
-- Exotica (1994) — tmdb 20156
-- Family Viewing (1987) — tmdb 26964
-- Faraway, So Close! (1993) — tmdb 10434
-- Fast Times at Ridgemont High (1982) — tmdb 13342
-- Fata Morgana (1972) — tmdb 55624
-- Fifi Martingale (2001) — tmdb 522612
-- Fight Club (1999) — tmdb 550
-- Fitzcarraldo (1982) — tmdb 9343
-- Force Majeure (2014) — tmdb 265189
-- Four Letter Words (2000) — tmdb 253106
-- Furious 7 (2015) — tmdb 168259
-- Fury (2014) — tmdb 228150
-- Handicapped Future (1971) — tmdb 45764
-- Hanussen (1988) — tmdb 29932
-- Harry Potter and the Chamber of Secrets (2002) — tmdb 672
-- Harry Potter and the Deathly Hallows: Part 1 (2010) — tmdb 12444
-- Harry Potter and the Deathly Hallows: Part 2 (2011) — tmdb 12445
-- Harry Potter and the Goblet of Fire (2005) — tmdb 674
-- Harry Potter and the Half-Blood Prince (2009) — tmdb 767
-- Harry Potter and the Order of the Phoenix (2007) — tmdb 675
-- Harry Potter and the Philosopher's Stone (2001) — tmdb 671
-- Harry Potter and the Prisoner of Azkaban (2004) — tmdb 673
-- Heart of Glass (1976) — tmdb 27378
-- Housekeeping (1987) — tmdb 65501
-- How Much Wood Would a Woodchuck Chuck (1976) — tmdb 100224
-- Inception (2010) — tmdb 27205
-- Interstellar (2014) — tmdb 157336
-- Involuntary (2008) — tmdb 8927
-- Irreversible (2002) — tmdb 979
-- Jack Reacher (2012) — tmdb 75780
-- Jackie (2016) — tmdb 376866
-- Japanese Godfather (1977) — tmdb 537375
-- Japanese Godfather: Conclusion (1978) — tmdb 537395
-- Kings of the Road (1976) — tmdb 10834
-- Knight and Day (2010) — tmdb 37834
-- Land of Silence and Darkness (1971) — tmdb 62437
-- Last Words (1968) — tmdb 172011
-- Lightning Over Water (1980) — tmdb 42156
-- Lilya 4-ever (2002) — tmdb 12093
-- Limitless (2011) — tmdb 51876
-- Lisbon Story (1994) — tmdb 390
-- Mad Max (1979) — tmdb 9659
-- Mad Max 2 (1981) — tmdb 8810
-- Mad Max Beyond Thunderdome (1985) — tmdb 9355
-- Mad Max: Fury Road (2015) — tmdb 76341
-- Maine-Ocean Express (1986) — tmdb 63663
-- Mammoth (2009) — tmdb 33974
-- Manderlay (2005) — tmdb 1951
-- Medea (1989) — tmdb 34870
-- Melancholia (2011) — tmdb 62215
-- Memories of Murder (2003) — tmdb 11423
-- Mephisto (1981) — tmdb 11911
-- Modern Romance (1981) — tmdb 63443
-- Molly's Game (2017) — tmdb 396371
-- Moneyball (2011) — tmdb 60308
-- Moulin Rouge! (2001) — tmdb 824
-- Near Orouët (1973) — tmdb 133467
-- Next of Kin (1984) — tmdb 108241
-- No (2012) — tmdb 110398
-- Nocturnal Animals (2016) — tmdb 340666
-- Nosferatu the Vampyre (1979) — tmdb 6404
-- Notebook on Cities and Clothes (1989) — tmdb 77352
-- Nymphomaniac: Vol. I (2013) — tmdb 258216
-- Nymphomaniac: Vol. II (2013) — tmdb 249397
-- Only the Brave (2017) — tmdb 395991
-- Oslo, August 31st (2011) — tmdb 75233
-- Palermo Shooting (2008) — tmdb 8886
-- Parasite (2019) — tmdb 496243
-- Paris, Texas (1984) — tmdb 655
-- Past Lives (2023) — tmdb 666277
-- Pearl Harbor (2001) — tmdb 676
-- Pierrot le Fou (1965) — tmdb 2786
-- Pina (2011) — tmdb 57276
-- Play (2011) — tmdb 85743
-- Precautions Against Fanatics (1969) — tmdb 146473
-- Pretty Woman (1990) — tmdb 114
-- Reprise (2006) — tmdb 12197
-- Rogue One: A Star Wars Story (2016) — tmdb 330459
-- Scott Pilgrim vs. the World (2010) — tmdb 22538
-- Searching for Sugar Man (2012) — tmdb 84334
-- Sex and the City 2 (2010) — tmdb 37786
-- Show Me Love (1998) — tmdb 11634
-- Snowpiercer (2013) — tmdb 110415
-- Speaking Parts (1990) — tmdb 85556
-- Starlet (2013) — tmdb 91679
-- Steve Jobs (2015) — tmdb 321697
-- Stroszek (1977) — tmdb 11698
-- Take Out (2005) — tmdb 1006006
-- Tangerine (2015) — tmdb 308084
-- Tangled (2010) — tmdb 38757
-- The Accountant (2016) — tmdb 302946
-- The Adjuster (1991) — tmdb 41796
-- The American Friend (1977) — tmdb 11222
-- The Animatrix (2003) — tmdb 55931
-- The Boss of It All (2006) — tmdb 5206
-- The Breakfast Club (1985) — tmdb 2108
-- The Castaways of Turtle Island (1976) — tmdb 64564
-- The Dark Knight (2008) — tmdb 155
-- The Dark Knight Rises (2012) — tmdb 49026
-- The Devil Wears Prada (2006) — tmdb 350
-- The Element of Crime (1984) — tmdb 9063
-- The Enigma of Kaspar Hauser (1974) — tmdb 11710
-- The Equalizer (2014) — tmdb 156022
-- The Equalizer 2 (2018) — tmdb 345887
-- The Fighter (2010) — tmdb 45317
-- The Five Obstructions (2003) — tmdb 12456
-- The Girl Who Played with Fire (2009) — tmdb 24253
-- The Great Ecstasy of Woodcarver Steiner (1974) — tmdb 46595
-- The Great Gatsby (2013) — tmdb 64682
-- The Guitar Mongoloid (2004) — tmdb 69313
-- The Hireling (1973) — tmdb 80382
-- The Host (2006) — tmdb 1255
-- The House That Jack Built (2018) — tmdb 398173
-- The Hunger Games (2012) — tmdb 70160
-- The Hunger Games: Catching Fire (2013) — tmdb 101299
-- The Hunger Games: Mockingjay - Part 1 (2014) — tmdb 131631
-- The Hunger Games: Mockingjay - Part 2 (2015) — tmdb 131634
-- The Idiots (1998) — tmdb 452
-- The Infiltrator (2016) — tmdb 325789
-- The Lady from Shanghai (1947) — tmdb 3766
-- The Liberation of L.B. Jones (1970) — tmdb 95556
-- The Lincoln Lawyer (2011) — tmdb 50348
-- The Million Dollar Hotel (2000) — tmdb 318
-- The Nice Guys (2016) — tmdb 290250
-- The Queen (2006) — tmdb 1165
-- The Salt of the Earth (2014) — tmdb 265297
-- The Scarlet Letter (1973) — tmdb 42461
-- The Square (2017) — tmdb 401246
-- The State of Things (1982) — tmdb 30363
-- The Sweet Hereafter (1997) — tmdb 10217
-- The Town (2010) — tmdb 23168
-- The Twilight Saga: Eclipse (2010) — tmdb 24021
-- The Twilight Saga: New Moon (2009) — tmdb 18239
-- The Unprecedented Defence of the Fortress Deutschkreuz (1967) — tmdb 45518
-- The Worst Person in the World (2021) — tmdb 660120
-- Things Change (1988) — tmdb 52770
-- Together (2000) — tmdb 742
-- Tokyo-Ga (1985) — tmdb 76406
-- Triangle of Sadness (2022) — tmdb 497828
-- Twilight (2008) — tmdb 8966
-- Until the End of the World (1991) — tmdb 10341
-- Up in the Air (2009) — tmdb 22947
-- War Dogs (2016) — tmdb 308266
-- We Are the Best! (2013) — tmdb 191294
-- Wings of Desire (1987) — tmdb 144
-- Woyzeck (1979) — tmdb 10319
-- Wrong Move (1975) — tmdb 20017
-- Zero Dark Thirty (2012) — tmdb 97630
+- A Theme with Variations (1962) — tmdb 570159
+- Arisha, the Bear, and the Stone Ring (1993) — tmdb 160294
+- Autobiographical Scene Number 6882 (2005) — tmdb 183786
+- Bardot et Godard (1964) — tmdb 254019
+- Blue Jeans (1958) — tmdb 282750
+- Bonjour Tristesse (1958) — tmdb 1937
+- Burden of Dreams (1982) — tmdb 42124
+- City Map (1977) — tmdb 1179197
+- Cold War (2018) — tmdb 440298
+- Days of Grace (2012) — tmdb 68556
+- Family Again (2002) — tmdb 478506
+- From the Family of Reptiles (1974) — tmdb 405106
+- Frozen (2013) — tmdb 109445
+- God's Angry Man (1983) — tmdb 45555
+- Hardcore (1979) — tmdb 42172
+- Howard in Particular (1979) — tmdb 330538
+- Huie's Sermon (1983) — tmdb 113255
+- Incident by a Bank (2010) — tmdb 183784
+- Japanese Godfather: Ambition (1977) — tmdb 255087
+- Lettre de la Sierra Morena (1983) — tmdb 558221
+- Mother (2009) — tmdb 30018
+- Open House (1982) — tmdb 330540
+- Paparazzi (1964) — tmdb 254018
+- Peep Show (1981) — tmdb 330539
+- Prince of Broadway (2024) — tmdb 87081
+- Reverse Angle: New York, March 1982 (1982) — tmdb 345186
+- Room 666 (1985) — tmdb 118257
+- Same Player Shoots Again (1968) — tmdb 288065
+- Silver City Revisited (1969) — tmdb 377454
+- Talk (1997) — tmdb 47476
+- The Collector (1965) — tmdb 42740
+- The Concert (1962) — tmdb 243239
+- The Goalie's Anxiety at the Penalty Kick (1977) — tmdb 42481
+- The Island (1974) — tmdb 405107
+- The Orchid Gardener (1977) — tmdb 108799
+- The Red Shoes (1948) — tmdb 19542
+- Werner Herzog Eats His Shoe (1980) — tmdb 99189
+- You (1963) — tmdb 331219
 
 ## Borttagna
 
