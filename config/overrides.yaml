@@ -40,6 +40,7 @@ overrides:
   "The Goalkeeper's Fear of the Penalty": 42481  # Wim Wenders: A Curzon Collection
   "Take Out": 37736  # Sean Baker - Les Oubliés de l'Amérique
   "Villa Vennely": [308896, 92]  # Pusher Collection 4K
+  "Thief": 11524 #Thief Arrow LE by Michael Mann
 
 # Hela exporttitlar som inte ska bli filmrader (till exempel en TV-säsong
 # som inte fångas av titelns mönster). De hoppas över innan TMDb anropas.
