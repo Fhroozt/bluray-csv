@@ -1,5 +1,0 @@
-{
-  "kind": "bluray-share-placeholder",
-  "version": 0,
-  "note": "Placeholder so the build always has a share.json to import. To publish your own collection for friends: in the app open Settings -> Share with friends -> Download share edition (.json), then replace this file with that download and republish. Until then the app boots from seed.json (demo) as before."
-}
