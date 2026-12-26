@@ -247,3 +247,9 @@ Testerna kör inga riktiga TMDb- eller blu-ray.com-anrop. De täcker CSV-tolken 
 3. Pusha exporten, eller kör Actionen manuellt. Första körningen tar en stund. Därefter räcker cachen. När den är klar finns exporten i `data/archive/`, inte kvar som `data/export.csv`.
 4. Läs `output/reports/box_sets_review.md` och `output/reports/unmatched.md`. Nya boxar fylls i automatiskt. Kontrollera dem som är `uncertain: true`, tysta vanliga filmer på flera skivor, och fyll i `config/overrides.yaml` där en enstaka film är tvetydig. Vill du att en språkmodell ska föreslå de boxar som fortfarande saknas, lägg till secret `LLM_API_KEY`.
 5. Skapa de tre listorna på Letterboxd och importera CSV:erna med **completely replace the existing list items**.
+
+## Webbappen: Blu-ray-samlingen (Home · Library · Stats)
+
+I mappen `app/` finns en klientbaserad webbapp (Vite, inget serverbehov) byggd på samma blu-ray.com-export som br2lb-pipelinen ovan. Den har tre flikar: **Home** med ägaren profiler, favoritval (stjärna = fäst på Home, ordning kan ändras) och statistikförslag; **Library** med sök/filter/sortering, manuell tillägg/redigera/radera, import av valfri `.csv`- eller `.xlsx`-fil (flexibel kolumnmappning, dra-och-släpp) och export tillbaka till CSV; samt **Stats** med format, årtionde, genre, studio, land, speltid och årsintervall.
+
+All data lagras lokalt i webbläsaren (localStorage). Inköpspriser är dolda som standard överallt (Home, Library, Stats och exporter) och demodata seedas utan några priser alls; med brytaren "Show prices" på visas priser som rena summor utan valutahantering. Se `app/README.md` för körinstruktioner och fältmappningen. Demoseedet (`app/src/seed.json`, 169 titlar) genereras av `tools/build_seed.py` från en blu-ray.com-export med priser borttagna.
