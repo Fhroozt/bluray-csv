@@ -16,6 +16,7 @@
       </div>
       <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
       <span id="account-label" class="save-status" hidden></span>
+      <button type="button" id="signout-btn" class="btn btn-ghost btn-sm" data-action="google-signout" hidden>Sign out</button>
       <nav class="tabs" role="tablist" aria-label="Collection views">
         <button type="button" role="tab" id="tab-home" aria-selected="true" aria-controls="view-home" data-tab="home">Home</button>
         <button type="button" role="tab" id="tab-library" aria-selected="false" aria-controls="view-library" data-tab="library">Library</button>
@@ -30,7 +31,8 @@
       <div class="notice anon-card">
         <h2>Sign in to open your collection</h2>
         <p>Collect-a-tive keeps a separate collection for each person who signs in. Yours starts empty, and it is never mixed with — or shown to — anyone else.</p>
-        <p class="hint">Sign in with Grok Build (when prompted), then reload this page to open your own collection.</p>
+        <p class="hint">Sign in with Google above (or with Grok Build where prompted), then reload this page to open your own collection.</p>
+        <p><a id="google-signin-btn" class="btn btn-sm" href="/api/auth/google/login" hidden>Sign in with Google</a></p>
         <div class="notice-actions">
           <button type="button" class="btn btn-ghost btn-sm" data-action="open-shared-file">Open a shared collection someone sent you</button>
         </div>
