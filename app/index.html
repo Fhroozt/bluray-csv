@@ -109,6 +109,7 @@
           <label>Studio <select id="filter-studio"><option value="">All studios</option></select></label>
           <label>Country <select id="filter-country"><option value="">All countries</option></select></label>
           <label class="check"><input type="checkbox" id="filter-favs" /> Favourites only</label>
+          <label class="check"><input type="checkbox" id="filter-review" /> Needs review</label>
           <label>Sort
             <select id="sort-select">
               <option value="title">Title A–Z</option>
@@ -140,12 +141,35 @@
           <label class="check"><input type="checkbox" id="export-with-prices" /> Include purchase prices in export</label>
           <button type="button" class="btn btn-ghost" data-action="export-csv">Export collection as CSV</button>
           <button type="button" class="btn btn-ghost" data-action="open-tmdb" title="Fill covers, genres and runtime from TMDB using your own free token">Enrich from TMDB…</button>
+          <button type="button" class="btn btn-ghost" data-action="open-review">Review matches <span id="review-count" class="field-hint"></span></button>
           <span class="spacer"></span>
           <button type="button" class="btn btn-ghost btn-sm" data-action="reset-demo">Reset demo collection</button>
           <button type="button" class="btn btn-danger-ghost btn-sm" data-action="clear-all">Clear everything</button>
         </div>
         <p class="hint">Export never includes prices unless the box above is ticked for that export. Your collection is saved to your private database and kept as a working copy in this browser.</p>
         <p id="export-note" class="import-result" role="status" aria-live="polite"></p>
+
+        <section id="review-panel" class="review-panel" hidden tabindex="0" aria-label="TMDB match review queue">
+          <div class="review-head">
+            <h3>Review TMDB matches</h3>
+            <span id="review-progress" class="field-hint" aria-live="polite"></span>
+            <span class="spacer"></span>
+            <button type="button" class="btn btn-sm" data-action="review-confirm-guessed">Confirm all guessed</button>
+            <label class="review-threshold">Score ≥ <input type="range" id="review-threshold" min="40" max="100" step="5" value="60" aria-label="Confidence score threshold" /> <span id="review-threshold-count"></span></label>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="review-confirm-threshold">Confirm those</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="review-close">Close</button>
+          </div>
+          <div id="review-item"></div>
+          <div class="review-manual">
+            <label>TMDB ID <input type="text" id="review-manual-id" inputmode="numeric" placeholder="e.g. 329865" aria-label="Manual TMDB ID" /></label>
+            <button type="button" class="btn btn-sm btn-ghost" data-action="review-manual-id">Apply ID</button>
+            <label>Search TMDB <input type="text" id="review-search-input" placeholder="Title to search" aria-label="Search TMDB by title" /></label>
+            <button type="button" class="btn btn-sm btn-ghost" data-action="review-manual-search">Search</button>
+          </div>
+          <p class="field-hint">← → candidate · ↑ ↓ item · Enter/Y accept · N reject · ? shortcuts</p>
+          <p id="review-help" class="hint" hidden>Keyboard: ←/→ move between candidates for this title, ↑/↓ move between titles, Enter or Y accepts the focused candidate, N rejects this title&rsquo;s match (decided-unmatched, remembered). Decisions save immediately; manually confirmed matches win forever.</p>
+          <p id="review-status" class="import-result" role="status" aria-live="polite"></p>
+        </section>
 
         <p id="library-count" class="count-line" aria-live="polite"></p>
         <div id="library-grid" class="card-grid"></div>

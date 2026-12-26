@@ -13,7 +13,7 @@ import {
   createCategory, deleteCategory, isMember, renameCategory, resolveCategoryEntries, toggleMembership,
 } from "./lib/categories.js";
 import {
-  clearGuessedEnrichment, collectionSearchKey, createTmdbClient, detectTokenFormat, emptyTmdbCache, enrichCollection, enrichEntry, GUESSED_SOURCE, movieSearchKey, normalizeTmdbCache, normalizeTmdbToken, TmdbAuthError,
+  applyEnrichment, buildReviewQueue, candidateSnapshot, clearGuessedEnrichment, collectionSearchKey, createTmdbClient, detectTokenFormat, emptyTmdbCache, enrichCollection, enrichEntry, GUESSED_SOURCE, learnTitleAlias, movieSearchKey, movieToCacheData, normalizeTmdbCache, normalizeTmdbToken, rankMovieCandidates, rejectReviewMatch, reviewBestCandidate, reviewItemsAtOrAbove, TmdbAuthError,
 } from "./lib/tmdb.js";
 import { buildShareSnapshot, parseShareSnapshot } from "./lib/share.js";
 import { AVATAR_JPEG_QUALITY, AVATAR_MAX_DIMENSION, avatarInitials, normalizeHttpUrl, sanitizeAvatar, validateAvatarFile } from "./lib/profile.js";
@@ -745,6 +745,7 @@ function currentFilters() {
     studio: $("#filter-studio").value,
     country: $("#filter-country").value,
     favouritesOnly: $("#filter-favs").checked,
+    reviewOnly: $("#filter-review")?.checked || false,
     favouriteIds: state.favouriteIds,
     sort: $("#sort-select").value,
     allowPriceSort: priceSortAllowed(),
@@ -758,7 +759,14 @@ function renderLibrary() {
   grid.classList.toggle("list", state.viewMode === "list");
   $("#view-grid-btn").setAttribute("aria-pressed", String(state.viewMode === "grid"));
   $("#view-list-btn").setAttribute("aria-pressed", String(state.viewMode === "list"));
-  const filtered = filterEntries(state.entries, currentFilters());
+  let filtered = filterEntries(state.entries, currentFilters());
+  const reviewQ = buildReviewQueue(state.entries, state.tmdbCache);
+  const reviewCountEl = $("#review-count");
+  if (reviewCountEl) reviewCountEl.textContent = reviewQ.length ? `(${reviewQ.length})` : "";
+  if (currentFilters().reviewOnly) {
+    const ids = new Set(reviewQ.map((i) => i.entry.id));
+    filtered = filtered.filter((e) => ids.has(e.id));
+  }
   grid.innerHTML = filtered.map((e) => cardHTML(e)).join("");
   $("#library-count").textContent =
     state.entries.length === 0
@@ -973,7 +981,8 @@ function renderStats() {
       const guessedN = state.entries.filter((e) => e.matchSource === GUESSED_SOURCE).length;
       const suggestedN = Object.values(state.tmdbCache?.bySearch || {}).filter((r) => r.suggestion && r.decided !== "confirmed").length;
       const unmatchedN = state.entries.length - confident - guessedN;
-      return `<p class="hint">TMDB enrichment: ${confident} matched confidently · ${suggestedN} suggestion(s) awaiting your review in Settings · ${guessedN} guessed by title (red banner; open the title to change or reject it) · ${unmatchedN} not matched yet.</p>`;
+      const reviewN = buildReviewQueue(state.entries, state.tmdbCache).length;
+      return `<p class="hint">TMDB enrichment: ${confident} matched confidently · ${suggestedN} suggestion(s) awaiting review · ${guessedN} guessed by title (red banner) · ${unmatchedN} not matched yet. <button type="button" class="btn btn-ghost btn-sm" data-action="open-review">Review matches (${reviewN})</button></p>`;
     })()}
     <div class="chart-grid">
       ${barChartHTML("By format", "Editions in the collection.", stats.byFormat, { visKey: "formats" })}
@@ -1197,6 +1206,7 @@ function saveEntryFromForm(event) {
       entry.matchConfidence = entry.tmdbId ? "manual" : "";
       entry.matchSignals = entry.tmdbId ? ["tmdbId"] : [];
       if (entry.tmdbId) entry.provenance = "tmdb";
+      if (entry.tmdbId) learnTitleAlias(state.tmdbCache, entry, entry.tmdbId, "");
     } else {
       entry.matchSource = previous?.matchSource || "";
       entry.matchConfidence = previous?.matchConfidence || "";
@@ -1218,6 +1228,7 @@ function saveEntryFromForm(event) {
       entry.ratingSourceDate = new Date().toISOString().slice(0, 10);
     }
     // Manual add: stamped now unless the owner typed a Date added.
+    if (entry.tmdbId) learnTitleAlias(state.tmdbCache, entry, entry.tmdbId, "");
     if (!entry.addedAt) entry.addedAt = new Date().toISOString();
     // avoid id collisions with imported rows
     const taken = new Set(state.entries.map((e) => e.id));
@@ -1241,6 +1252,7 @@ function saveEntryFromForm(event) {
   const wantFav = form.elements.namedItem("favourite").checked;
   if (wantFav && !state.favouriteIds.includes(entry.id)) state.favouriteIds = [...state.favouriteIds, entry.id];
   if (!wantFav) state.favouriteIds = state.favouriteIds.filter((f) => f !== entry.id);
+  persistTmdbCache();
   persistCollection();
   dialog().close();
   renderAll();
@@ -1945,6 +1957,7 @@ async function confirmTmdbSuggestion(key, tmdbId) {
     const updated = { ...r.entry, matchSource: "user-confirmed-suggestion", matchConfidence: "confirmed", matchSignals: suggestion?.signalsUsed?.length ? suggestion.signalsUsed : ["tmdbId"] };
     state.entries = state.entries.map((e) => (e.id === entry.id ? updated : e));
     state.tmdbCache.bySearch[key] = { tmdbId: Number(tmdbId), decided: "confirmed", suggestion: null, signalsUsed: updated.matchSignals, fetchedAt: new Date().toISOString() };
+    learnTitleAlias(state.tmdbCache, updated, Number(tmdbId), suggestion?.title || r.entry?.title || "");
     persistTmdbCache();
     persistCollection();
     renderAll();
@@ -1979,6 +1992,254 @@ function rejectTmdbSuggestion(key, tmdbId) {
   renderAll();
   refreshTmdbSettings();
   setTmdbStatus("Suggestion rejected — this title will not be asked again (clearing the TMDB cache resets decisions). The entry itself is unchanged.");
+}
+
+
+/* ---------------- TMDB review queue (Library panel) ----------------
+ * One decision queue for guessed / suggested / unmatched-with-candidates
+ * titles. Keyboard (panel focused): ←/→ candidate, ↑/↓ item,
+ * Enter/Y accept focused candidate, N reject, ? toggle help.
+ * Decisions persist immediately (cache + collection) and manual
+ * confirmations are learned as title aliases; decided titles never
+ * re-enter the queue. */
+
+let reviewItemIndex = 0;
+let reviewCandIndex = 0;
+const reviewSearchOverrides = new Map();
+
+function reviewQueue() {
+  return buildReviewQueue(state.entries, state.tmdbCache);
+}
+
+function reviewStatus(msg) {
+  const el = $("#review-status");
+  if (el) el.textContent = msg;
+}
+
+function openReviewPanel() {
+  const panel = $("#review-panel");
+  if (!panel) return;
+  panel.hidden = false;
+  reviewItemIndex = 0;
+  reviewCandIndex = 0;
+  renderReviewPanel();
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+function closeReviewPanel() {
+  const panel = $("#review-panel");
+  if (panel) panel.hidden = true;
+}
+
+function reviewItemCandidates(item) {
+  return reviewSearchOverrides.get(item.entry.id) || item.candidates;
+}
+
+function candidateTierLabel(c) {
+  const tier = c.confidence || (c.score != null && c.score >= 60 ? "high" : "medium");
+  const signals = (c.signalsUsed?.length ? c.signalsUsed : ["title"]).join(" + ");
+  return `TMDB match: ${tier} (${signals})`;
+}
+
+function renderReviewPanel() {
+  const panel = $("#review-panel");
+  const host = $("#review-item");
+  const progress = $("#review-progress");
+  if (!panel || !host) return;
+  const q = reviewQueue();
+  const threshold = Number($("#review-threshold")?.value ?? 60);
+  const atAbove = reviewItemsAtOrAbove(q, threshold).length;
+  const tc = $("#review-threshold-count");
+  if (tc) tc.textContent = `titles at/above this confidence: ${atAbove}`;
+  if (progress) progress.textContent = `${q.length} remaining`;
+  if (!q.length) {
+    host.innerHTML = `<p class="hint">All caught up — no guessed, suggested or unmatched-with-candidates titles are waiting for a decision.</p>`;
+    return;
+  }
+  reviewItemIndex = Math.min(reviewItemIndex, q.length - 1);
+  const item = q[reviewItemIndex];
+  const entry = item.entry;
+  const candidates = reviewItemCandidates(item);
+  reviewCandIndex = Math.min(Math.max(0, reviewCandIndex), Math.max(0, candidates.length - 1));
+  const gm = generatedCoverModel(entry);
+  const coverUrl = sanitizeCoverUrl(entry.cover);
+  const leftPoster = `<div class="poster review-poster" style="--h1:${gm.h1};--h2:${gm.h2};--s1:${gm.s1};--l1:${gm.l1};--s2:${gm.s2};--l2:${gm.l2}">${generatedCoverHTML(entry)}${coverUrl ? `<img class="cover" src="${esc(coverUrl)}" alt="Cover of ${esc(entry.filmTitle || entry.title)}" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}</div>`;
+  const kindLabel = item.kind === "guessed" ? "Guessed by Title" : item.kind === "suggestion" ? "Suggestion awaiting review" : "Unmatched — candidates found";
+  const candButtons = candidates.map((c, idx) => `<button type="button" class="review-cand${idx === reviewCandIndex ? " is-focused" : ""}" data-action="review-candidate" data-idx="${idx}" aria-pressed="${idx === reviewCandIndex}">
+      ${c.posterUrl ? `<img class="cand-poster" src="${esc(c.posterUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}
+      <span class="cand-main"><span class="cand-title">${esc(c.title || `TMDB #${c.tmdbId}`)}</span>${c.year ? ` (${esc(String(c.year))})` : ""}
+      <span class="field-hint">${esc(candidateTierLabel(c))}${c.score != null ? ` · score ${c.score}` : ""}${c.voteAverage != null ? ` · TMDB rating: ${esc(String(c.voteAverage))}/10` : ""}${c.runtime ? ` · ${esc(String(c.runtime))} min` : ""}${c.directors?.length ? ` · Dir. ${esc(c.directors.join(", "))}` : ""}</span></span>
+    </button>`).join("");
+  host.innerHTML = `<div class="review-compare">
+    <div class="review-side"><h4>Your title — ${esc(kindLabel)}</h4>
+      ${leftPoster}
+      <p style="margin-top:8px"><strong>${esc(entry.title)}</strong><br />
+      <span class="field-hint">${esc([entry.year ? String(entry.year) : "", entry.format, entry.runtime ? `${entry.runtime} min` : "", entry.director].filter(Boolean).join(" · "))}</span></p>
+    </div>
+    <div class="review-side"><h4>TMDB candidate (${reviewCandIndex + 1} of ${candidates.length})</h4>
+      <div class="review-candidates">${candButtons || `<p class="hint">No candidate recorded — search TMDB or enter an ID below.</p>`}</div>
+      <div class="review-actions">
+        <button type="button" class="btn btn-sm" data-action="review-accept">Accept (Enter)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="review-reject">Reject match (N)</button>
+        <span class="field-hint">Item ${reviewItemIndex + 1} of ${q.length} · ← → candidate · ↑ ↓ item</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function fetchCandidateData(tmdbId, snapshot) {
+  const hit = state.tmdbCache.byId?.[String(tmdbId)]?.data;
+  if (hit) return hit;
+  if (!state.tmdbToken) {
+    return {
+      title: snapshot?.title || "", posterUrl: snapshot?.posterUrl || "", genres: [],
+      runtime: snapshot?.runtime || null, directors: snapshot?.directors || [],
+      voteAverage: snapshot?.voteAverage ?? null, voteCount: snapshot?.voteCount ?? null,
+      releaseYear: snapshot?.year ?? null, collectionName: "", collectionPosterUrl: "",
+    };
+  }
+  const client = tmdbClient();
+  const details = await client.getMovie(tmdbId);
+  const credits = await client.getCredits(tmdbId);
+  const data = movieToCacheData(details, credits);
+  state.tmdbCache.byId = state.tmdbCache.byId || {};
+  state.tmdbCache.byId[String(tmdbId)] = { fetchedAt: new Date().toISOString(), data };
+  return data;
+}
+
+async function acceptReviewCandidate(item, candidate) {
+  if (!candidate?.tmdbId) return false;
+  const entry = item.entry;
+  const base = entry.matchSource === GUESSED_SOURCE && Number(candidate.tmdbId) !== Number(entry.tmdbId)
+    ? clearGuessedEnrichment(entry)
+    : entry;
+  const data = await fetchCandidateData(candidate.tmdbId, candidate);
+  const confidence = candidate.score != null ? (candidate.score >= 60 ? "high" : "medium") : (candidate.signalsUsed?.includes("year") ? "high" : "medium");
+  const updated = applyEnrichment(base, data, {
+    tmdbId: Number(candidate.tmdbId), source: "user-confirmed-suggestion", confidence,
+    signalsUsed: candidate.signalsUsed?.length ? candidate.signalsUsed : ["title"],
+  });
+  state.entries = state.entries.map((e) => (e.id === entry.id ? updated : e));
+  state.tmdbCache.bySearch = state.tmdbCache.bySearch || {};
+  state.tmdbCache.bySearch[item.key] = {
+    fetchedAt: new Date().toISOString(), tmdbId: Number(candidate.tmdbId), decided: "confirmed",
+    matchSource: "user-confirmed-suggestion", matchConfidence: confidence,
+    signalsUsed: updated.matchSignals, via: "score",
+    ...(candidate.translatedTitle ? { translatedTitle: true } : {}),
+  };
+  learnTitleAlias(state.tmdbCache, updated, Number(candidate.tmdbId), candidate.title || data.title || "");
+  reviewSearchOverrides.delete(entry.id);
+  persistTmdbCache();
+  persistCollection();
+  return true;
+}
+
+async function afterReviewDecision(msg) {
+  renderAll();
+  renderReviewPanel();
+  reviewStatus(msg);
+  const panel = $("#review-panel");
+  panel?.focus({ preventScroll: true });
+}
+
+async function acceptCurrentReview() {
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item) return;
+  const candidates = reviewItemCandidates(item);
+  const candidate = candidates[reviewCandIndex];
+  if (!candidate) { reviewStatus("No candidate to accept — search TMDB or enter an ID below."); return; }
+  try {
+    await acceptReviewCandidate(item, candidate);
+    await afterReviewDecision(`Accepted “${candidate.title || candidate.tmdbId}” for “${item.entry.title}”. Your decision is remembered (and learned as an alias).`);
+  } catch (e) {
+    reviewStatus(`Could not accept that candidate: ${e.message}`);
+  }
+}
+
+function rejectCurrentReview() {
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item) return;
+  const cleared = rejectReviewMatch(item.entry, state.tmdbCache);
+  state.entries = state.entries.map((e) => (e.id === item.entry.id ? cleared : e));
+  reviewSearchOverrides.delete(item.entry.id);
+  persistTmdbCache();
+  persistCollection();
+  afterReviewDecision(`Rejected the match for “${item.entry.title}” — decided-unmatched, remembered across re-imports and re-enrichment.`);
+}
+
+async function confirmAllGuessedReview() {
+  const guessed = reviewQueue().filter((i) => i.kind === "guessed");
+  let ok = 0;
+  for (const item of guessed) {
+    const best = reviewBestCandidate(item) || item.candidates[0];
+    if (best && (await acceptReviewCandidate(item, best).catch(() => false))) ok++;
+  }
+  await afterReviewDecision(`Confirmed ${ok} of ${guessed.length} guessed match(es).`);
+}
+
+async function confirmThresholdReview() {
+  const threshold = Number($("#review-threshold")?.value ?? 60);
+  const items = reviewItemsAtOrAbove(reviewQueue(), threshold);
+  let ok = 0;
+  for (const item of items) {
+    const best = reviewBestCandidate(item);
+    if (best && (await acceptReviewCandidate(item, best).catch(() => false))) ok++;
+  }
+  await afterReviewDecision(`Confirmed ${ok} title(s) at/above score ${threshold}.`);
+}
+
+async function manualIdReview() {
+  const input = $("#review-manual-id");
+  const id = Number(String(input?.value || "").trim());
+  if (!Number.isFinite(id) || id <= 0) { reviewStatus("Enter a numeric TMDB ID first."); return; }
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item) return;
+  try {
+    await acceptReviewCandidate(item, { tmdbId: id, title: "", signalsUsed: ["tmdbId"], score: null, confidence: "manual" });
+    if (input) input.value = "";
+    await afterReviewDecision(`Matched “${item.entry.title}” to TMDB #${id} by hand — remembered (and learned as an alias).`);
+  } catch (e) {
+    reviewStatus(`Could not apply TMDB #${id}: ${e.message}`);
+  }
+}
+
+async function manualSearchReview() {
+  const input = $("#review-search-input");
+  const query = String(input?.value || "").trim();
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item || !query) { reviewStatus("Type a title to search first."); return; }
+  if (!state.tmdbToken) { reviewStatus("Save a TMDB token in Settings first, then search."); return; }
+  try {
+    const results = await tmdbClient().searchMovies(query, item.entry.year ?? null);
+    const ranked = rankMovieCandidates(item.entry, results);
+    const snapshots = ranked.slice(0, 3).map((s) => ({
+      tmdbId: s.candidate.id, title: s.candidate.title || s.candidate.original_title || "",
+      year: s.candidateYear, posterUrl: tmdbImageUrlSafe(s.candidate.poster_path),
+      score: s.score, signalsUsed: s.signalsUsed, confidence: s.score >= 60 ? "high" : s.score >= 40 ? "medium" : "low",
+      voteAverage: s.candidate.vote_average ?? null, voteCount: s.candidate.vote_count ?? null,
+      runtime: s.candidate.runtime ?? null, directors: s.candidate.directors || [],
+      ...(s.translatedTitle ? { translatedTitle: true } : {}),
+    }));
+    if (!snapshots.length && results.length) {
+      for (const c of results.slice(0, 3)) snapshots.push({ tmdbId: c.id, title: c.title || "", year: c.release_date ? Number(c.release_date.slice(0, 4)) : null, posterUrl: tmdbImageUrlSafe(c.poster_path), score: null, signalsUsed: ["title"], confidence: "guessed", voteAverage: c.vote_average ?? null, voteCount: c.vote_count ?? null, runtime: null, directors: [] });
+    }
+    reviewSearchOverrides.set(item.entry.id, snapshots);
+    reviewCandIndex = 0;
+    renderReviewPanel();
+    reviewStatus(snapshots.length ? `Found ${snapshots.length} candidate(s) for “${item.entry.title}”.` : "No TMDB results for that search.");
+  } catch (e) {
+    reviewStatus(`TMDB search failed: ${e.message}`);
+  }
+}
+
+function tmdbImageUrlSafe(posterPath) {
+  if (!posterPath) return "";
+  return String(posterPath).startsWith("http") ? sanitizeCoverUrl(posterPath) : `https://image.tmdb.org/t/p/w500${String(posterPath).startsWith("/") ? posterPath : "/" + posterPath}`;
 }
 
 function defaultTmdbStatus() {
@@ -2059,7 +2320,8 @@ async function runTmdbEnrichment() {
     } else if (summary.cancelled) {
       if (status) status.textContent = `Enrichment stopped — ${summary.processed} title(s) processed and kept. Re-run any time; cached titles are not refetched.`;
     } else {
-      if (status) status.textContent = `Done: ${summary.matched} newly matched, ${summary.cached} served from cache${summary.suggested ? `, ${summary.suggested} new suggestion(s) below for your review` : ""}, ${summary.guessed ? `${summary.guessed} guessed by title (red banner), ` : ""}${summary.unmatched} without a TMDB match (left unchanged)${summary.errors ? `, ${summary.errors} error(s)` : ""}.${tmdbReasonBreakdown(summary)}`;
+      const viaParts = [summary.matchedById ? `${summary.matchedById} by ID` : "", summary.matchedByAlias ? `${summary.matchedByAlias} by learned alias` : "", summary.matchedByScore ? `${summary.matchedByScore} by multi-signal` : ""].filter(Boolean);
+      if (status) status.textContent = `Done: ${summary.matched} newly matched${viaParts.length ? ` (${viaParts.join(" · ")})` : ""}, ${summary.cached} served from cache${summary.suggested ? `, ${summary.suggested} new suggestion(s) below for your review` : ""}, ${summary.guessed ? `${summary.guessed} guessed by title (red banner), ` : ""}${summary.unmatched} without a TMDB match (left unchanged)${summary.errors ? `, ${summary.errors} error(s)` : ""}.${tmdbReasonBreakdown(summary)}`;
     }
     if (progress) progress.textContent = `${progress.textContent || ""} — finished.`;
   } finally {
@@ -2400,6 +2662,29 @@ function wire() {
   // card button is clicked, the search box blurs, 'change' re-renders the
   // grid between mousedown and mouseup, and the click never fires.
   $("#filter-query").addEventListener("input", renderLibrary);
+  $("#filter-review")?.addEventListener("change", renderLibrary);
+  $("#review-threshold")?.addEventListener("input", () => {
+    if (!$("#review-panel")?.hidden) renderReviewPanel();
+  });
+  $("#review-panel")?.addEventListener("keydown", (event) => {
+    const tag = String(event.target?.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    const q = reviewQueue();
+    if (!q.length) return;
+    const item = q[reviewItemIndex];
+    const candCount = item ? reviewItemCandidates(item).length : 0;
+    if (event.key === "ArrowRight") { reviewCandIndex = Math.min(candCount - 1, reviewCandIndex + 1); }
+    else if (event.key === "ArrowLeft") { reviewCandIndex = Math.max(0, reviewCandIndex - 1); }
+    else if (event.key === "ArrowDown") { reviewItemIndex = Math.min(q.length - 1, reviewItemIndex + 1); reviewCandIndex = 0; }
+    else if (event.key === "ArrowUp") { reviewItemIndex = Math.max(0, reviewItemIndex - 1); reviewCandIndex = 0; }
+    else if (event.key === "Enter" || event.key === "y" || event.key === "Y") { event.preventDefault(); acceptCurrentReview(); return; }
+    else if (event.key === "n" || event.key === "N") { event.preventDefault(); rejectCurrentReview(); return; }
+    else if (event.key === "?") { const h = $("#review-help"); if (h) h.hidden = !h.hidden; return; }
+    else return;
+    event.preventDefault();
+    renderReviewPanel();
+    $("#review-panel")?.focus({ preventScroll: true });
+  });
 
   // global click delegation
   document.addEventListener("click", (event) => {
@@ -2515,6 +2800,36 @@ function wire() {
         break;
       case "tmdb-reject-all-suggestions":
         rejectAllTmdbSuggestions();
+        break;
+      case "open-review":
+        setTab("library");
+        openReviewPanel();
+        break;
+      case "review-close":
+        closeReviewPanel();
+        break;
+      case "review-accept":
+        acceptCurrentReview();
+        break;
+      case "review-reject":
+        rejectCurrentReview();
+        break;
+      case "review-candidate":
+        reviewCandIndex = Number(target.dataset.idx) || 0;
+        renderReviewPanel();
+        $("#review-panel")?.focus({ preventScroll: true });
+        break;
+      case "review-confirm-guessed":
+        confirmAllGuessedReview();
+        break;
+      case "review-confirm-threshold":
+        confirmThresholdReview();
+        break;
+      case "review-manual-id":
+        manualIdReview();
+        break;
+      case "review-manual-search":
+        manualSearchReview();
         break;
       case "goto-imports":
         openSettingsPanelTo(target.dataset.target || "imports-settings");

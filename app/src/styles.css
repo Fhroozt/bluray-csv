@@ -337,6 +337,32 @@ input:disabled { opacity: 0.55; }
   padding: 4px 9px; border-radius: 0 var(--radius) 0 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
+/* ---------- TMDB review queue ---------- */
+.review-panel {
+  margin-top: 14px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px 18px;
+}
+.review-panel:focus-visible { outline: 2px solid var(--accent); }
+.review-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.review-head h3 { margin: 0; font-size: 1.05rem; }
+.review-threshold { display: inline-flex; align-items: center; gap: 7px; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.review-compare { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: 18px; margin-top: 12px; }
+@media (max-width: 720px) { .review-compare { grid-template-columns: 1fr; } }
+.review-side h4 { margin: 0 0 8px; font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.review-poster { width: 150px; }
+.review-candidates { display: flex; flex-direction: column; gap: 8px; }
+.review-cand {
+  display: flex; gap: 12px; align-items: center; text-align: left; width: 100%;
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; color: var(--text);
+}
+.review-cand:hover { border-color: #39426a; }
+.review-cand.is-focused { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.review-cand img.cand-poster { width: 44px; height: 66px; object-fit: cover; border-radius: 6px; flex: none; }
+.review-cand .cand-main { flex: 1; min-width: 0; }
+.review-cand .cand-title { font-weight: 700; }
+.review-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.review-manual { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.review-manual label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 .addto-wrap { position: relative; display: inline-block; }
 .addto-menu {
   position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; min-width: 230px; max-width: calc(100vw - 24px);
