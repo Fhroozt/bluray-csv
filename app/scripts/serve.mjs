@@ -26,6 +26,11 @@ const MIME = {
 };
 
 let stateRoute = null;
+const authRoutes = new Map();
+async function loadAuthRoute(name) {
+  if (!authRoutes.has(name)) authRoutes.set(name, await import(`../api/auth/google/${name}.js`));
+  return authRoutes.get(name);
+}
 async function toWebRequest(req) {
   const url = `http://${req.headers.host || `${HOST}:${PORT}`}${req.url}`;
   const headers = new Headers();
@@ -45,7 +50,12 @@ async function toWebRequest(req) {
 
 async function sendWebResponse(res, webRes) {
   res.statusCode = webRes.status;
-  webRes.headers.forEach((v, k) => res.setHeader(k, v));
+  webRes.headers.forEach((v, k) => {
+    if (k === "set-cookie") return; // forwarded separately below (array)
+    res.setHeader(k, v);
+  });
+  const cookies = webRes.headers.getSetCookie?.() || [];
+  if (cookies.length) res.setHeader("set-cookie", cookies);
   res.end(Buffer.from(await webRes.arrayBuffer()));
 }
 
@@ -67,11 +77,23 @@ async function serveStatic(req, res) {
 
 createServer(async (req, res) => {
   try {
-    if (new URL(req.url, "http://x").pathname === "/api/state") {
+    const pathname = new URL(req.url, "http://x").pathname;
+    if (pathname === "/api/state") {
       stateRoute ??= await import("../api/state.js");
       const webReq = await toWebRequest(req);
       const webRes = req.method === "PUT" ? await stateRoute.PUT(webReq) : await stateRoute.GET(webReq);
       return await sendWebResponse(res, webRes);
+    }
+    const authMatch = pathname.match(/^\/api\/auth\/google\/(login|callback|logout)$/);
+    if (authMatch) {
+      const route = await loadAuthRoute(authMatch[1]);
+      const handler = route[req.method];
+      if (!handler) {
+        res.statusCode = 405;
+        return res.end("method not allowed");
+      }
+      const webReq = await toWebRequest(req);
+      return await sendWebResponse(res, await handler(webReq));
     }
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.statusCode = 405;

@@ -94,6 +94,7 @@ const DB_DOC_KEYS = [
 const DB_SYNCED_STORAGE_KEYS = new Set(DB_DOC_KEYS.map((k) => STORAGE[k]));
 let dbMode = false;
 let accountAnonymous = false;
+let googleAuthConfigured = false; // boolean flag from /api/state (never values)
 let accountViewer = null; // server-chosen display fields only (name/email/kind)
 let accountMode = "local"; // resolved in initState via resolveInitialMode
 let dbSuppress = false;
@@ -117,6 +118,10 @@ function applyAccountChrome() {
   }
   const welcome = $("#welcome-panel");
   if (welcome) welcome.hidden = !(dbMode && !state.guest && state.entries.length === 0);
+  const googleBtn = $("#google-signin-btn");
+  if (googleBtn) googleBtn.hidden = !(showAnon && googleAuthConfigured);
+  const signoutBtn = $("#signout-btn");
+  if (signoutBtn) signoutBtn.hidden = !(dbMode && !state.guest && accountViewer?.provider === "google");
 }
 
 function setSaveStatus(text) {
@@ -205,6 +210,7 @@ async function bootstrapStorage() {
     setSaveStatus("Saved in this browser only");
     return;
   }
+  googleAuthConfigured = body?.auth?.google === true;
   if (body.anonymous) {
     // No verified viewer: sign-in landing, no seed/hosted collection as
     // their own, no database writes (PUT 401s server-side regardless).
@@ -217,7 +223,7 @@ async function bootstrapStorage() {
   dbMode = true;
   accountAnonymous = false;
   accountViewer = body.viewer && typeof body.viewer === "object"
-    ? { name: String(body.viewer.name || "").slice(0, 80), email: String(body.viewer.email || "").slice(0, 120), kind: String(body.viewer.kind || "person") }
+    ? { name: String(body.viewer.name || "").slice(0, 80), email: String(body.viewer.email || "").slice(0, 120), kind: String(body.viewer.kind || "person"), provider: String(body.viewer.provider || "grok") }
     : null;
   const serverState = body.state && typeof body.state === "object" ? body.state : null;
   const serverEmpty = !serverState || Object.keys(serverState).length === 0;
@@ -2898,6 +2904,11 @@ function wire() {
         break;
       case "open-shared-file":
         $("#share-file-input")?.click();
+        break;
+      case "google-signout":
+        fetch("/api/auth/google/logout", { method: "POST" })
+          .then(() => location.reload())
+          .catch(() => location.reload());
         break;
       case "goto-library":
         setTab("library");

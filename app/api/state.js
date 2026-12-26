@@ -6,6 +6,7 @@
 // The TMDB token is localStorage-only by design and is stripped here even if
 // a client ever sent it.
 import { getIdentity, requireIdentity } from "../cursor/identity.js";
+import { googleConfigured, resolveGoogleSession } from "../server/googleAuth.js";
 import { sql } from "../server/db.js";
 
 const MAX_STATE_BYTES = 10 * 1024 * 1024;
@@ -20,11 +21,26 @@ function json(body, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "private, no-store" } });
 }
 
+/** Identity resolution order: verified Google session first (the only
+ *  person identity available on a public app), then the platform's
+ *  Grok Build header (private/team apps, API keys), else anonymous.
+ *  A tampered/expired Google cookie simply falls through. */
+async function resolveAnyIdentity(request) {
+  const google = await resolveGoogleSession(request);
+  if (google) return google;
+  return getIdentity(request);
+}
+
+function authFlags() {
+  // Boolean only — never values — so the client can show/hide login UI.
+  return { google: googleConfigured() };
+}
+
 export async function GET(request) {
-  const identity = await getIdentity(request);
+  const identity = await resolveAnyIdentity(request);
   if (!identity.verified) {
-    // Anonymous/public: the app boots from share.json/seed; nothing to read.
-    return json({ state: null, anonymous: true });
+    // Anonymous/public: sign-in landing; nothing to read.
+    return json({ state: null, anonymous: true, auth: authFlags() });
   }
   try {
     const rows = await sql(
@@ -42,15 +58,18 @@ export async function GET(request) {
         name: identity.name || "",
         email: identity.email || "",
         kind: identity.kind || "person",
+        provider: identity.provider || "grok",
       },
+      auth: authFlags(),
     });
   } catch {
-    return json({ error: "database unavailable" }, 500);
+    return json({ error: "database unavailable", auth: authFlags() }, 500);
   }
 }
 
 export async function PUT(request) {
-  const identity = await requireIdentity(request);
+  const google = await resolveGoogleSession(request);
+  const identity = google || (await requireIdentity(request));
   if (identity instanceof Response) return identity;
   let body;
   try {
