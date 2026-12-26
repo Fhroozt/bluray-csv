@@ -4,7 +4,8 @@
 // api.themoviedb.org. Everything here is DOM-free with injectable fetch/sleep
 // so matching, pacing, backoff and caching are unit-tested with mocked fetch.
 //
-// Matching (multi-signal scored, decision tiers — never guess):
+// Matching (multi-signal scored, decision tiers; lowest tier is an honest
+// "guessed by title" fallback, flagged in the UI — never a silent guess):
 //  - Strong IDs first: an existing/manual tmdbId is fetched by id; an IMDb
 //    id (tt…) goes through TMDB /find and bypasses search entirely.
 //    (UPC/EAN intentionally do NOT participate: TMDB has no mapping for
@@ -17,7 +18,10 @@
 //    A strong year conflict (>5y) vetoes a candidate outright (remakes).
 //    Score ≥60 with a clear margin auto-matches ("high"); 40–59 (or a tied
 //    top score) becomes a cached SUGGESTION for one-click confirm/reject;
-//    below 40 is unmatched. Box sets are scored the same way against TMDB
+//    below that, when search returned candidates at all, the most popular
+//    candidate is applied as a GUESSED match (matchSource
+//    "guessed-title-only", red "Guessed by Title" banner; zero candidates
+//    stays honestly unmatched). Box sets are scored the same way against TMDB
 //    collections first. Every outcome — including negatives, suggestions
 //    and user rejections — is cached, so re-runs never refetch decided
 //    titles; clearing the cache is the only thing that forces a refetch.
@@ -80,6 +84,105 @@ export function stripEditionSuffixes(title) {
   }
 }
 
+/* ---- Title translation / equivalence ---------------------------------
+ * Collection titles never change; this layer only widens MATCHING. Two
+ * titles are translation-equivalent when their pre-colon mains normalize
+ * equal and any subtitles are absent or generic ("The Movie" / "The
+ * Film") on both sides. Meaningful subtitles — chapters, parts, numbered
+ * sequels — are never stripped: "Dune: Chapter One" ≠ "Dune: Chapter Two"
+ * here, and a bare main title does not equivalence-match a chaptered one. */
+export function splitTitleSubtitle(title) {
+  const raw = stripEditionSuffixes(stripFormatSuffix(String(title ?? ""))).trim();
+  const idx = raw.indexOf(":");
+  if (idx < 0) return { main: raw, subtitle: "" };
+  return { main: raw.slice(0, idx).trim(), subtitle: raw.slice(idx + 1).trim() };
+}
+
+export function isGenericSubtitle(subtitle) {
+  const n = normalizeTmdbTitle(subtitle || "");
+  return n === "movie" || n === "film";
+}
+
+export function titlesEquivalentByTranslation(a, b) {
+  const qa = splitTitleSubtitle(a);
+  const cb = splitTitleSubtitle(b);
+  if (!qa.main || !cb.main) return false;
+  if (normalizeTmdbTitle(qa.main) !== normalizeTmdbTitle(cb.main)) return false;
+  const sub = (s) => (s && !isGenericSubtitle(s) ? normalizeTmdbTitle(s) : "");
+  return sub(qa.subtitle) === sub(cb.subtitle);
+}
+
+/** Extra search queries to retry (once each, miss-only) when the plain
+ *  title search found nothing scoreable: subtitle expansions for bare
+ *  titles ("F1" → "F1: The Movie" / "F1: The Film") and the pre-colon
+ *  short form for subtitle-carrying titles ("F1: The Movie" → "F1"). */
+export function titleSearchVariants(title) {
+  const base = stripEditionSuffixes(stripFormatSuffix(String(title ?? ""))).trim();
+  if (!base) return [];
+  const { main, subtitle } = splitTitleSubtitle(base);
+  const out = [];
+  const push = (v) => {
+    const t = String(v || "").trim();
+    if (!t || t.toLowerCase() === base.toLowerCase()) return;
+    if (out.some((x) => x.toLowerCase() === t.toLowerCase())) return;
+    out.push(t);
+  };
+  if (!subtitle) {
+    push(`${base}: The Movie`);
+    push(`${base}: The Film`);
+  } else {
+    push(main);
+  }
+  return out.slice(0, 2);
+}
+
+/* ---- Learned title aliases -------------------------------------------
+ * Every USER-confirmed match (suggestion confirm, manual TMDB ID save,
+ * review-queue accept) teaches normalized title → tmdbId. Future titles
+ * with the same normalized key — including the subtitle-equivalence key
+ * (F1 ≡ F1: The Movie) — auto-apply from cache with no search requests.
+ * A learned subtitle-addition pattern also prioritizes expanded-variant
+ * searches for other short titles, but those still need corroborating
+ * signals in scoring — patterns never blind-accept across films. */
+export function titleAliasKeys(title) {
+  const clean = stripEditionSuffixes(stripFormatSuffix(String(title ?? "")));
+  const full = normalizeTmdbTitle(clean);
+  const { main, subtitle } = splitTitleSubtitle(clean);
+  const mainKey = normalizeTmdbTitle(main);
+  const equiv = mainKey
+    ? subtitle && !isGenericSubtitle(subtitle)
+      ? `${mainKey}:${normalizeTmdbTitle(subtitle)}`
+      : mainKey
+    : "";
+  return [...new Set([full, equiv].filter(Boolean))];
+}
+
+export function learnTitleAlias(cache, entry, tmdbId, candidateTitle = "") {
+  if (!cache || tmdbId == null) return cache;
+  if (!cache.aliases || typeof cache.aliases !== "object") cache.aliases = {};
+  const title = entry?.title || entry?.filmTitle || "";
+  for (const k of titleAliasKeys(title)) {
+    cache.aliases[k] = { tmdbId: Number(tmdbId), fromTitle: title, candidateTitle: candidateTitle || "", at: new Date().toISOString() };
+  }
+  if (
+    candidateTitle &&
+    titlesEquivalentByTranslation(title, candidateTitle) &&
+    normalizeTmdbTitle(stripEditionSuffixes(title)) !== normalizeTmdbTitle(stripEditionSuffixes(candidateTitle))
+  ) {
+    cache.patterns = { ...(cache.patterns || {}), subtitleAddition: true };
+  }
+  return cache;
+}
+
+export function lookupTitleAlias(cache, entry) {
+  const aliases = cache?.aliases || {};
+  const keys = titleAliasKeys(entry?.title || entry?.filmTitle || "");
+  for (const k of keys) {
+    if (aliases[k]?.tmdbId != null) return { ...aliases[k], matchedKey: k, fullKey: keys[0] || "" };
+  }
+  return null;
+}
+
 export function movieSearchKey(entry) {
   return `movie:${normalizeTmdbTitle(entry.title)}|${entry.year ?? ""}`;
 }
@@ -96,13 +199,13 @@ export function tmdbImageUrl(posterPath) {
 }
 
 export function emptyTmdbCache() {
-  return { byId: {}, bySearch: {}, byCollection: {}, byImdb: {} };
+  return { byId: {}, bySearch: {}, byCollection: {}, byImdb: {}, aliases: {}, patterns: {} };
 }
 
 export function normalizeTmdbCache(raw) {
   const c = emptyTmdbCache();
   if (!raw || typeof raw !== "object") return c;
-  for (const k of ["byId", "bySearch", "byCollection", "byImdb"]) {
+  for (const k of ["byId", "bySearch", "byCollection", "byImdb", "aliases", "patterns"]) {
     if (raw[k] && typeof raw[k] === "object" && !Array.isArray(raw[k])) c[k] = raw[k];
   }
   return c;
@@ -290,7 +393,7 @@ function directorOverlap(entryDirector, candidateDirectors) {
       return { score: 8, reason: `Director surname matches (${surname})` };
     }
   }
-  return { score: 0, reason: "" };
+  return { score: 0, reason: "", mismatch: theirs.some(Boolean) };
 }
 
 function genreOverlap(entryGenres, candidateGenres) {
@@ -312,9 +415,21 @@ export function scoreMovieCandidate(entry, candidate, extra = {}) {
   const alt = entry.altTitle ? normalizeTmdbTitle(stripEditionSuffixes(entry.altTitle)) : "";
   let titleScore = 0;
   let subtitleMatch = false;
+  let translatedTitle = false;
   if (want && (ct === want || co === want || (alt && (ct === alt || co === alt)))) {
     titleScore = 40; signals.push("title");
     reasons.push(ct === want || co === want ? (ct === want ? "Exact title match" : "Exact original-title match") : "Exact Letterboxd-title match");
+  } else if (
+    titlesEquivalentByTranslation(entry.title || entry.filmTitle || "", candidate?.title || "") ||
+    (co && titlesEquivalentByTranslation(entry.title || entry.filmTitle || "", candidate.original_title || "")) ||
+    (alt && titlesEquivalentByTranslation(entry.altTitle, candidate?.title || ""))
+  ) {
+    // Differ only by a generic subtitle (": The Movie" / ": The Film") —
+    // a strong title signal, scored like an exact title. Chapter/numbered
+    // subtitles never reach here (see titlesEquivalentByTranslation).
+    translatedTitle = true;
+    titleScore = 40; signals.push("title");
+    reasons.push("Translated-title match");
   } else {
     // Subtitle extension (Python is_subtitle_extension): one title is the
     // other plus a subtitle, e.g. "Mad Max 2" / "Mad Max 2: The Road Warrior".
@@ -350,9 +465,16 @@ export function scoreMovieCandidate(entry, candidate, extra = {}) {
   }
   const dir = directorOverlap(entry.director, extra.directors || candidate?.directors || []);
   if (dir.score) { score += dir.score; signals.push("director"); reasons.push(dir.reason); }
+  else if (dir.mismatch) {
+    // Credits were actually fetched and name different director(s): when
+    // the collection knows its director, a popular wrong film must not
+    // win on popularity alone. Penalty only — never a silent veto.
+    score -= 20;
+    reasons.push("Director mismatch");
+  }
   const go = genreOverlap(entry.genres, extra.genres || candidate?.genres || []);
   if (go) { score += go; signals.push("genres"); reasons.push("Genre overlap"); }
-  return { score, titleScore, yearScore, veto, titleExact: titleScore === 40, subtitleMatch, signalsUsed: [...new Set(signals)], reasons, candidateYear: cy };
+  return { score, titleScore, yearScore, veto, titleExact: titleScore === 40, subtitleMatch, translatedTitle, signalsUsed: [...new Set(signals)], reasons, candidateYear: cy };
 }
 
 /** Rank search candidates: vetoed and title-weak ones dropped; score desc, vote_count/popularity as tie-breaks. */
@@ -410,7 +532,7 @@ export function pickMovieMatch(entry, results) {
   const decision = decideMovieMatch(ranked, entry.year ?? null);
   if (decision.tier !== "auto") return null;
   const top = decision.top;
-  return { candidate: top.candidate, confidence: decision.confidence, source: "tmdb-movie-search", score: top.score, signalsUsed: top.signalsUsed, reasons: top.reasons };
+  return { candidate: top.candidate, confidence: decision.confidence, source: "tmdb-movie-search", score: top.score, signalsUsed: top.signalsUsed, reasons: top.reasons, translatedTitle: !!top.translatedTitle };
 }
 
 export function pickCollectionMatch(entry, results) {
@@ -453,6 +575,180 @@ export function movieToCacheData(details, credits) {
   };
 }
 
+export const GUESSED_SOURCE = "guessed-title-only";
+export const GUESSED_CONFIDENCE = "guessed";
+
+/**
+ * The guessed-tier pick: the most popular candidate TMDB returned for the
+ * (format-stripped) title search — popularity first, then vote_count /
+ * vote_average, then TMDB's own relevance order. Explicitly NOT scored:
+ * by construction nothing on it met the confident/suggested bars.
+ */
+export function pickGuessedCandidate(candidates) {
+  const list = (candidates || []).filter((c) => c && c.id != null);
+  if (!list.length) return null;
+  return list
+    .map((candidate, index) => ({ candidate, index }))
+    .sort((a, b) =>
+      (b.candidate.popularity ?? 0) - (a.candidate.popularity ?? 0) ||
+      (b.candidate.vote_count ?? 0) - (a.candidate.vote_count ?? 0) ||
+      (b.candidate.vote_average ?? 0) - (a.candidate.vote_average ?? 0) ||
+      a.index - b.index)[0].candidate;
+}
+
+/** Which fields a guessed apply would fill (fill-missing only) — recorded so a reject clears exactly those. */
+export function guessedFieldsFor(entry, data) {
+  if (!entry || !data) return [];
+  const fields = [];
+  if (!entry.cover && data.posterUrl) fields.push("cover");
+  if ((!entry.genres || !entry.genres.length) && data.genres?.length) fields.push("genres");
+  if (entry.runtime == null && data.runtime) fields.push("runtime");
+  if (!entry.director && data.directors?.length) fields.push("director");
+  if (entry.year == null && data.releaseYear) fields.push("year");
+  return fields;
+}
+
+/**
+ * Undo a guessed match (Reject in the title dialog): clears exactly the
+ * fields the guess filled plus its TMDB ids/scores. Pre-existing owner
+ * data (cover, notes, year…) is untouched because the guess only filled
+ * blanks. The caller marks the search decided-rejected so re-enrichment
+ * never re-guesses this title.
+ */
+export function clearGuessedEnrichment(entry) {
+  const out = { ...entry };
+  for (const f of out.guessedFields || []) {
+    if (f === "cover") out.cover = "";
+    else if (f === "genres") out.genres = [];
+    else if (f === "runtime") out.runtime = null;
+    else if (f === "director") out.director = "";
+    else if (f === "year") out.year = null;
+  }
+  out.tmdbId = null;
+  out.tmdbVoteAverage = null;
+  out.tmdbVoteCount = null;
+  out.matchSource = "";
+  out.matchConfidence = "";
+  out.matchSignals = [];
+  out.provenance = "";
+  out.guessedFields = [];
+  return out;
+}
+
+/** Compact candidate snapshot stored in cache records for the review queue. */
+export function candidateSnapshot(candidate, scored = null, extra = {}) {
+  return {
+    tmdbId: candidate?.id ?? null,
+    title: candidate?.title || candidate?.original_title || "",
+    year: candidateYear(candidate),
+    posterUrl: tmdbImageUrl(candidate?.poster_path),
+    score: scored?.score ?? null,
+    signalsUsed: scored?.signalsUsed || ["title"],
+    confidence: scored ? (scored.score >= SCORE_AUTO_MIN ? "high" : scored.score >= SCORE_SUGGEST_MIN ? "medium" : "low") : "guessed",
+    voteAverage: candidate?.vote_average ?? extra.voteAverage ?? null,
+    voteCount: candidate?.vote_count ?? null,
+    runtime: extra.runtime ?? candidate?.runtime ?? null,
+    directors: extra.directors || [],
+    ...(scored?.translatedTitle ? { translatedTitle: true } : {}),
+  };
+}
+
+function snapshotFromCacheData(tmdbId, entry, data) {
+  return {
+    tmdbId: Number(tmdbId),
+    title: data?.title || "",
+    year: data?.releaseYear ?? null,
+    posterUrl: data?.posterUrl || "",
+    score: null,
+    signalsUsed: entry?.matchSignals?.length ? entry.matchSignals : ["title"],
+    confidence: entry?.matchConfidence || "guessed",
+    voteAverage: data?.voteAverage ?? entry?.tmdbVoteAverage ?? null,
+    voteCount: data?.voteCount ?? entry?.tmdbVoteCount ?? null,
+    runtime: data?.runtime ?? null,
+    directors: data?.directors || [],
+  };
+}
+
+/**
+ * The bulk review queue: every entry still needing a TMDB decision —
+ * guessed-by-title, medium suggestions, unmatched with stored candidates.
+ * User-decided titles (confirmed/rejected cache records) never appear.
+ */
+export function buildReviewQueue(entries, cache) {
+  const items = [];
+  const bySearch = cache?.bySearch || {};
+  for (const entry of entries || []) {
+    const key = movieSearchKey(entry);
+    const rec = bySearch[key];
+    if (rec?.decided === "rejected") continue;
+    if (entry.matchSource === GUESSED_SOURCE) {
+      if (rec?.decided === "confirmed") continue;
+      let candidates = Array.isArray(rec?.candidates) && rec.candidates.length ? rec.candidates : null;
+      if (!candidates && entry.tmdbId != null) {
+        const data = cache?.byId?.[String(entry.tmdbId)]?.data;
+        candidates = [data ? snapshotFromCacheData(entry.tmdbId, entry, data) : {
+          tmdbId: Number(entry.tmdbId), title: "", year: entry.year ?? null,
+          posterUrl: entry.cover || "", score: null,
+          signalsUsed: entry.matchSignals?.length ? entry.matchSignals : ["title"],
+          confidence: GUESSED_CONFIDENCE, voteAverage: entry.tmdbVoteAverage ?? null,
+          voteCount: entry.tmdbVoteCount ?? null, runtime: entry.runtime ?? null, directors: [],
+        }];
+      }
+      if (candidates?.length) items.push({ entry, kind: "guessed", key, candidates: candidates.slice(0, 3) });
+      continue;
+    }
+    if (rec?.decided === "confirmed") continue;
+    if (rec?.suggestion && rec.suggestion.tmdbId != null) {
+      let candidates = Array.isArray(rec.candidates) && rec.candidates.length ? rec.candidates : null;
+      if (!candidates) {
+        const s = rec.suggestion;
+        candidates = [
+          { tmdbId: s.tmdbId, title: s.title || "", year: s.year ?? null, posterUrl: s.posterUrl || "", score: s.score ?? null, signalsUsed: s.signalsUsed || ["title"], confidence: "medium", voteAverage: null, voteCount: null, runtime: null, directors: [] },
+          ...(s.runnerUp ? [{ tmdbId: s.runnerUp.tmdbId, title: s.runnerUp.title || "", year: s.runnerUp.year ?? null, posterUrl: "", score: s.runnerUp.score ?? null, signalsUsed: s.signalsUsed || ["title"], confidence: "medium", voteAverage: null, voteCount: null, runtime: null, directors: [] }] : []),
+        ];
+      }
+      items.push({ entry, kind: "suggestion", key, candidates: candidates.slice(0, 3) });
+      continue;
+    }
+    if (Array.isArray(rec?.candidates) && rec.candidates.length && (rec.reason === "title-mismatch" || rec.reason === "year-conflict")) {
+      items.push({ entry, kind: "unmatched", key, candidates: rec.candidates.slice(0, 3) });
+    }
+  }
+  return items;
+}
+
+/** Best (highest-scored) candidate of a queue item, else the first. */
+export function reviewBestCandidate(item) {
+  const list = item?.candidates || [];
+  if (!list.length) return null;
+  return [...list].sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity))[0];
+}
+
+/** Queue items whose best candidate scores at/above the threshold. */
+export function reviewItemsAtOrAbove(queue, threshold) {
+  return (queue || []).filter((item) => {
+    const best = reviewBestCandidate(item);
+    return best && best.score != null && best.score >= threshold;
+  });
+}
+
+/**
+ * Reject a queue item: clears a guessed fill surgically (pre-existing
+ * data preserved), records decided-unmatched under both search keys so
+ * re-enrichment/re-imports never re-ask. Returns the updated entry.
+ */
+export function rejectReviewMatch(entry, cache, now = () => new Date().toISOString()) {
+  const cleared = entry?.matchSource === GUESSED_SOURCE ? clearGuessedEnrichment(entry) : { ...entry };
+  if (cache) {
+    cache.bySearch = cache.bySearch || {};
+    for (const k of [movieSearchKey(entry), collectionSearchKey(entry)]) {
+      const prev = cache.bySearch[k] || { fetchedAt: now(), tmdbId: null, matchSource: "", matchConfidence: "" };
+      cache.bySearch[k] = { ...prev, tmdbId: null, collectionId: null, posterUrl: "", matchSource: "", matchConfidence: "", suggestion: null, candidates: null, guessed: false, decided: "rejected", fetchedAt: now() };
+    }
+  }
+  return cleared;
+}
+
 /**
  * Fill only missing enrichment fields. Never touches title, studio, price,
  * retailer, personalNote, comment, dateAdded or any other owner data.
@@ -477,6 +773,9 @@ export function applyEnrichment(entry, data, match = {}) {
   if (match.confidence) out.matchConfidence = match.confidence;
   if (Array.isArray(match.signalsUsed) && match.signalsUsed.length) out.matchSignals = [...match.signalsUsed];
   if (match.tmdbId != null || match.source) out.provenance = "tmdb";
+  // Any non-guessed match (confident, confirmed, manual) supersedes a
+  // previous guess: the guessed-fields list no longer applies.
+  if (match.source && match.source !== GUESSED_SOURCE) out.guessedFields = [];
   return out;
 }
 
@@ -505,7 +804,7 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
       confidence: entry.matchConfidence || "high",
       signalsUsed: entry.matchSignals?.length ? entry.matchSignals : ["tmdbId"],
     });
-    return { entry: updated, matched: true, fromCache: !fetched };
+    return { entry: updated, matched: true, fromCache: !fetched, matchedVia: "id" };
   }
 
   // 1b) Strong IMDb id: /find bypasses search entirely. (UPC/EAN have no
@@ -522,7 +821,30 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
     const { data, fetched } = await fetchMovieRecord(client, cache, tmdbId, now);
     cache.bySearch[movieSearchKey(entry)] = { fetchedAt: now(), tmdbId, matchSource: "tmdb-find-imdb", matchConfidence: "high", signalsUsed: ["imdbId"] };
     const updated = applyEnrichment(entry, data, { tmdbId, source: "tmdb-find-imdb", confidence: "high", signalsUsed: ["imdbId"] });
-    return { entry: updated, matched: true, fromCache: Boolean(hit) && !fetched };
+    return { entry: updated, matched: true, fromCache: Boolean(hit) && !fetched, matchedVia: "id" };
+  }
+
+  // 1c) Learned alias: a user-confirmed title→tmdbId mapping (including
+  //     the subtitle-equivalence key). Applies from cache — zero search
+  //     requests when the by-id record is already cached. A >5y conflict
+  //     with cached release year means a same-title remake: fall through
+  //     to normal scoring instead of blindly applying the alias.
+  const alias = lookupTitleAlias(cache, entry);
+  if (alias) {
+    const cachedData = cache.byId?.[String(alias.tmdbId)]?.data;
+    const yearConflict = entry.year != null && cachedData?.releaseYear != null && Math.abs(cachedData.releaseYear - entry.year) > 5;
+    if (!yearConflict) {
+      const { data, fetched } = await fetchMovieRecord(client, cache, alias.tmdbId, now);
+      const signalsUsed = ["title"];
+      if (entry.year != null && data.releaseYear != null && Math.abs(data.releaseYear - entry.year) <= 1) signalsUsed.push("year");
+      const translatedTitle = alias.matchedKey !== alias.fullKey;
+      cache.bySearch[movieSearchKey(entry)] = {
+        fetchedAt: now(), tmdbId: Number(alias.tmdbId), matchSource: "learned-alias",
+        matchConfidence: "high", signalsUsed, via: "alias", ...(translatedTitle ? { translatedTitle: true } : {}),
+      };
+      const updated = applyEnrichment(entry, data, { tmdbId: Number(alias.tmdbId), source: "learned-alias", confidence: "high", signalsUsed });
+      return { entry: updated, matched: true, fromCache: !fetched, matchedVia: "alias" };
+    }
   }
 
   // 2) Box sets/collections: TMDB collection search first (its own poster).
@@ -563,6 +885,25 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
   //    hint is exactly the missing signal that kept it below auto tier.
   //    User decisions (confirmed/rejected) are never re-opened.
   const key = movieSearchKey(entry);
+  // Lowest tier ("guessed by title"): search returned candidates but none
+  // met the confident or suggestion bars. Apply the most popular hit,
+  // flagged honestly (red banner in the UI) and recorded verbatim so a
+  // later Change/Reject in the title dialog can undo exactly this.
+  const applyGuessed = async (candidate, snapshots = null) => {
+    const { data } = await fetchMovieRecord(client, cache, candidate.id, now);
+    const guessedFields = guessedFieldsFor(entry, data);
+    cache.bySearch[key] = {
+      fetchedAt: now(), tmdbId: candidate.id,
+      matchSource: GUESSED_SOURCE, matchConfidence: GUESSED_CONFIDENCE,
+      signalsUsed: ["title"], guessed: true,
+      candidates: snapshots && snapshots.length ? snapshots : [candidateSnapshot(candidate, null, { voteAverage: data?.voteAverage ?? null })],
+    };
+    const updated = applyEnrichment(entry, data, {
+      tmdbId: candidate.id, source: GUESSED_SOURCE, confidence: GUESSED_CONFIDENCE, signalsUsed: ["title"],
+    });
+    updated.guessedFields = guessedFields;
+    return { entry: updated, matched: true, guessed: true, fromCache: false, reason: "guessed-title-only", matchedVia: "guessed" };
+  };
   const effectiveYear = entry.year ?? hint?.year ?? null;
   const scoringEntry = { ...entry, year: effectiveYear, altTitle: hint?.title || "" };
   const guard = (e) => { if (e instanceof TmdbAuthError) throw e; };
@@ -607,6 +948,30 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
   const rawFirst = await client.searchMovies(query, effectiveYear);
   let ranked = rankMovieCandidates(scoringEntry, rawFirst);
   let rawSecond = [];
+  const expansionRaw = [];
+  const runExpansion = async () => {
+    if (ranked.length) return;
+    // Title translation retry (miss-only, bounded): expanded variants —
+    // "F1" → "F1: The Movie" / "F1: The Film", or the pre-colon short form
+    // of a subtitle-carrying title. Each variant is searched year-filtered
+    // first, then unfiltered once, stopping at the first scoreable hit.
+    // The final outcome is cached under the plain title key below, so a
+    // re-run replays with zero requests.
+    for (const variant of titleSearchVariants(query)) {
+      const r1 = await client.searchMovies(variant, effectiveYear);
+      expansionRaw.push(...r1);
+      ranked = rankMovieCandidates(scoringEntry, r1);
+      if (!ranked.length && effectiveYear != null) {
+        const r2 = await client.searchMovies(variant, null);
+        expansionRaw.push(...r2);
+        ranked = rankMovieCandidates(scoringEntry, r2);
+      }
+      if (ranked.length) break;
+    }
+  };
+  // A learned subtitle-addition pattern prioritizes expanded variants
+  // for other short titles — corroboration still comes from scoring.
+  if (!ranked.length && cache.patterns?.subtitleAddition) await runExpansion();
   if (!ranked.length && effectiveYear != null) {
     // The year-filtered search can hide a ±1-year catalogue entry (or a
     // same-title film under a different year); retry unfiltered once and
@@ -614,12 +979,19 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
     rawSecond = await client.searchMovies(query, null);
     ranked = rankMovieCandidates(scoringEntry, rawSecond);
   }
+  if (!ranked.length) await runExpansion();
   if (!ranked.length) {
     const viaCollection = await collectionFallback(query);
-    if (viaCollection) return { entry: viaCollection, matched: true, fromCache: false };
+    if (viaCollection) return { entry: viaCollection, matched: true, fromCache: false, matchedVia: "score" };
+    // Candidates exist but none scored (all vetoed/dissimilar): guess the
+    // most popular rather than leaving the title bare. Zero candidates
+    // (rawAll empty) stays honestly unmatched below.
+    const rawPool = [...rawFirst, ...rawSecond, ...expansionRaw];
+    const guess = pickGuessedCandidate(rawPool);
+    if (guess) return applyGuessed(guess, [...new Map(rawPool.filter((c) => c?.id != null).map((c) => [c.id, candidateSnapshot(c, null)])).values()].slice(0, 3));
     // Reason bucket: no results at all vs results whose titles don't match
     // vs title-matching results all vetoed on film year.
-    const rawAll = [...rawFirst, ...rawSecond];
+    const rawAll = rawPool;
     const reason = !rawAll.length ? "no-candidates"
       : rawAll.some((c) => scoreMovieCandidate(scoringEntry, c, {}).titleScore >= 10) ? "year-conflict"
       : "title-mismatch";
@@ -639,7 +1011,7 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
     } catch (e) { guard(e); extras[s.candidate.id] = {}; }
   }
   ranked = rankMovieCandidates(scoringEntry, ranked.map((s) => s.candidate), extras);
-  for (const s of ranked.slice(0, 2)) {
+  for (const s of ranked.slice(0, entry.director ? 3 : 2)) {
     try {
       const credits = await client.getCredits(s.candidate.id);
       creditsById[s.candidate.id] = credits;
@@ -661,15 +1033,19 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
         confidence: "medium",
         signalsUsed: top.signalsUsed,
         reasons: top.reasons,
+        ...(top.translatedTitle ? { translatedTitle: true } : {}),
         runnerUp: second ? { tmdbId: second.candidate.id, title: second.candidate.title || "", year: second.candidateYear, score: second.score } : null,
       };
-      cache.bySearch[key] = { fetchedAt: now(), tmdbId: null, matchSource: "", matchConfidence: "", suggestion, signalsUsed: top.signalsUsed, reason: "ambiguous" };
+      cache.bySearch[key] = { fetchedAt: now(), tmdbId: null, matchSource: "", matchConfidence: "", suggestion, signalsUsed: top.signalsUsed, reason: "ambiguous", candidates: ranked.slice(0, 3).map((s) => candidateSnapshot(s.candidate, s, { ...extras[s.candidate.id], voteAverage: detailsById[s.candidate.id]?.vote_average ?? null })) };
       return { entry, matched: false, fromCache: false, suggestion, reason: "ambiguous" };
     }
     const viaCollection = await collectionFallback(query);
-    if (viaCollection) return { entry: viaCollection, matched: true, fromCache: false };
+    if (viaCollection) return { entry: viaCollection, matched: true, fromCache: false, matchedVia: "score" };
+    // Below suggestion tier with candidates in hand: guessed fallback.
+    const guess = pickGuessedCandidate(ranked.map((s) => s.candidate));
+    if (guess) return applyGuessed(guess, ranked.slice(0, 3).map((s) => candidateSnapshot(s.candidate, s, { ...extras[s.candidate.id], voteAverage: detailsById[s.candidate.id]?.vote_average ?? null })));
     const reason = decision.reason || "title-mismatch";
-    cache.bySearch[key] = { fetchedAt: now(), tmdbId: null, matchSource: "", matchConfidence: "", reason };
+    cache.bySearch[key] = { fetchedAt: now(), tmdbId: null, matchSource: "", matchConfidence: "", reason, candidates: ranked.slice(0, 3).map((s) => candidateSnapshot(s.candidate, s, { ...extras[s.candidate.id], voteAverage: detailsById[s.candidate.id]?.vote_average ?? null })) };
     return { entry, matched: false, fromCache: false, reason };
   }
   const winnerId = top.candidate.id;
@@ -680,10 +1056,10 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
     data = movieToCacheData(details, credits);
     cache.byId[String(winnerId)] = { fetchedAt: now(), data };
   }
-  cache.bySearch[key] = { fetchedAt: now(), tmdbId: winnerId, matchSource: "tmdb-movie-search", matchConfidence: decision.confidence || "high", signalsUsed: top.signalsUsed };
+  cache.bySearch[key] = { fetchedAt: now(), tmdbId: winnerId, matchSource: "tmdb-movie-search", matchConfidence: decision.confidence || "high", signalsUsed: top.signalsUsed, via: "score", ...(top.translatedTitle ? { translatedTitle: true } : {}) };
   if (hint?.year != null && entry.year == null) cache.bySearch[key].hintYear = hint.year;
   const updated = applyEnrichment(entry, data, { tmdbId: winnerId, source: "tmdb-movie-search", confidence: decision.confidence || "high", signalsUsed: top.signalsUsed });
-  return { entry: updated, matched: true, fromCache: false };
+  return { entry: updated, matched: true, fromCache: false, matchedVia: "score" };
 }
 
 /**
@@ -694,7 +1070,7 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
  */
 export async function enrichCollection(entries, client, cache, { onProgress, shouldCancel, onCache, now, hintsById = {} } = {}) {
   const updated = [...entries];
-  const summary = { total: entries.length, matched: 0, cached: 0, suggested: 0, unmatched: 0, errors: 0, cancelled: false, authError: null, processed: 0, reasons: {} };
+  const summary = { total: entries.length, matched: 0, cached: 0, suggested: 0, guessed: 0, unmatched: 0, matchedById: 0, matchedByAlias: 0, matchedByScore: 0, errors: 0, cancelled: false, authError: null, processed: 0, reasons: {} };
   for (let i = 0; i < entries.length; i++) {
     if (shouldCancel?.()) {
       summary.cancelled = true;
@@ -706,7 +1082,13 @@ export async function enrichCollection(entries, client, cache, { onProgress, sho
       updated[i] = r.entry;
       summary.processed++;
       if (r.fromCache) summary.cached++;
-      else if (r.matched) summary.matched++;
+      else if (r.guessed) summary.guessed++;
+      else if (r.matched) {
+        summary.matched++;
+        if (r.matchedVia === "id") summary.matchedById++;
+        else if (r.matchedVia === "alias") summary.matchedByAlias++;
+        else if (r.matchedVia === "score") summary.matchedByScore++;
+      }
       else if (r.suggestion) summary.suggested++;
       else summary.unmatched++;
       if (!r.matched) {

@@ -228,7 +228,7 @@ test("batch: cancellation keeps processed titles; auth error stops the batch", a
   assert.equal(stopped.summary.processed, 1);
 });
 
-test("±1 year tolerance: unique near-year candidate with runtime support auto-matches; ambiguous/remake stay unmatched", async () => {
+test("±1 year tolerance: unique near-year candidate with runtime support auto-matches; tie suggests; vetoed remake falls to guessed tier", async () => {
   const film1947 = { title: "Old Film", year: 1947, cover: "", genres: [], runtime: 96, director: "", rating: null, discs: { bluray: 1, dvd: 0 } };
   const nearHandler = (results) => (url) => {
     // Simulate TMDB's year filter hiding the ±1 catalogue entry.
@@ -257,7 +257,11 @@ test("±1 year tolerance: unique near-year candidate with runtime support auto-m
   assert.ok(r2.suggestion, "tie surfaces as a suggestion for the user to decide");
   const h3 = harness(nearHandler([{ id: 777, title: "Old Film", release_date: "2020-01-01" }]));
   const r3 = await enrichEntry(film1947, h3.client(), emptyTmdbCache());
-  assert.equal(r3.matched, false, "same-title remake years away is vetoed");
+  // The 2020 remake is vetoed from confident/suggestion tiers — but the
+  // guessed-by-title fallback then applies it, flagged (spec: lowest tier).
+  assert.equal(r3.guessed, true, "vetoed remake is guessed, not silently unmatched");
+  assert.equal(r3.entry.matchSource, "guessed-title-only");
+  assert.equal(r3.entry.tmdbId, 777);
   assert.equal(r3.suggestion, undefined);
 });
 
@@ -445,7 +449,7 @@ test("collection fallback: movie search empty → exact collection name fills th
   assert.equal(h.calls.length, before, "fallback outcome cached — repeat run refetches nothing");
 });
 
-test("batch summary carries plain unmatched reasons by bucket", async () => {
+test("batch summary carries plain unmatched reasons by bucket (dissimilar-only now guesses)", async () => {
   const h = harness((url) => {
     if (url.includes("/search/movie")) {
       if (url.includes("Nowhere")) return fakeResponse(200, { results: [] });
@@ -453,6 +457,8 @@ test("batch summary carries plain unmatched reasons by bucket", async () => {
       return fakeResponse(200, { results: [] });
     }
     if (url.includes("/search/collection")) return fakeResponse(200, { results: [] });
+    if (url.includes("/movie/909/credits")) return fakeResponse(200, { crew: [] });
+    if (url.includes("/movie/909")) return fakeResponse(200, { id: 909, title: "Something Else Entirely", poster_path: "/x.jpg", genres: [], runtime: 90, release_date: "2000-01-01" });
     return fakeResponse(404, {});
   });
   const entries = [
@@ -460,9 +466,12 @@ test("batch summary carries plain unmatched reasons by bucket", async () => {
     { id: "b", title: "Totally Different", year: 2001, cover: "", genres: [], runtime: null, director: "", rating: null, discs: { bluray: 1, dvd: 0 } },
   ];
   const { summary } = await enrichCollection(entries, h.client(), emptyTmdbCache(), {});
-  assert.equal(summary.unmatched, 2);
+  // Zero candidates stays unmatched; a dissimilar-only result set is now
+  // the guessed-by-title tier instead of a title-mismatch dead end.
+  assert.equal(summary.unmatched, 1);
+  assert.equal(summary.guessed, 1);
   assert.equal(summary.reasons["no-candidates"], 1);
-  assert.equal(summary.reasons["title-mismatch"], 1);
+  assert.equal(summary.reasons["title-mismatch"], undefined);
 });
 
 test("batch persistence: onCache fires per title (incremental), second full run makes ZERO requests", async () => {

@@ -7,6 +7,7 @@
 //  - comma / semicolon / tab / pipe delimiters (European Excel uses ";")
 
 import { mapHeaders, normalizeEntry } from "./model.js";
+import { normalizeHeaderKey } from "./model.js";
 
 export function sniffDelimiter(firstLine) {
   let best = ",";
@@ -77,11 +78,23 @@ export function parseCsvRows(text) {
 }
 
 /**
+ * The tmdbID/imdbID export shape (e.g. files named bluray.csv / 4k.csv from
+ * TMDB-oriented collection tools): tmdbID, imdbID, Title, Year, Directors,
+ * Review. Detected by header signature so previews can label the source
+ * and the filename can supply the edition (Blu-ray vs 4K) — the file has
+ * no format column and its titles carry no format suffixes.
+ */
+export function detectTmdbExportHeaders(header) {
+  const keys = new Set((header || []).map(normalizeHeaderKey));
+  return keys.has("tmdbid") && keys.has("imdbid") && keys.has("title") && keys.has("directors") && keys.has("year");
+}
+
+/**
  * Turn parsed rows (arrays of cells) into entries.
  * Never throws on ragged input: short rows are padded, long rows truncated,
  * title-less rows counted as skipped, unknown columns reported.
  */
-export function recordsFromRows(rows, { source = "import" } = {}) {
+export function recordsFromRows(rows, { source = "import", formatHint = "" } = {}) {
   const issues = [];
   if (!rows || rows.length < 1) {
     return { entries: [], skipped: 0, warnings: ["The file is empty."], unknownColumns: [], mappedColumns: [], missingCore: ["title"] };
@@ -120,7 +133,7 @@ export function recordsFromRows(rows, { source = "import" } = {}) {
         skipped++;
         continue;
       }
-      entries.push(normalizeEntry(raw, { source }));
+      entries.push(normalizeEntry(raw, { source, formatHint }));
       continue;
     }
     if (cells.length !== header.length) ragged++;
@@ -132,7 +145,7 @@ export function recordsFromRows(rows, { source = "import" } = {}) {
       skipped++;
       continue;
     }
-    entries.push(normalizeEntry(raw, { source }));
+    entries.push(normalizeEntry(raw, { source, formatHint }));
   }
 
   if (unknown.length) issues.push(`Ignored unrecognized columns: ${unknown.join(", ")}.`);
@@ -149,6 +162,8 @@ export function recordsFromRows(rows, { source = "import" } = {}) {
     unknownColumns: unknown,
     mappedColumns: [...present],
     missingCore,
+    sourceKind: detectTmdbExportHeaders(header) ? "tmdb-export" : "collection",
+    formatHint,
   };
 }
 

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="A private, browser-local Blu-ray & 4K collection explorer: Home favourites, a searchable Library, and collection Stats. Import a blu-ray.com CSV or .xlsx export." />
-    <title>Blu-ray Collection — Home · Library · Stats</title>
+    <meta name="description" content="Collect-a-tive — a private Blu-ray & 4K collection explorer: Home favourites, a searchable Library, and collection Stats. Your collection is saved in your private database; import a blu-ray.com CSV or .xlsx export." />
+    <title>Collect-a-tive — Home · Library · Stats</title>
   </head>
   <body>
     <header class="topbar">
@@ -12,7 +12,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3.8M12 17.2V21M3 12h3.8M17.2 12H21"/></svg>
         </span>
-        <span class="brand-name">Blu-ray Collection</span>
+        <span class="brand-name">Collect-a-tive</span>
       </div>
       <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
       <nav class="tabs" role="tablist" aria-label="Collection views">
@@ -36,7 +36,7 @@
       <!-- HOME -->
       <section id="view-home" role="tabpanel" aria-labelledby="tab-home">
         <div class="hero">
-          <div class="avatar" id="profile-avatar" aria-hidden="true">F</div>
+          <div class="avatar" id="profile-avatar" aria-hidden="true"><img id="profile-avatar-img" alt="" hidden referrerpolicy="no-referrer" /><span id="profile-avatar-initials">F</span></div>
           <div class="hero-text">
             <h1 id="profile-name">Fhroozt&rsquo;s collection</h1>
             <p id="profile-tagline" class="tagline">Blu-ray &amp; 4K, lovingly catalogued.</p>
@@ -44,6 +44,18 @@
             <form id="profile-form" hidden>
               <label>Display name <input name="name" type="text" maxlength="60" /></label>
               <label>Tagline <input name="tagline" type="text" maxlength="120" /></label>
+              <label>Profile picture <input type="file" id="avatar-file" accept="image/*" /></label>
+              <label>…or paste an image link
+                <span class="avatar-url-row">
+                  <input type="url" id="avatar-url" placeholder="https://example.org/photo.jpg" inputmode="url" />
+                  <button type="button" class="btn btn-sm btn-ghost" id="avatar-url-btn">Use link</button>
+                </span>
+              </label>
+              <div class="avatar-actions">
+                <button type="button" class="btn btn-sm btn-ghost" id="avatar-remove-btn" hidden>Remove picture</button>
+              </div>
+              <p class="hint" id="avatar-status" role="status"></p>
+              <p class="hint">Uploaded photos up to 2 MB are resized to at most 512 × 512 in your browser and saved with your profile (database + sharing with friends). Without a picture, your initials are shown.</p>
               <button type="submit" class="btn btn-sm">Save profile</button>
             </form>
           </div>
@@ -97,6 +109,7 @@
           <label>Studio <select id="filter-studio"><option value="">All studios</option></select></label>
           <label>Country <select id="filter-country"><option value="">All countries</option></select></label>
           <label class="check"><input type="checkbox" id="filter-favs" /> Favourites only</label>
+          <label class="check"><input type="checkbox" id="filter-review" /> Needs review</label>
           <label>Sort
             <select id="sort-select">
               <option value="title">Title A–Z</option>
@@ -128,12 +141,35 @@
           <label class="check"><input type="checkbox" id="export-with-prices" /> Include purchase prices in export</label>
           <button type="button" class="btn btn-ghost" data-action="export-csv">Export collection as CSV</button>
           <button type="button" class="btn btn-ghost" data-action="open-tmdb" title="Fill covers, genres and runtime from TMDB using your own free token">Enrich from TMDB…</button>
+          <button type="button" class="btn btn-ghost" data-action="open-review">Review matches <span id="review-count" class="field-hint"></span></button>
           <span class="spacer"></span>
           <button type="button" class="btn btn-ghost btn-sm" data-action="reset-demo">Reset demo collection</button>
           <button type="button" class="btn btn-danger-ghost btn-sm" data-action="clear-all">Clear everything</button>
         </div>
         <p class="hint">Export never includes prices unless the box above is ticked for that export. Your collection is saved to your private database and kept as a working copy in this browser.</p>
         <p id="export-note" class="import-result" role="status" aria-live="polite"></p>
+
+        <section id="review-panel" class="review-panel" hidden tabindex="0" aria-label="TMDB match review queue">
+          <div class="review-head">
+            <h3>Review TMDB matches</h3>
+            <span id="review-progress" class="field-hint" aria-live="polite"></span>
+            <span class="spacer"></span>
+            <button type="button" class="btn btn-sm" data-action="review-confirm-guessed">Confirm all guessed</button>
+            <label class="review-threshold">Score ≥ <input type="range" id="review-threshold" min="40" max="100" step="5" value="60" aria-label="Confidence score threshold" /> <span id="review-threshold-count"></span></label>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="review-confirm-threshold">Confirm those</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="review-close">Close</button>
+          </div>
+          <div id="review-item"></div>
+          <div class="review-manual">
+            <label>TMDB ID <input type="text" id="review-manual-id" inputmode="numeric" placeholder="e.g. 329865" aria-label="Manual TMDB ID" /></label>
+            <button type="button" class="btn btn-sm btn-ghost" data-action="review-manual-id">Apply ID</button>
+            <label>Search TMDB <input type="text" id="review-search-input" placeholder="Title to search" aria-label="Search TMDB by title" /></label>
+            <button type="button" class="btn btn-sm btn-ghost" data-action="review-manual-search">Search</button>
+          </div>
+          <p class="field-hint">← → candidate · ↑ ↓ item · Enter/Y accept · N reject · ? shortcuts</p>
+          <p id="review-help" class="hint" hidden>Keyboard: ←/→ move between candidates for this title, ↑/↓ move between titles, Enter or Y accepts the focused candidate, N rejects this title&rsquo;s match (decided-unmatched, remembered). Decisions save immediately; manually confirmed matches win forever.</p>
+          <p id="review-status" class="import-result" role="status" aria-live="polite"></p>
+        </section>
 
         <p id="library-count" class="count-line" aria-live="polite"></p>
         <div id="library-grid" class="card-grid"></div>
@@ -199,6 +235,7 @@
           <p class="hint">A friend&rsquo;s <code>.json</code> share file (made in Settings → Share with friends below) opens here as a read-only guest view — your own collection in this browser is not touched. Use &ldquo;Back to my collection&rdquo; in the banner to return.</p>
           <p id="share-open-status" class="import-result" role="status" aria-live="polite"></p>
         </div>
+
       </div>
 
       <div class="settings-block" id="prices-settings">
@@ -243,7 +280,7 @@
         </div>
         <p id="tmdb-progress" class="hint" role="status" aria-live="polite" hidden></p>
         <div id="tmdb-suggestions"></div>
-        <p class="hint">Enrichment fills only missing gaps (poster covers — including box-set artwork via TMDB collections — genres, runtime, directors, year): your titles, studios, prices, notes and dates are never overwritten. Matches are scored on title, film year, runtime, director and genres together (a stored TMDB or IMDb id bypasses search entirely): strong matches apply automatically, close calls appear below as suggestions for you to confirm or reject — your decision is remembered and wins over later auto-matching, including after CSV re-imports. Results are cached locally (by TMDB id and by search, in this browser only) and saved after every title, so a cancelled run resumes where it stopped and re-running enrichment fetches <strong>only</strong> titles with no cache entry yet — a second run on the same collection makes no TMDB requests at all. Clearing the cache above is the only thing that forces a refetch. Re-importing a CSV never loses enrichment: blanks in the file preserve what enrichment (or you) already stored.</p>
+        <p class="hint">Fills missing covers, genres, runtime, directors and year from TMDB — your titles, prices and notes are never overwritten. Strong matches apply automatically; close calls appear below as suggestions to confirm or reject. Results are cached, so re-runs don&rsquo;t refetch.</p>
       </div>
 
       <div class="settings-block" id="share-settings">
@@ -318,6 +355,13 @@
           <span class="spacer"></span>
           <button type="button" class="btn btn-ghost" data-action="close-dialog">Cancel</button>
           <button type="submit" class="btn">Save title</button>
+        </div>
+        <div id="tmdb-guessed-box" class="notice notice-warn" hidden>
+          <p><strong>Guessed by Title.</strong> Guessed from the title&rsquo;s most popular result — may be the wrong film. Correct the TMDB ID above and fetch again, or reject the guess.</p>
+          <div class="notice-actions">
+            <button type="button" class="btn btn-sm" data-action="tmdb-change-match">Change match</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-action="tmdb-reject-guess">Reject match</button>
+          </div>
         </div>
         <p id="tmdb-one-status" class="hint" role="status" aria-live="polite"></p>
       </form>

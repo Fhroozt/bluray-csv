@@ -13,6 +13,7 @@
 //    watch log (per-watch dates/titles/ratings) is never copied.
 
 import { emptyEntry, normalizeCurrency } from "./model.js";
+import { sanitizeAvatar } from "./profile.js";
 
 export const SHARE_KIND = "bluray-share";
 export const SHARE_VERSION = 1;
@@ -81,6 +82,9 @@ export function buildShareSnapshot(state, { includePrices = false, includeNotes 
     profile: {
       name: state?.profile?.name || "My collection",
       tagline: state?.profile?.tagline || "",
+      // The owner intends friends to see their picture: a resized data URL
+      // travels with the snapshot (already small); absence means initials.
+      avatarUrl: sanitizeAvatar(state?.profile?.avatarUrl),
     },
     currency: normalizeCurrency(state?.currency),
     entries: entries.map((e) => sanitizedEntry(e, { includePrices: pricesAllowed, includeNotes })),
@@ -121,6 +125,7 @@ export function parseShareSnapshot(raw) {
     profile: {
       name: String(data.profile?.name || "Shared collection").slice(0, 60),
       tagline: String(data.profile?.tagline || "").slice(0, 120),
+      avatarUrl: sanitizeAvatar(data.profile?.avatarUrl),
     },
     currency: normalizeCurrency(data.currency),
     entries,

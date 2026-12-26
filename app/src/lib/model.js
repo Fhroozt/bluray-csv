@@ -26,7 +26,7 @@ const ALIASES = {
   digitalCopy: ["digitalcopy", "digitalcopies", "digital"],
   dateAdded: ["dateadded", "addeddate", "added"],
   watched: ["watched", "seen", "viewed"],
-  comment: ["comment", "comments", "notes", "note", "memo"],
+  comment: ["comment", "comments", "notes", "note", "memo", "review"],
   retailer: ["retailer", "store", "vendor", "shop", "purchasedfrom"],
   // Personal note is distinct from blu-ray.com's own Comment column (kept as `comment`).
   personalNote: ["mynote", "personalnote", "privatenote", "description", "whyiboughtit", "whyi boughtit".replace(" ", ""), "whyilikeit", "personaldescription"],
@@ -98,17 +98,48 @@ export function trailingFormatTokens(title) {
 }
 
 /** Format detection mirrors the Python pipeline (src/br2lb/titles.py). */
-export function detectFormat({ title = "", formatValue = "", blurayDiscs = 0, dvdDiscs = 0 } = {}) {
+/**
+ * Filename format hint for exports that carry the edition in the file name
+ * rather than a column (e.g. "bluray(1).csv" vs "4k(2).csv", or a repo's
+ * output/bluray.csv + output/4k.csv). Token-based so "4k-rip.csv" counts.
+ */
+export function formatHintFromFileName(name) {
+  const base = String(name || "").split(/[\\/]/).pop().toLowerCase();
+  if (/(^|[^a-z0-9])uhd([^a-z0-9]|$)|(^|[^a-z0-9])4k([^a-z0-9]|$)/.test(base)) return "4K UHD";
+  if (/bluray|blu-ray/.test(base)) return "Blu-ray";
+  return "";
+}
+
+const STRONG_FORMAT_SOURCES = new Set(["column", "title", "filename"]);
+export function isStrongFormatSource(source) {
+  return STRONG_FORMAT_SOURCES.has(source || "");
+}
+
+/**
+ * Format detection with provenance. Priority: explicit Format column >
+ * title suffix ("Movie (4K)") > filename hint (tmdbID/imdbID exports) >
+ * disc-count inference > Blu-ray default. The source matters for matching:
+ * two strong-but-different formats are different editions and must not
+ * merge (see findExistingEntry), while a weak default yields to any
+ * stronger signal on re-import (see mergeImportedInto).
+ */
+export function detectFormatWithSource({ title = "", formatValue = "", blurayDiscs = 0, dvdDiscs = 0, formatHint = "" } = {}) {
   const explicit = String(formatValue ?? "").trim().toLowerCase();
-  if (/\b4k\b|uhd/.test(explicit)) return "4K UHD";
-  if (/dvd/.test(explicit)) return "DVD";
-  if (/blu\s?-?ray|\bbd\b/.test(explicit)) return "Blu-ray";
-  if (explicit) return "Other";
+  if (/\b4k\b|uhd/.test(explicit)) return { format: "4K UHD", source: "column" };
+  if (/dvd/.test(explicit)) return { format: "DVD", source: "column" };
+  if (/blu\s?-?ray|\bbd\b/.test(explicit)) return { format: "Blu-ray", source: "column" };
+  if (explicit) return { format: "Other", source: "column" };
   // Same shared trailing-token stripping as film-level matching (above):
   // "Movie X (4K)" / "Movie X 4K Ultra HD" are 4K UHD editions too.
-  if (/\b4k\b|\buhd\b|ultra\s+hd/i.test(trailingFormatTokens(title))) return "4K UHD";
-  if ((blurayDiscs || 0) === 0 && (dvdDiscs || 0) > 0) return "DVD";
-  return "Blu-ray";
+  if (/\b4k\b|\buhd\b|ultra\s+hd/i.test(trailingFormatTokens(title))) return { format: "4K UHD", source: "title" };
+  const hint = String(formatHint || "");
+  if (hint === "4K UHD" || hint === "Blu-ray" || hint === "DVD" || hint === "Other") return { format: hint, source: "filename" };
+  if ((blurayDiscs || 0) === 0 && (dvdDiscs || 0) > 0) return { format: "DVD", source: "discs" };
+  return { format: "Blu-ray", source: "default" };
+}
+
+export function detectFormat(opts = {}) {
+  return detectFormatWithSource(opts).format;
 }
 
 export function parseCount(value) {
@@ -253,7 +284,7 @@ export function dedupeKey(entry) {
  * Build a collection entry from a raw mapped object (field -> string value).
  * `suffix` disambiguates manual entries that would otherwise collide.
  */
-export function normalizeEntry(raw, { source = "import", suffix = "" } = {}) {
+export function normalizeEntry(raw, { source = "import", suffix = "" , formatHint = "" } = {}) {
   const str = (k) => String(raw[k] ?? "").trim();
   const title = str("title");
   const studio = str("studio");
@@ -269,7 +300,8 @@ export function normalizeEntry(raw, { source = "import", suffix = "" } = {}) {
     id,
     title,
     filmTitle: stripFormatSuffix(title),
-    format: detectFormat({ title, formatValue: str("format"), blurayDiscs, dvdDiscs }),
+    format: detectFormatWithSource({ title, formatValue: str("format"), blurayDiscs, dvdDiscs, formatHint }).format,
+    formatSource: detectFormatWithSource({ title, formatValue: str("format"), blurayDiscs, dvdDiscs, formatHint }).source,
     studio,
     country: str("country").toUpperCase(),
     year: parseYear(raw.year),
@@ -314,6 +346,7 @@ export function normalizeEntry(raw, { source = "import", suffix = "" } = {}) {
     matchSource: str("matchSource"),
     matchConfidence: str("matchConfidence"),
     matchSignals: Array.isArray(raw.matchSignals) ? raw.matchSignals.map((s) => String(s)).filter(Boolean) : [],
+    guessedFields: Array.isArray(raw.guessedFields) ? raw.guessedFields.map((s) => String(s)).filter(Boolean) : [],
     provenance: str("provenance"),
     imdbId: str("imdbId"),
     source,
@@ -380,6 +413,7 @@ export function emptyEntry() {
     title: "",
     filmTitle: "",
     format: "Blu-ray",
+    formatSource: "default",
     studio: "",
     country: "",
     year: null,
@@ -410,6 +444,7 @@ export function emptyEntry() {
     asin: "",
     tmdbId: null,
     matchSource: "",
+    guessedFields: [],
     matchConfidence: "",
     matchSignals: [],
     provenance: "",
@@ -441,7 +476,14 @@ export function mergeImportedInto(prev, item) {
     }
     out[field] = v;
   };
-  for (const f of ["studio", "country", "releaseDate", "casing", "comment", "dateAdded", "retailer", "priceComment", "ean", "upc", "asin", "director", "personalNote"]) take(f);
+  for (const f of ["studio", "country", "releaseDate", "casing", "comment", "dateAdded", "retailer", "priceComment", "ean", "upc", "asin", "director", "personalNote", "imdbId"]) take(f);
+  // A stronger format signal upgrades a weak/default stored format (e.g. a
+  // tmdbID-export re-import whose filename says 4K). Strong-vs-strong
+  // disagreements never reach here: findExistingEntry refuses the match.
+  if (isStrongFormatSource(item.formatSource) && !isStrongFormatSource(prev.formatSource) && item.format) {
+    out.format = item.format;
+    out.formatSource = item.formatSource;
+  }
   if (item.price != null) out.price = item.price;
   if (item.year != null) out.year = item.year;
   // My rating precedence on collection re-imports: a Letterboxd- or
@@ -495,18 +537,26 @@ function looseTitleKey(entry) {
  */
 export function findExistingEntry(item, entries, claimedIds = new Set()) {
   const free = (e) => e && !claimedIds.has(e.id);
-  const byKey = entries.find((e) => free(e) && dedupeKey(e) === dedupeKey(item));
+  // Edition guard: a Blu-ray and a 4K UHD of the same film are different
+  // physical editions (they may share title/year and have no EANs, e.g. in
+  // tmdbID/imdbID exports). When both sides carry a STRONG format signal
+  // (column, title suffix, or filename) and the formats differ, this is
+  // not the same entry. Weak/default formats match exactly as before.
+  const fmtOk = (e) =>
+    !(isStrongFormatSource(item.formatSource) && isStrongFormatSource(e.formatSource) &&
+      item.format && e.format && item.format !== e.format);
+  const byKey = entries.find((e) => free(e) && fmtOk(e) && dedupeKey(e) === dedupeKey(item));
   if (byKey) return byKey;
-  const byId = entries.find((e) => free(e) && item.id && e.id === item.id);
+  const byId = entries.find((e) => free(e) && fmtOk(e) && item.id && e.id === item.id);
   if (byId) return byId;
   const itemTitle = looseTitleKey(item);
   if (!itemTitle) return null;
   const itemYear = item.year ?? item.releaseYear ?? null;
   const looseStudio = `${itemTitle}|${String(item.studio || "").trim().toLowerCase()}|${itemYear ?? ""}`;
-  const byLoose = entries.find((e) => free(e) && `${looseTitleKey(e)}|${String(e.studio || "").trim().toLowerCase()}|${(e.year ?? e.releaseYear ?? "")}` === looseStudio);
+  const byLoose = entries.find((e) => free(e) && fmtOk(e) && `${looseTitleKey(e)}|${String(e.studio || "").trim().toLowerCase()}|${(e.year ?? e.releaseYear ?? "")}` === looseStudio);
   if (byLoose) return byLoose;
   if (itemYear != null) {
-    const cands = entries.filter((e) => free(e) && looseTitleKey(e) === itemTitle && (e.year ?? e.releaseYear ?? null) === itemYear);
+    const cands = entries.filter((e) => free(e) && fmtOk(e) && looseTitleKey(e) === itemTitle && (e.year ?? e.releaseYear ?? null) === itemYear);
     if (cands.length === 1) return cands[0];
   }
   return null;

@@ -1,7 +1,7 @@
 import "./styles.css";
 import seedData from "./seed.json";
 import shareData from "./share.json";
-import { addedTimeMs, dedupeKey, emptyEntry, findExistingEntry, fnv1a, formatPrice, mergeImportedInto, normalizeCurrency, normalizeEntry, parseDateMs, parseRating, parseYear, sanitizeCoverUrl } from "./lib/model.js";
+import { addedTimeMs, dedupeKey, emptyEntry, findExistingEntry, fnv1a, formatHintFromFileName, formatPrice, isStrongFormatSource, mergeImportedInto, normalizeCurrency, normalizeEntry, parseDateMs, parseRating, parseYear, sanitizeCoverUrl } from "./lib/model.js";
 import { entriesToCsv, parseCsvText } from "./lib/csv.js";
 import { parseXlsxBuffer } from "./lib/xlsx.js";
 import { computeLetterboxdRatingByEntry, computeUnifiedLetterboxdStats, matchWatches, parseLetterboxdText, parseLetterboxdZip, resolveProfileFavourites } from "./lib/letterboxd.js";
@@ -13,9 +13,11 @@ import {
   createCategory, deleteCategory, isMember, renameCategory, resolveCategoryEntries, toggleMembership,
 } from "./lib/categories.js";
 import {
-  createTmdbClient, detectTokenFormat, emptyTmdbCache, enrichCollection, enrichEntry, movieSearchKey, normalizeTmdbCache, normalizeTmdbToken, TmdbAuthError,
+  applyEnrichment, buildReviewQueue, candidateSnapshot, clearGuessedEnrichment, collectionSearchKey, createTmdbClient, detectTokenFormat, emptyTmdbCache, enrichCollection, enrichEntry, GUESSED_SOURCE, learnTitleAlias, movieSearchKey, movieToCacheData, normalizeTmdbCache, normalizeTmdbToken, rankMovieCandidates, rejectReviewMatch, reviewBestCandidate, reviewItemsAtOrAbove, TmdbAuthError,
 } from "./lib/tmdb.js";
 import { buildShareSnapshot, parseShareSnapshot } from "./lib/share.js";
+import { AVATAR_JPEG_QUALITY, AVATAR_MAX_DIMENSION, avatarInitials, normalizeHttpUrl, sanitizeAvatar, validateAvatarFile } from "./lib/profile.js";
+import { generatedCoverModel, generatedCoverSVG, spineStyles } from "./lib/coverArt.js";
 
 const STORAGE = {
   collection: "brc.v1.collection",
@@ -132,7 +134,13 @@ async function flushDbSync() {
   if (dbInFlight) { dbQueued = true; return; }
   dbInFlight = true;
   try {
-    const ok = await putStateDocument(readLocalDocument());
+    const doc = readLocalDocument();
+    // Never overwrite the server document with an empty one: that only
+    // happens when localStorage was wiped outside the app (browser
+    // eviction/manual clear) while a sync was pending. Real empty states
+    // (user deleted everything via the UI) still carry their keys.
+    if (Object.keys(doc).length === 0) return;
+    const ok = await putStateDocument(doc);
     if (!ok) throw new Error("state PUT failed");
     dbFailed = false;
     clearTimeout(dbSyncRetry);
@@ -159,7 +167,8 @@ window.addEventListener("pagehide", () => {
   if (dbMode && !state.guest && dbSyncTimer) {
     clearTimeout(dbSyncTimer);
     dbSyncTimer = null;
-    putStateDocument(readLocalDocument(), { keepalive: true }).catch(() => {});
+    const doc = readLocalDocument();
+    if (Object.keys(doc).length) putStateDocument(doc, { keepalive: true }).catch(() => {});
   }
 });
 
@@ -229,7 +238,7 @@ const state = {
   favouriteIds: [],
   showPrices: false,
   currency: "SEK",
-  profile: { name: "Fhroozt", tagline: "Blu-ray & 4K, lovingly catalogued." },
+  profile: { name: "Fhroozt", tagline: "Blu-ray & 4K, lovingly catalogued.", avatarUrl: "" },
   source: "seed",
   tab: "home",
   viewMode: "grid",
@@ -397,19 +406,21 @@ function lbDerived() {
 
 /* ---------------- small helpers ---------------- */
 
-function initialsOf(title) {
-  const words = String(title || "?")
-    .replace(/\s+4K$/i, "")
-    .split(/[^A-Za-z0-9À-ÖØ-öø-ÿ]+/)
-    .filter(Boolean);
-  const meaningful = words.filter((w) => !/^(the|a|an)$/i.test(w));
-  const pick = (meaningful.length ? meaningful : words).slice(0, 2);
-  return pick.map((w) => w[0].toUpperCase()).join("") || "?";
-}
-
-function huePair(title) {
-  const n = parseInt(fnv1a(String(title || "")), 16);
-  return { h1: n % 360, h2: (n * 7 + 130) % 360 };
+/** Generative placeholder cover (no real poster / poster failed to load). */
+function generatedCoverHTML(e) {
+  const m = generatedCoverModel(e);
+  const spines = m.box.isBoxSet
+    ? `<span class="gen-cover-spines">${spineStyles(m)
+        .map((s) => `<i style="--spine-h:${s.hue};height:${s.heightPct}%"></i>`)
+        .join("")}${m.box.extraSpines ? `<b class="gen-spines-extra">+${m.box.extraSpines}</b>` : ""}</span>`
+    : "";
+  return `<span class="gen-cover" data-gen-cover aria-hidden="true">${generatedCoverSVG(m)}<span class="gen-cover-scrim"></span><span class="gen-cover-text">${
+    m.yearLabel ? `<span class="gen-cover-year">${esc(m.yearLabel)}</span>` : ""
+  }${m.genre ? `<span class="gen-cover-genre">${esc(m.genre)}</span>` : ""}<span class="gen-cover-title">${esc(m.title)}</span><span class="gen-cover-bottom">${spines}${
+    m.box.isBoxSet ? `<span class="gen-cover-boxlabel">${esc(m.box.label)}${m.box.sublabel ? ` · ${esc(m.box.sublabel)}` : ""}</span>` : ""
+  }${m.director ? `<span class="gen-cover-director">Dir. ${esc(m.director)}</span>` : ""}${
+    m.studio ? `<span class="gen-cover-studio">${esc(m.studio)}</span>` : ""
+  }</span></span></span>`;
 }
 
 const starIcon = (filled) =>
@@ -458,7 +469,7 @@ function priceLine(e) {
 
 function cardHTML(e, { favControls = false, index = -1 } = {}) {
   const isFav = state.favouriteIds.includes(e.id);
-  const { h1, h2 } = huePair(e.filmTitle || e.title);
+  const gm = generatedCoverModel(e);
   const cover = sanitizeCoverUrl(e.cover);
   const details = detailLine(e);
   const stars = e.rating ? `<span class="stars" aria-label="Rated ${e.rating} of 5">${starsText(e.rating)}</span>${e.ratingSource === "letterboxd" ? ` <span class="field-hint">(from Letterboxd)</span>` : ""} ` : "";
@@ -499,11 +510,12 @@ function cardHTML(e, { favControls = false, index = -1 } = {}) {
          <button type="button" class="icon-btn" data-action="edit" data-id="${esc(e.id)}">Edit</button>
          <button type="button" class="icon-btn danger" data-action="delete" data-id="${esc(e.id)}">Delete</button>
        </div>`;
-  return `<article class="card" data-entry-id="${esc(e.id)}">
-    <div class="poster" style="--h1:${h1};--h2:${h2}">
+  const guessed = e.matchSource === GUESSED_SOURCE;
+  return `<article class="card${guessed ? " card-guessed" : ""}" data-entry-id="${esc(e.id)}">
+    ${guessed ? `<span class="guessed-banner" role="img" aria-label="Guessed by title — most popular TMDB title match, may be wrong">Guessed by Title</span>` : ""}
+    <div class="poster" style="--h1:${gm.h1};--h2:${gm.h2};--s1:${gm.s1};--l1:${gm.l1};--s2:${gm.s2};--l2:${gm.l2}">
+      ${generatedCoverHTML(e)}
       ${cover ? `<img class="cover" src="${esc(cover)}" alt="Cover of ${esc(e.filmTitle || e.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}
-      <span class="poster-initials" aria-hidden="true">${esc(initialsOf(e.filmTitle || e.title))}</span>
-      <span class="poster-title">${esc(e.filmTitle || e.title)}</span>
       <span class="format-badge">${esc(e.format)}</span>
       <button type="button" class="star-btn" data-action="star" data-id="${esc(e.id)}" aria-pressed="${isFav}" aria-label="${isFav ? "Remove from Home favourites" : "Pin to Home favourites"}: ${esc(e.title)}" title="${isFav ? "Remove from Home favourites" : "Pin to Home favourites"}">${starIcon(isFav)}</button>
     </div>
@@ -513,8 +525,8 @@ function cardHTML(e, { favControls = false, index = -1 } = {}) {
       ${e.director ? `<p class="submeta">${esc(e.director)}</p>` : ""}
       ${genres || moreGenres ? `<div class="genre-chips">${genres}${moreGenres}</div>` : ""}
       ${stars || details.length ? `<p class="detail-line">${stars}${esc(details.join(" · "))}</p>` : ""}
-      ${e.tmdbId && e.matchSource ? `<p class="submeta">TMDB match: ${esc(e.matchConfidence || "")}${e.matchSignals?.length ? ` (${esc(e.matchSignals.join(" + "))})` : ""} <span class="field-hint">${esc(e.matchSource)}</span></p>` : ""}
-      ${e.tmdbVoteAverage != null ? `<p class="submeta">TMDB rating: ${e.tmdbVoteAverage}/10${e.tmdbVoteCount ? ` (${e.tmdbVoteCount} votes)` : ""} <span class="field-hint">(TMDB's score — not your My rating)</span></p>` : ""}
+      ${e.tmdbId && e.matchSource ? `<p class="submeta">TMDB match: ${esc(e.matchConfidence || "")}${e.matchSignals?.length ? ` (${esc(e.matchSignals.join(" + "))})` : ""}</p>` : ""}
+      ${e.tmdbVoteAverage != null ? `<p class="submeta">TMDB rating: ${e.tmdbVoteAverage}/10${e.tmdbVoteCount ? ` (${e.tmdbVoteCount} votes)` : ""}</p>` : ""}
       ${e.personalNote ? `<p class="personal-note">My note: ${esc(e.personalNote)}</p>` : ""}
       ${priceLine(e)}
       ${index >= 0 ? "" : controls}
@@ -529,8 +541,50 @@ function renderProfile() {
   const name = state.profile.name || "My collection";
   $("#profile-name").textContent = name.endsWith("'s") || name.endsWith("’s") ? `${name} collection` : `${name}’s collection`;
   $("#profile-tagline").textContent = state.profile.tagline || "";
-  $("#profile-avatar").textContent = initialsOf(name);
+  const avatarBox = $("#profile-avatar");
+  const avatarImg = $("#profile-avatar-img");
+  const avatarInitialsEl = $("#profile-avatar-initials");
+  const avatarUrl = sanitizeAvatar(state.profile.avatarUrl);
+  if (avatarImg && avatarInitialsEl) {
+    if (avatarUrl !== "") {
+      if (avatarImg.getAttribute("src") !== avatarUrl) avatarImg.src = avatarUrl;
+      avatarImg.hidden = false;
+      avatarInitialsEl.hidden = true;
+    } else {
+      avatarImg.hidden = true;
+      avatarImg.removeAttribute("src");
+      avatarInitialsEl.hidden = false;
+      avatarInitialsEl.textContent = avatarInitials(name);
+    }
+  }
+  if (avatarBox) {
+    avatarBox.classList.toggle("is-editable", !state.guest);
+    avatarBox.title = state.guest ? "" : "Change profile picture";
+  }
+  const editBtn = document.querySelector('[data-action="edit-profile"]');
+  if (editBtn) editBtn.hidden = !!state.guest;
   $("#demo-notice").hidden = state.source !== "seed";
+}
+
+async function fileToAvatarDataUrl(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const probe = new Image();
+      probe.onload = () => resolve(probe);
+      probe.onerror = () => reject(new Error("unreadable image"));
+      probe.src = objectUrl;
+    });
+    const longest = Math.max(img.naturalWidth || 1, img.naturalHeight || 1);
+    const scale = Math.min(1, AVATAR_MAX_DIMENSION / longest);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", AVATAR_JPEG_QUALITY);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 function renderCustomizePanel() {
@@ -624,36 +678,22 @@ function renderHome() {
   const s = suggestions(state.entries, state.favouriteIds);
   const hs = (k) => visOn(state.homeSections, k);
   const groups = [];
-  const group = (title, hint, items, visKey) => {
+  const group = (title, items, visKey, hint = "") => {
     if (visKey && !hs(visKey)) return;
     if (!items.length) return;
-    groups.push(`<div class="suggest-group"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p><div class="card-grid">${items.map((e) => cardHTML(e)).join("")}</div></div>`);
+    groups.push(`<div class="suggest-group"><h3>${esc(title)}</h3>${hint ? `<p class="hint">${esc(hint)}</p>` : ""}<div class="card-grid">${items.map((e) => cardHTML(e)).join("")}</div></div>`);
   };
   // Box sets first (prominent suggestions group, distinct from Favourites).
   if (s.boxSets.length) {
-    const studios = [...new Set(s.boxSets.map((e) => e.studio).filter(Boolean))].slice(0, 3);
-    const years = s.boxSets.map((e) => e.year ?? e.releaseYear).filter(Boolean);
-    const yearPart = years.length ? ` Disc/film years ${Math.min(...years)}–${Math.max(...years)}.` : "";
-    group(
-      "Box sets",
-      `Biggest sets by disc count, then title.${studios.length ? ` Studios in this selection: ${studios.join(", ")}.` : ""}${yearPart} Suggestions only — star one to pin it to your Favourites.`,
-      s.boxSets,
-      "boxSets",
-    );
+    group("Box sets", s.boxSets, "boxSets", "Biggest sets by disc count, then title. Star one to add it to favourites.");
   } else if (state.entries.length && hs("boxSets")) {
-    groups.push(`<div class="suggest-group"><h3>Box sets</h3><p class="hint">Biggest sets by disc count, then title.</p><p class="empty-note">No box sets or multi-disc sets detected in this collection yet (needs a Collection/Trilogy/Box set-style title or 3+ discs). Suggestions never fill your Favourites automatically.</p></div>`);
+    groups.push(`<div class="suggest-group"><h3>Box sets</h3><p class="hint">Biggest sets by disc count, then title. Star one to add it to favourites.</p><p class="empty-note">No box sets or multi-disc sets detected in this collection yet (needs a Collection/Trilogy/Box set-style title or 3+ discs). Suggestions never fill your Favourites automatically.</p></div>`);
   }
-  group("Highest rated by you", "From your Rating column — star one to pin it to Home.", s.byRating, "byRating");
-  group("Oldest films you own", "Film year, where known. Star to pin.", s.oldest, "oldest");
-  group("Longest films", "Runtime where known — make an evening of it.", s.longest, "longest");
-  const addedCovered = state.entries.filter((e) => addedTimeMs(e) != null).length;
-  group(
-    "Last added to your collection",
-    `When each disc joined your collection — from Date added in your import, or the day you imported/added it here. Not disc release dates. Coverage: ${addedCovered} of ${state.entries.length} titles have an added date.`,
-    s.lastAdded,
-    "lastAdded",
-  );
-  group("Newest disc releases", "Latest disc Release dates — a different thing from Last added above.", s.recentReleases, "recentReleases");
+  group("Highest rated by you", s.byRating, "byRating");
+  group("Oldest films you own", s.oldest, "oldest");
+  group("Longest films", s.longest, "longest");
+  group("Last added to your collection", s.lastAdded, "lastAdded");
+  group("Newest disc releases", s.recentReleases, "recentReleases");
   $("#home-suggestions").innerHTML = state.entries.length
     ? groups.join("") || `<p class="empty-note">Star titles in Library to build your Home shelf.</p>`
     : `<p class="empty-note">Your collection is empty. Import a blu-ray.com .csv or .xlsx file in Library, or add your first title yourself.</p>`;
@@ -705,6 +745,7 @@ function currentFilters() {
     studio: $("#filter-studio").value,
     country: $("#filter-country").value,
     favouritesOnly: $("#filter-favs").checked,
+    reviewOnly: $("#filter-review")?.checked || false,
     favouriteIds: state.favouriteIds,
     sort: $("#sort-select").value,
     allowPriceSort: priceSortAllowed(),
@@ -718,7 +759,14 @@ function renderLibrary() {
   grid.classList.toggle("list", state.viewMode === "list");
   $("#view-grid-btn").setAttribute("aria-pressed", String(state.viewMode === "grid"));
   $("#view-list-btn").setAttribute("aria-pressed", String(state.viewMode === "list"));
-  const filtered = filterEntries(state.entries, currentFilters());
+  let filtered = filterEntries(state.entries, currentFilters());
+  const reviewQ = buildReviewQueue(state.entries, state.tmdbCache);
+  const reviewCountEl = $("#review-count");
+  if (reviewCountEl) reviewCountEl.textContent = reviewQ.length ? `(${reviewQ.length})` : "";
+  if (currentFilters().reviewOnly) {
+    const ids = new Set(reviewQ.map((i) => i.entry.id));
+    filtered = filtered.filter((e) => ids.has(e.id));
+  }
   grid.innerHTML = filtered.map((e) => cardHTML(e)).join("");
   $("#library-count").textContent =
     state.entries.length === 0
@@ -928,6 +976,14 @@ function renderStats() {
       <div class="kpi"><div class="kpi-value">${stats.byGenre[0] ? esc(stats.byGenre[0].key) : "—"}</div><div class="kpi-label">Top genre</div><div class="kpi-sub">${stats.byGenre[0] ? `${stats.byGenre[0].count} titles carry it` : "no genre data yet"}</div>${statVisBtn("topGenre")}</div>
     </div>
     ${coverageNotes.length ? `<p class="hint">${coverageNotes.map(esc).join(" ")}</p>` : ""}
+    ${(() => {
+      const confident = state.entries.filter((e) => e.tmdbId && e.matchSource !== GUESSED_SOURCE).length;
+      const guessedN = state.entries.filter((e) => e.matchSource === GUESSED_SOURCE).length;
+      const suggestedN = Object.values(state.tmdbCache?.bySearch || {}).filter((r) => r.suggestion && r.decided !== "confirmed").length;
+      const unmatchedN = state.entries.length - confident - guessedN;
+      const reviewN = buildReviewQueue(state.entries, state.tmdbCache).length;
+      return `<p class="hint">TMDB enrichment: ${confident} matched confidently · ${suggestedN} suggestion(s) awaiting review · ${guessedN} guessed by title (red banner) · ${unmatchedN} not matched yet. <button type="button" class="btn btn-ghost btn-sm" data-action="open-review">Review matches (${reviewN})</button></p>`;
+    })()}
     <div class="chart-grid">
       ${barChartHTML("By format", "Editions in the collection.", stats.byFormat, { visKey: "formats" })}
       ${barChartHTML("By decade", `Film decade where known, disc-release decade as fallback${stats.decadeUnknown ? ` · ${stats.decadeUnknown} title(s) have neither year` : ""}.`, decadeRows)}
@@ -1068,10 +1124,12 @@ function fillForm(entry) {
         ${lbRev ? `<p class="submeta" style="margin:4px 0 0">${lbRev.count} review(s) · latest ${esc(lbRev.latestDate || "")}${lbRev.latestReview ? `<br />“${esc(lbRev.latestReview)}”` : ""}</p>` : ""}`;
     }
   }
+  const guessedBox = $("#tmdb-guessed-box");
+  if (guessedBox) guessedBox.hidden = !(entry && entry.matchSource === GUESSED_SOURCE);
   const oneStatus = $("#tmdb-one-status");
   if (oneStatus) {
     oneStatus.textContent = entry?.tmdbId
-      ? `Currently matched to TMDB #${entry.tmdbId} (${entry.matchConfidence || "matched"}${entry.matchSignals?.length ? ` via ${entry.matchSignals.join(" + ")}` : ""}${entry.matchSource ? `, ${entry.matchSource}` : ""}). Changing the TMDB ID below overrides it.`
+      ? `TMDB match: ${entry.matchConfidence || "matched"}${entry.matchSignals?.length ? ` (${entry.matchSignals.join(" + ")})` : ""} · #${entry.tmdbId}. Changing the TMDB ID below overrides it.`
       : "";
   }
   $("#entry-dialog-title").textContent = entry ? "Edit title" : "Add a title — start your collection";
@@ -1148,6 +1206,7 @@ function saveEntryFromForm(event) {
       entry.matchConfidence = entry.tmdbId ? "manual" : "";
       entry.matchSignals = entry.tmdbId ? ["tmdbId"] : [];
       if (entry.tmdbId) entry.provenance = "tmdb";
+      if (entry.tmdbId) learnTitleAlias(state.tmdbCache, entry, entry.tmdbId, "");
     } else {
       entry.matchSource = previous?.matchSource || "";
       entry.matchConfidence = previous?.matchConfidence || "";
@@ -1169,6 +1228,7 @@ function saveEntryFromForm(event) {
       entry.ratingSourceDate = new Date().toISOString().slice(0, 10);
     }
     // Manual add: stamped now unless the owner typed a Date added.
+    if (entry.tmdbId) learnTitleAlias(state.tmdbCache, entry, entry.tmdbId, "");
     if (!entry.addedAt) entry.addedAt = new Date().toISOString();
     // avoid id collisions with imported rows
     const taken = new Set(state.entries.map((e) => e.id));
@@ -1192,6 +1252,7 @@ function saveEntryFromForm(event) {
   const wantFav = form.elements.namedItem("favourite").checked;
   if (wantFav && !state.favouriteIds.includes(entry.id)) state.favouriteIds = [...state.favouriteIds, entry.id];
   if (!wantFav) state.favouriteIds = state.favouriteIds.filter((f) => f !== entry.id);
+  persistTmdbCache();
   persistCollection();
   dialog().close();
   renderAll();
@@ -1216,11 +1277,14 @@ let pendingImport = null;
 
 async function parseImportFile(file) {
   const name = file.name || "import";
+  // tmdbID/imdbID exports (bluray.csv / 4k.csv) carry the edition in the
+  // file name, not a column — thread that hint through the parser.
+  const formatHint = formatHintFromFileName(name);
   if (/\.xlsx?$/i.test(name) || /spreadsheet|excel/i.test(file.type)) {
-    return { result: parseXlsxBuffer(await file.arrayBuffer(), { source: "import" }), fileName: name };
+    return { result: parseXlsxBuffer(await file.arrayBuffer(), { source: "import", formatHint }), fileName: name };
   }
   if (/\.csv$|\.tsv$|\.txt$/i.test(name) || /csv|text\/plain/i.test(file.type)) {
-    return { result: parseCsvText(await file.text(), { source: "import" }), fileName: name };
+    return { result: parseCsvText(await file.text(), { source: "import", formatHint }), fileName: name };
   }
   throw new Error(`“${name}” is neither a .csv nor an .xlsx file. Export your collection from blu-ray.com as CSV, or save your spreadsheet as .xlsx, then try again.`);
 }
@@ -1229,8 +1293,11 @@ function dedupeWithin(items) {
   const seen = new Set();
   const out = [];
   let dupes = 0;
+  // Strong-format editions are distinct rows even when title/year collide
+  // (a batch flattening bluray.csv + 4k.csv: same film, two editions).
+  const dupKey = (e) => `${dedupeKey(e)}|${isStrongFormatSource(e.formatSource) ? e.format : ""}`;
   for (const e of items) {
-    const key = dedupeKey(e);
+    const key = dupKey(e);
     if (seen.has(key)) {
       dupes++;
       continue;
@@ -1268,6 +1335,7 @@ function renderImportPreview() {
   panel.hidden = false;
   panel.innerHTML = `
     <strong>Parsed “${esc(fileName)}”</strong> — ${items.length} title(s) read${dupes ? `, ${dupes} duplicate row(s) inside the file` : ""}${result.skipped ? `, ${result.skipped} row(s) skipped without a title` : ""}.
+    ${result.sourceKind === "tmdb-export" ? `<p class="hint">Detected source: <strong>TMDB/IMDb export</strong> (tmdbID/imdbID columns)${result.formatHint ? ` — editions taken from the file name (<strong>${esc(result.formatHint)}</strong>)` : " — no format hint in the file name, so titles default to Blu-ray unless they carry a 4K suffix"}. No prices, dates added or studios in this format; TMDB/IMDb ids and directors are imported.</p>` : ""}
     ${result.unknownColumns.length ? `<p class="hint">Unrecognized columns were ignored: ${esc(result.unknownColumns.join(", "))}.</p>` : ""}
     ${result.warnings.length ? `<ul>${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
     <div class="import-mode" role="radiogroup" aria-label="Import mode">
@@ -1628,7 +1696,7 @@ function renderBatchPreview() {
       type = "Shared collection (.json)";
       detail = "Opens as a read-only guest view when imported.";
     } else if (it.kind === "collection") {
-      type = "Collection (.csv/.xlsx)";
+      type = it.result?.sourceKind === "tmdb-export" ? `Collection — TMDB/IMDb export (${esc(it.result.formatHint || "no format hint in file name")})` : "Collection (.csv/.xlsx)";
       const entries = it.result?.entries || [];
       let matched = 0;
       for (const e of entries) { const prev = findExistingEntry(e, state.entries, claimed); if (prev) { matched++; claimed.add(prev.id); } }
@@ -1739,7 +1807,7 @@ function exportCsv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = includePrices ? "bluray-collection-with-prices.csv" : "bluray-collection.csv";
+  a.download = includePrices ? "collect-a-tive-with-prices.csv" : "collect-a-tive.csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1862,7 +1930,7 @@ function renderTmdbSuggestions() {
   const pending = pendingTmdbSuggestions();
   if (!pending.length) { host.innerHTML = ""; return; }
   host.innerHTML = `<div class="notice-warn" role="group" aria-label="TMDB match suggestions">
-    <strong>${pending.length} TMDB match suggestion(s) awaiting your decision</strong> <span class="field-hint">(scored on title + film year + runtime + director + genres; nothing was applied yet)</span>
+    <strong>${pending.length} TMDB match suggestion(s) awaiting your decision</strong> <span class="field-hint">(nothing applied yet)</span>
     <div class="settings-row" style="margin-top:6px">
       <button type="button" class="btn btn-sm" data-action="tmdb-confirm-all-suggestions">Confirm all ${pending.length}</button>
       <button type="button" class="btn btn-ghost btn-sm" data-action="tmdb-reject-all-suggestions">Reject all</button>
@@ -1889,6 +1957,7 @@ async function confirmTmdbSuggestion(key, tmdbId) {
     const updated = { ...r.entry, matchSource: "user-confirmed-suggestion", matchConfidence: "confirmed", matchSignals: suggestion?.signalsUsed?.length ? suggestion.signalsUsed : ["tmdbId"] };
     state.entries = state.entries.map((e) => (e.id === entry.id ? updated : e));
     state.tmdbCache.bySearch[key] = { tmdbId: Number(tmdbId), decided: "confirmed", suggestion: null, signalsUsed: updated.matchSignals, fetchedAt: new Date().toISOString() };
+    learnTitleAlias(state.tmdbCache, updated, Number(tmdbId), suggestion?.title || r.entry?.title || "");
     persistTmdbCache();
     persistCollection();
     renderAll();
@@ -1923,6 +1992,254 @@ function rejectTmdbSuggestion(key, tmdbId) {
   renderAll();
   refreshTmdbSettings();
   setTmdbStatus("Suggestion rejected — this title will not be asked again (clearing the TMDB cache resets decisions). The entry itself is unchanged.");
+}
+
+
+/* ---------------- TMDB review queue (Library panel) ----------------
+ * One decision queue for guessed / suggested / unmatched-with-candidates
+ * titles. Keyboard (panel focused): ←/→ candidate, ↑/↓ item,
+ * Enter/Y accept focused candidate, N reject, ? toggle help.
+ * Decisions persist immediately (cache + collection) and manual
+ * confirmations are learned as title aliases; decided titles never
+ * re-enter the queue. */
+
+let reviewItemIndex = 0;
+let reviewCandIndex = 0;
+const reviewSearchOverrides = new Map();
+
+function reviewQueue() {
+  return buildReviewQueue(state.entries, state.tmdbCache);
+}
+
+function reviewStatus(msg) {
+  const el = $("#review-status");
+  if (el) el.textContent = msg;
+}
+
+function openReviewPanel() {
+  const panel = $("#review-panel");
+  if (!panel) return;
+  panel.hidden = false;
+  reviewItemIndex = 0;
+  reviewCandIndex = 0;
+  renderReviewPanel();
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+function closeReviewPanel() {
+  const panel = $("#review-panel");
+  if (panel) panel.hidden = true;
+}
+
+function reviewItemCandidates(item) {
+  return reviewSearchOverrides.get(item.entry.id) || item.candidates;
+}
+
+function candidateTierLabel(c) {
+  const tier = c.confidence || (c.score != null && c.score >= 60 ? "high" : "medium");
+  const signals = (c.signalsUsed?.length ? c.signalsUsed : ["title"]).join(" + ");
+  return `TMDB match: ${tier} (${signals})`;
+}
+
+function renderReviewPanel() {
+  const panel = $("#review-panel");
+  const host = $("#review-item");
+  const progress = $("#review-progress");
+  if (!panel || !host) return;
+  const q = reviewQueue();
+  const threshold = Number($("#review-threshold")?.value ?? 60);
+  const atAbove = reviewItemsAtOrAbove(q, threshold).length;
+  const tc = $("#review-threshold-count");
+  if (tc) tc.textContent = `titles at/above this confidence: ${atAbove}`;
+  if (progress) progress.textContent = `${q.length} remaining`;
+  if (!q.length) {
+    host.innerHTML = `<p class="hint">All caught up — no guessed, suggested or unmatched-with-candidates titles are waiting for a decision.</p>`;
+    return;
+  }
+  reviewItemIndex = Math.min(reviewItemIndex, q.length - 1);
+  const item = q[reviewItemIndex];
+  const entry = item.entry;
+  const candidates = reviewItemCandidates(item);
+  reviewCandIndex = Math.min(Math.max(0, reviewCandIndex), Math.max(0, candidates.length - 1));
+  const gm = generatedCoverModel(entry);
+  const coverUrl = sanitizeCoverUrl(entry.cover);
+  const leftPoster = `<div class="poster review-poster" style="--h1:${gm.h1};--h2:${gm.h2};--s1:${gm.s1};--l1:${gm.l1};--s2:${gm.s2};--l2:${gm.l2}">${generatedCoverHTML(entry)}${coverUrl ? `<img class="cover" src="${esc(coverUrl)}" alt="Cover of ${esc(entry.filmTitle || entry.title)}" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}</div>`;
+  const kindLabel = item.kind === "guessed" ? "Guessed by Title" : item.kind === "suggestion" ? "Suggestion awaiting review" : "Unmatched — candidates found";
+  const candButtons = candidates.map((c, idx) => `<button type="button" class="review-cand${idx === reviewCandIndex ? " is-focused" : ""}" data-action="review-candidate" data-idx="${idx}" aria-pressed="${idx === reviewCandIndex}">
+      ${c.posterUrl ? `<img class="cand-poster" src="${esc(c.posterUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}
+      <span class="cand-main"><span class="cand-title">${esc(c.title || `TMDB #${c.tmdbId}`)}</span>${c.year ? ` (${esc(String(c.year))})` : ""}
+      <span class="field-hint">${esc(candidateTierLabel(c))}${c.score != null ? ` · score ${c.score}` : ""}${c.voteAverage != null ? ` · TMDB rating: ${esc(String(c.voteAverage))}/10` : ""}${c.runtime ? ` · ${esc(String(c.runtime))} min` : ""}${c.directors?.length ? ` · Dir. ${esc(c.directors.join(", "))}` : ""}</span></span>
+    </button>`).join("");
+  host.innerHTML = `<div class="review-compare">
+    <div class="review-side"><h4>Your title — ${esc(kindLabel)}</h4>
+      ${leftPoster}
+      <p style="margin-top:8px"><strong>${esc(entry.title)}</strong><br />
+      <span class="field-hint">${esc([entry.year ? String(entry.year) : "", entry.format, entry.runtime ? `${entry.runtime} min` : "", entry.director].filter(Boolean).join(" · "))}</span></p>
+    </div>
+    <div class="review-side"><h4>TMDB candidate (${reviewCandIndex + 1} of ${candidates.length})</h4>
+      <div class="review-candidates">${candButtons || `<p class="hint">No candidate recorded — search TMDB or enter an ID below.</p>`}</div>
+      <div class="review-actions">
+        <button type="button" class="btn btn-sm" data-action="review-accept">Accept (Enter)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="review-reject">Reject match (N)</button>
+        <span class="field-hint">Item ${reviewItemIndex + 1} of ${q.length} · ← → candidate · ↑ ↓ item</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function fetchCandidateData(tmdbId, snapshot) {
+  const hit = state.tmdbCache.byId?.[String(tmdbId)]?.data;
+  if (hit) return hit;
+  if (!state.tmdbToken) {
+    return {
+      title: snapshot?.title || "", posterUrl: snapshot?.posterUrl || "", genres: [],
+      runtime: snapshot?.runtime || null, directors: snapshot?.directors || [],
+      voteAverage: snapshot?.voteAverage ?? null, voteCount: snapshot?.voteCount ?? null,
+      releaseYear: snapshot?.year ?? null, collectionName: "", collectionPosterUrl: "",
+    };
+  }
+  const client = tmdbClient();
+  const details = await client.getMovie(tmdbId);
+  const credits = await client.getCredits(tmdbId);
+  const data = movieToCacheData(details, credits);
+  state.tmdbCache.byId = state.tmdbCache.byId || {};
+  state.tmdbCache.byId[String(tmdbId)] = { fetchedAt: new Date().toISOString(), data };
+  return data;
+}
+
+async function acceptReviewCandidate(item, candidate) {
+  if (!candidate?.tmdbId) return false;
+  const entry = item.entry;
+  const base = entry.matchSource === GUESSED_SOURCE && Number(candidate.tmdbId) !== Number(entry.tmdbId)
+    ? clearGuessedEnrichment(entry)
+    : entry;
+  const data = await fetchCandidateData(candidate.tmdbId, candidate);
+  const confidence = candidate.score != null ? (candidate.score >= 60 ? "high" : "medium") : (candidate.signalsUsed?.includes("year") ? "high" : "medium");
+  const updated = applyEnrichment(base, data, {
+    tmdbId: Number(candidate.tmdbId), source: "user-confirmed-suggestion", confidence,
+    signalsUsed: candidate.signalsUsed?.length ? candidate.signalsUsed : ["title"],
+  });
+  state.entries = state.entries.map((e) => (e.id === entry.id ? updated : e));
+  state.tmdbCache.bySearch = state.tmdbCache.bySearch || {};
+  state.tmdbCache.bySearch[item.key] = {
+    fetchedAt: new Date().toISOString(), tmdbId: Number(candidate.tmdbId), decided: "confirmed",
+    matchSource: "user-confirmed-suggestion", matchConfidence: confidence,
+    signalsUsed: updated.matchSignals, via: "score",
+    ...(candidate.translatedTitle ? { translatedTitle: true } : {}),
+  };
+  learnTitleAlias(state.tmdbCache, updated, Number(candidate.tmdbId), candidate.title || data.title || "");
+  reviewSearchOverrides.delete(entry.id);
+  persistTmdbCache();
+  persistCollection();
+  return true;
+}
+
+async function afterReviewDecision(msg) {
+  renderAll();
+  renderReviewPanel();
+  reviewStatus(msg);
+  const panel = $("#review-panel");
+  panel?.focus({ preventScroll: true });
+}
+
+async function acceptCurrentReview() {
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item) return;
+  const candidates = reviewItemCandidates(item);
+  const candidate = candidates[reviewCandIndex];
+  if (!candidate) { reviewStatus("No candidate to accept — search TMDB or enter an ID below."); return; }
+  try {
+    await acceptReviewCandidate(item, candidate);
+    await afterReviewDecision(`Accepted “${candidate.title || candidate.tmdbId}” for “${item.entry.title}”. Your decision is remembered (and learned as an alias).`);
+  } catch (e) {
+    reviewStatus(`Could not accept that candidate: ${e.message}`);
+  }
+}
+
+function rejectCurrentReview() {
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item) return;
+  const cleared = rejectReviewMatch(item.entry, state.tmdbCache);
+  state.entries = state.entries.map((e) => (e.id === item.entry.id ? cleared : e));
+  reviewSearchOverrides.delete(item.entry.id);
+  persistTmdbCache();
+  persistCollection();
+  afterReviewDecision(`Rejected the match for “${item.entry.title}” — decided-unmatched, remembered across re-imports and re-enrichment.`);
+}
+
+async function confirmAllGuessedReview() {
+  const guessed = reviewQueue().filter((i) => i.kind === "guessed");
+  let ok = 0;
+  for (const item of guessed) {
+    const best = reviewBestCandidate(item) || item.candidates[0];
+    if (best && (await acceptReviewCandidate(item, best).catch(() => false))) ok++;
+  }
+  await afterReviewDecision(`Confirmed ${ok} of ${guessed.length} guessed match(es).`);
+}
+
+async function confirmThresholdReview() {
+  const threshold = Number($("#review-threshold")?.value ?? 60);
+  const items = reviewItemsAtOrAbove(reviewQueue(), threshold);
+  let ok = 0;
+  for (const item of items) {
+    const best = reviewBestCandidate(item);
+    if (best && (await acceptReviewCandidate(item, best).catch(() => false))) ok++;
+  }
+  await afterReviewDecision(`Confirmed ${ok} title(s) at/above score ${threshold}.`);
+}
+
+async function manualIdReview() {
+  const input = $("#review-manual-id");
+  const id = Number(String(input?.value || "").trim());
+  if (!Number.isFinite(id) || id <= 0) { reviewStatus("Enter a numeric TMDB ID first."); return; }
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item) return;
+  try {
+    await acceptReviewCandidate(item, { tmdbId: id, title: "", signalsUsed: ["tmdbId"], score: null, confidence: "manual" });
+    if (input) input.value = "";
+    await afterReviewDecision(`Matched “${item.entry.title}” to TMDB #${id} by hand — remembered (and learned as an alias).`);
+  } catch (e) {
+    reviewStatus(`Could not apply TMDB #${id}: ${e.message}`);
+  }
+}
+
+async function manualSearchReview() {
+  const input = $("#review-search-input");
+  const query = String(input?.value || "").trim();
+  const q = reviewQueue();
+  const item = q[reviewItemIndex];
+  if (!item || !query) { reviewStatus("Type a title to search first."); return; }
+  if (!state.tmdbToken) { reviewStatus("Save a TMDB token in Settings first, then search."); return; }
+  try {
+    const results = await tmdbClient().searchMovies(query, item.entry.year ?? null);
+    const ranked = rankMovieCandidates(item.entry, results);
+    const snapshots = ranked.slice(0, 3).map((s) => ({
+      tmdbId: s.candidate.id, title: s.candidate.title || s.candidate.original_title || "",
+      year: s.candidateYear, posterUrl: tmdbImageUrlSafe(s.candidate.poster_path),
+      score: s.score, signalsUsed: s.signalsUsed, confidence: s.score >= 60 ? "high" : s.score >= 40 ? "medium" : "low",
+      voteAverage: s.candidate.vote_average ?? null, voteCount: s.candidate.vote_count ?? null,
+      runtime: s.candidate.runtime ?? null, directors: s.candidate.directors || [],
+      ...(s.translatedTitle ? { translatedTitle: true } : {}),
+    }));
+    if (!snapshots.length && results.length) {
+      for (const c of results.slice(0, 3)) snapshots.push({ tmdbId: c.id, title: c.title || "", year: c.release_date ? Number(c.release_date.slice(0, 4)) : null, posterUrl: tmdbImageUrlSafe(c.poster_path), score: null, signalsUsed: ["title"], confidence: "guessed", voteAverage: c.vote_average ?? null, voteCount: c.vote_count ?? null, runtime: null, directors: [] });
+    }
+    reviewSearchOverrides.set(item.entry.id, snapshots);
+    reviewCandIndex = 0;
+    renderReviewPanel();
+    reviewStatus(snapshots.length ? `Found ${snapshots.length} candidate(s) for “${item.entry.title}”.` : "No TMDB results for that search.");
+  } catch (e) {
+    reviewStatus(`TMDB search failed: ${e.message}`);
+  }
+}
+
+function tmdbImageUrlSafe(posterPath) {
+  if (!posterPath) return "";
+  return String(posterPath).startsWith("http") ? sanitizeCoverUrl(posterPath) : `https://image.tmdb.org/t/p/w500${String(posterPath).startsWith("/") ? posterPath : "/" + posterPath}`;
 }
 
 function defaultTmdbStatus() {
@@ -2003,7 +2320,8 @@ async function runTmdbEnrichment() {
     } else if (summary.cancelled) {
       if (status) status.textContent = `Enrichment stopped — ${summary.processed} title(s) processed and kept. Re-run any time; cached titles are not refetched.`;
     } else {
-      if (status) status.textContent = `Done: ${summary.matched} newly matched, ${summary.cached} served from cache${summary.suggested ? `, ${summary.suggested} new suggestion(s) below for your review` : ""}, ${summary.unmatched} without a confident TMDB match (left unchanged)${summary.errors ? `, ${summary.errors} error(s)` : ""}.${tmdbReasonBreakdown(summary)}`;
+      const viaParts = [summary.matchedById ? `${summary.matchedById} by ID` : "", summary.matchedByAlias ? `${summary.matchedByAlias} by learned alias` : "", summary.matchedByScore ? `${summary.matchedByScore} by multi-signal` : ""].filter(Boolean);
+      if (status) status.textContent = `Done: ${summary.matched} newly matched${viaParts.length ? ` (${viaParts.join(" · ")})` : ""}, ${summary.cached} served from cache${summary.suggested ? `, ${summary.suggested} new suggestion(s) below for your review` : ""}, ${summary.guessed ? `${summary.guessed} guessed by title (red banner), ` : ""}${summary.unmatched} without a TMDB match (left unchanged)${summary.errors ? `, ${summary.errors} error(s)` : ""}.${tmdbReasonBreakdown(summary)}`;
     }
     if (progress) progress.textContent = `${progress.textContent || ""} — finished.`;
   } finally {
@@ -2012,6 +2330,28 @@ async function runTmdbEnrichment() {
     if (cancelBtn) cancelBtn.hidden = true;
     refreshTmdbSettings();
   }
+}
+
+function rejectGuessedMatchFromDialog() {
+  const form = entryForm();
+  const id = String(form.elements.namedItem("id")?.value || "");
+  const idx = state.entries.findIndex((e) => e.id === id);
+  if (idx < 0) return;
+  const entry = state.entries[idx];
+  if (entry.matchSource !== GUESSED_SOURCE) return;
+  state.entries[idx] = clearGuessedEnrichment(entry);
+  // Decided-unmatched in the cache (both search keys): re-enrichment now
+  // replays "rejected" with zero requests and never re-guesses this title.
+  for (const key of [movieSearchKey(entry), collectionSearchKey(entry)]) {
+    const prev = state.tmdbCache.bySearch[key] || { fetchedAt: new Date().toISOString(), tmdbId: null, matchSource: "", matchConfidence: "" };
+    state.tmdbCache.bySearch[key] = { ...prev, tmdbId: null, collectionId: null, posterUrl: "", matchSource: "", matchConfidence: "", suggestion: null, guessed: false, decided: "rejected" };
+  }
+  persistTmdbCache();
+  persistCollection();
+  fillForm(state.entries[idx]);
+  const st = $("#tmdb-one-status");
+  if (st) st.textContent = "Guess rejected — the TMDB fields the guess filled were cleared, and this title is now marked decided-unmatched (re-enrichment won't guess it again). Press Save title to keep the cleared fields.";
+  renderAll();
 }
 
 /** Per-title enrichment from the edit dialog: fills only empty form fields. */
@@ -2044,7 +2384,7 @@ async function fetchTmdbForFormTitle() {
     const r = await enrichEntry(entryLike, tmdbClient(), state.tmdbCache, { hint });
     persistTmdbCache();
     if (!r.matched) {
-      setStatus("No confident TMDB match for this title — nothing was filled in. You can type a TMDB ID by hand above.");
+      setStatus(r.guessed ? "Guessed by title — it filled the empty fields; press Save title to keep them, or correct the TMDB ID above and fetch again." : "No confident TMDB match — nothing filled in. Type a TMDB ID above to match by hand.");
       return;
     }
     const e = r.entry;
@@ -2059,7 +2399,9 @@ async function fetchTmdbForFormTitle() {
     fill("rating", e.rating);
     fill("year", e.year);
     if (e.tmdbId && !get("tmdbId")) form.elements.namedItem("tmdbId").value = e.tmdbId;
-    setStatus(`Matched on TMDB (${e.matchSource || "tmdb"}${e.matchConfidence ? ", " + e.matchConfidence : ""}). Empty fields were filled — press Save title to keep them.`);
+    setStatus(r.guessed
+      ? "Guessed by title — empty fields filled; press Save title to keep them, or correct the TMDB ID above and fetch again."
+      : `TMDB match: ${e.matchConfidence || "matched"}${e.matchSignals?.length ? ` (${e.matchSignals.join(" + ")})` : ""}. Empty fields filled — press Save title to keep them.`);
   } catch (err) {
     setStatus(err instanceof TmdbAuthError ? err.message : `TMDB lookup failed: ${err.message}`);
   }
@@ -2112,7 +2454,7 @@ function downloadShareEdition() {
   const blob = new Blob([JSON.stringify(snapshot, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "bluray-collection-share.json";
+  a.download = "collect-a-tive-share.json";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -2232,15 +2574,64 @@ function wire() {
     renderAll();
   });
 
-  // profile
-  document.querySelector('[data-action="edit-profile"]').addEventListener("click", () => {
+  // profile (the Home Edit-profile form is also the profile-picture home;
+  // clicking the avatar itself opens the same form)
+  const avatarStatus = (text) => { const el = $("#avatar-status"); if (el) el.textContent = text; };
+  const refreshAvatarControls = () => {
+    const removeBtn = $("#avatar-remove-btn");
+    if (removeBtn) removeBtn.hidden = !sanitizeAvatar(state.profile.avatarUrl);
+  };
+  const applyAvatar = (value, message) => {
+    state.profile = { ...state.profile, avatarUrl: value };
+    saveJSON(STORAGE.profile, state.profile);
+    renderProfile();
+    refreshAvatarControls();
+    avatarStatus(message);
+  };
+  const toggleProfileForm = () => {
+    if (state.guest) return;
     const form = $("#profile-form");
     form.hidden = !form.hidden;
     if (!form.hidden) {
       form.elements.namedItem("name").value = state.profile.name;
       form.elements.namedItem("tagline").value = state.profile.tagline;
+      refreshAvatarControls();
+      avatarStatus("");
       form.elements.namedItem("name").focus();
     }
+  };
+  document.querySelector('[data-action="edit-profile"]').addEventListener("click", toggleProfileForm);
+  $("#profile-avatar")?.addEventListener("click", toggleProfileForm);
+  $("#profile-avatar-img")?.addEventListener("error", () => {
+    // Broken/expired picture URL: fall back to initials, never a broken icon.
+    const img = $("#profile-avatar-img");
+    const ini = $("#profile-avatar-initials");
+    if (img) img.hidden = true;
+    if (ini) { ini.hidden = false; ini.textContent = avatarInitials(state.profile.name); }
+  });
+  $("#avatar-file")?.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || state.guest) return;
+    const verdict = validateAvatarFile(file);
+    if (!verdict.ok) { avatarStatus(verdict.error); return; }
+    try {
+      const dataUrl = await fileToAvatarDataUrl(file);
+      applyAvatar(dataUrl, "Profile picture updated — resized to fit (512 × 512 max).");
+    } catch {
+      avatarStatus("Couldn't read that image — try a different photo file.");
+    }
+  });
+  $("#avatar-url-btn")?.addEventListener("click", () => {
+    if (state.guest) return;
+    const input = $("#avatar-url");
+    const url = normalizeHttpUrl(input?.value);
+    if (url === null) { avatarStatus("That link needs to start with http:// or https://."); return; }
+    if (url === "") { avatarStatus("Paste an image link first."); return; }
+    applyAvatar(url, "Profile picture set from the link.");
+  });
+  $("#avatar-remove-btn")?.addEventListener("click", () => {
+    if (!state.guest) applyAvatar("", "Profile picture removed — your initials are shown again.");
   });
   $("#profile-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -2248,6 +2639,7 @@ function wire() {
     state.profile = {
       name: String(form.elements.namedItem("name").value || "").trim() || "My collection",
       tagline: String(form.elements.namedItem("tagline").value || "").trim(),
+      avatarUrl: state.profile.avatarUrl || "",
     };
     saveJSON(STORAGE.profile, state.profile);
     form.hidden = true;
@@ -2270,6 +2662,29 @@ function wire() {
   // card button is clicked, the search box blurs, 'change' re-renders the
   // grid between mousedown and mouseup, and the click never fires.
   $("#filter-query").addEventListener("input", renderLibrary);
+  $("#filter-review")?.addEventListener("change", renderLibrary);
+  $("#review-threshold")?.addEventListener("input", () => {
+    if (!$("#review-panel")?.hidden) renderReviewPanel();
+  });
+  $("#review-panel")?.addEventListener("keydown", (event) => {
+    const tag = String(event.target?.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    const q = reviewQueue();
+    if (!q.length) return;
+    const item = q[reviewItemIndex];
+    const candCount = item ? reviewItemCandidates(item).length : 0;
+    if (event.key === "ArrowRight") { reviewCandIndex = Math.min(candCount - 1, reviewCandIndex + 1); }
+    else if (event.key === "ArrowLeft") { reviewCandIndex = Math.max(0, reviewCandIndex - 1); }
+    else if (event.key === "ArrowDown") { reviewItemIndex = Math.min(q.length - 1, reviewItemIndex + 1); reviewCandIndex = 0; }
+    else if (event.key === "ArrowUp") { reviewItemIndex = Math.max(0, reviewItemIndex - 1); reviewCandIndex = 0; }
+    else if (event.key === "Enter" || event.key === "y" || event.key === "Y") { event.preventDefault(); acceptCurrentReview(); return; }
+    else if (event.key === "n" || event.key === "N") { event.preventDefault(); rejectCurrentReview(); return; }
+    else if (event.key === "?") { const h = $("#review-help"); if (h) h.hidden = !h.hidden; return; }
+    else return;
+    event.preventDefault();
+    renderReviewPanel();
+    $("#review-panel")?.focus({ preventScroll: true });
+  });
 
   // global click delegation
   document.addEventListener("click", (event) => {
@@ -2364,6 +2779,16 @@ function wire() {
       case "tmdb-fetch-one":
         fetchTmdbForFormTitle();
         break;
+      case "tmdb-change-match": {
+        const idInput = entryForm().elements.namedItem("tmdbId");
+        if (idInput) { idInput.value = ""; idInput.focus(); idInput.select?.(); }
+        const st = $("#tmdb-one-status");
+        if (st) st.textContent = "Type the correct TMDB ID above, then Fetch TMDB info (or just Save with the ID) — saving a changed match replaces the guess.";
+        break;
+      }
+      case "tmdb-reject-guess":
+        rejectGuessedMatchFromDialog();
+        break;
       case "tmdb-confirm-suggestion":
         confirmTmdbSuggestion(target.dataset.key, target.dataset.tmdbId);
         break;
@@ -2375,6 +2800,36 @@ function wire() {
         break;
       case "tmdb-reject-all-suggestions":
         rejectAllTmdbSuggestions();
+        break;
+      case "open-review":
+        setTab("library");
+        openReviewPanel();
+        break;
+      case "review-close":
+        closeReviewPanel();
+        break;
+      case "review-accept":
+        acceptCurrentReview();
+        break;
+      case "review-reject":
+        rejectCurrentReview();
+        break;
+      case "review-candidate":
+        reviewCandIndex = Number(target.dataset.idx) || 0;
+        renderReviewPanel();
+        $("#review-panel")?.focus({ preventScroll: true });
+        break;
+      case "review-confirm-guessed":
+        confirmAllGuessedReview();
+        break;
+      case "review-confirm-threshold":
+        confirmThresholdReview();
+        break;
+      case "review-manual-id":
+        manualIdReview();
+        break;
+      case "review-manual-search":
+        manualSearchReview();
         break;
       case "goto-imports":
         openSettingsPanelTo(target.dataset.target || "imports-settings");
