@@ -4,7 +4,8 @@
 // api.themoviedb.org. Everything here is DOM-free with injectable fetch/sleep
 // so matching, pacing, backoff and caching are unit-tested with mocked fetch.
 //
-// Matching (multi-signal scored, decision tiers — never guess):
+// Matching (multi-signal scored, decision tiers; lowest tier is an honest
+// "guessed by title" fallback, flagged in the UI — never a silent guess):
 //  - Strong IDs first: an existing/manual tmdbId is fetched by id; an IMDb
 //    id (tt…) goes through TMDB /find and bypasses search entirely.
 //    (UPC/EAN intentionally do NOT participate: TMDB has no mapping for
@@ -17,7 +18,10 @@
 //    A strong year conflict (>5y) vetoes a candidate outright (remakes).
 //    Score ≥60 with a clear margin auto-matches ("high"); 40–59 (or a tied
 //    top score) becomes a cached SUGGESTION for one-click confirm/reject;
-//    below 40 is unmatched. Box sets are scored the same way against TMDB
+//    below that, when search returned candidates at all, the most popular
+//    candidate is applied as a GUESSED match (matchSource
+//    "guessed-title-only", red "Guessed by Title" banner; zero candidates
+//    stays honestly unmatched). Box sets are scored the same way against TMDB
 //    collections first. Every outcome — including negatives, suggestions
 //    and user rejections — is cached, so re-runs never refetch decided
 //    titles; clearing the cache is the only thing that forces a refetch.
@@ -453,6 +457,66 @@ export function movieToCacheData(details, credits) {
   };
 }
 
+export const GUESSED_SOURCE = "guessed-title-only";
+export const GUESSED_CONFIDENCE = "guessed";
+
+/**
+ * The guessed-tier pick: the most popular candidate TMDB returned for the
+ * (format-stripped) title search — popularity first, then vote_count /
+ * vote_average, then TMDB's own relevance order. Explicitly NOT scored:
+ * by construction nothing on it met the confident/suggested bars.
+ */
+export function pickGuessedCandidate(candidates) {
+  const list = (candidates || []).filter((c) => c && c.id != null);
+  if (!list.length) return null;
+  return list
+    .map((candidate, index) => ({ candidate, index }))
+    .sort((a, b) =>
+      (b.candidate.popularity ?? 0) - (a.candidate.popularity ?? 0) ||
+      (b.candidate.vote_count ?? 0) - (a.candidate.vote_count ?? 0) ||
+      (b.candidate.vote_average ?? 0) - (a.candidate.vote_average ?? 0) ||
+      a.index - b.index)[0].candidate;
+}
+
+/** Which fields a guessed apply would fill (fill-missing only) — recorded so a reject clears exactly those. */
+export function guessedFieldsFor(entry, data) {
+  if (!entry || !data) return [];
+  const fields = [];
+  if (!entry.cover && data.posterUrl) fields.push("cover");
+  if ((!entry.genres || !entry.genres.length) && data.genres?.length) fields.push("genres");
+  if (entry.runtime == null && data.runtime) fields.push("runtime");
+  if (!entry.director && data.directors?.length) fields.push("director");
+  if (entry.year == null && data.releaseYear) fields.push("year");
+  return fields;
+}
+
+/**
+ * Undo a guessed match (Reject in the title dialog): clears exactly the
+ * fields the guess filled plus its TMDB ids/scores. Pre-existing owner
+ * data (cover, notes, year…) is untouched because the guess only filled
+ * blanks. The caller marks the search decided-rejected so re-enrichment
+ * never re-guesses this title.
+ */
+export function clearGuessedEnrichment(entry) {
+  const out = { ...entry };
+  for (const f of out.guessedFields || []) {
+    if (f === "cover") out.cover = "";
+    else if (f === "genres") out.genres = [];
+    else if (f === "runtime") out.runtime = null;
+    else if (f === "director") out.director = "";
+    else if (f === "year") out.year = null;
+  }
+  out.tmdbId = null;
+  out.tmdbVoteAverage = null;
+  out.tmdbVoteCount = null;
+  out.matchSource = "";
+  out.matchConfidence = "";
+  out.matchSignals = [];
+  out.provenance = "";
+  out.guessedFields = [];
+  return out;
+}
+
 /**
  * Fill only missing enrichment fields. Never touches title, studio, price,
  * retailer, personalNote, comment, dateAdded or any other owner data.
@@ -477,6 +541,9 @@ export function applyEnrichment(entry, data, match = {}) {
   if (match.confidence) out.matchConfidence = match.confidence;
   if (Array.isArray(match.signalsUsed) && match.signalsUsed.length) out.matchSignals = [...match.signalsUsed];
   if (match.tmdbId != null || match.source) out.provenance = "tmdb";
+  // Any non-guessed match (confident, confirmed, manual) supersedes a
+  // previous guess: the guessed-fields list no longer applies.
+  if (match.source && match.source !== GUESSED_SOURCE) out.guessedFields = [];
   return out;
 }
 
@@ -563,6 +630,24 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
   //    hint is exactly the missing signal that kept it below auto tier.
   //    User decisions (confirmed/rejected) are never re-opened.
   const key = movieSearchKey(entry);
+  // Lowest tier ("guessed by title"): search returned candidates but none
+  // met the confident or suggestion bars. Apply the most popular hit,
+  // flagged honestly (red banner in the UI) and recorded verbatim so a
+  // later Change/Reject in the title dialog can undo exactly this.
+  const applyGuessed = async (candidate) => {
+    const { data } = await fetchMovieRecord(client, cache, candidate.id, now);
+    const guessedFields = guessedFieldsFor(entry, data);
+    cache.bySearch[key] = {
+      fetchedAt: now(), tmdbId: candidate.id,
+      matchSource: GUESSED_SOURCE, matchConfidence: GUESSED_CONFIDENCE,
+      signalsUsed: ["title"], guessed: true,
+    };
+    const updated = applyEnrichment(entry, data, {
+      tmdbId: candidate.id, source: GUESSED_SOURCE, confidence: GUESSED_CONFIDENCE, signalsUsed: ["title"],
+    });
+    updated.guessedFields = guessedFields;
+    return { entry: updated, matched: true, guessed: true, fromCache: false, reason: "guessed-title-only" };
+  };
   const effectiveYear = entry.year ?? hint?.year ?? null;
   const scoringEntry = { ...entry, year: effectiveYear, altTitle: hint?.title || "" };
   const guard = (e) => { if (e instanceof TmdbAuthError) throw e; };
@@ -617,6 +702,11 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
   if (!ranked.length) {
     const viaCollection = await collectionFallback(query);
     if (viaCollection) return { entry: viaCollection, matched: true, fromCache: false };
+    // Candidates exist but none scored (all vetoed/dissimilar): guess the
+    // most popular rather than leaving the title bare. Zero candidates
+    // (rawAll empty) stays honestly unmatched below.
+    const guess = pickGuessedCandidate([...rawFirst, ...rawSecond]);
+    if (guess) return applyGuessed(guess);
     // Reason bucket: no results at all vs results whose titles don't match
     // vs title-matching results all vetoed on film year.
     const rawAll = [...rawFirst, ...rawSecond];
@@ -668,6 +758,9 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
     }
     const viaCollection = await collectionFallback(query);
     if (viaCollection) return { entry: viaCollection, matched: true, fromCache: false };
+    // Below suggestion tier with candidates in hand: guessed fallback.
+    const guess = pickGuessedCandidate(ranked.map((s) => s.candidate));
+    if (guess) return applyGuessed(guess);
     const reason = decision.reason || "title-mismatch";
     cache.bySearch[key] = { fetchedAt: now(), tmdbId: null, matchSource: "", matchConfidence: "", reason };
     return { entry, matched: false, fromCache: false, reason };
@@ -694,7 +787,7 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
  */
 export async function enrichCollection(entries, client, cache, { onProgress, shouldCancel, onCache, now, hintsById = {} } = {}) {
   const updated = [...entries];
-  const summary = { total: entries.length, matched: 0, cached: 0, suggested: 0, unmatched: 0, errors: 0, cancelled: false, authError: null, processed: 0, reasons: {} };
+  const summary = { total: entries.length, matched: 0, cached: 0, suggested: 0, guessed: 0, unmatched: 0, errors: 0, cancelled: false, authError: null, processed: 0, reasons: {} };
   for (let i = 0; i < entries.length; i++) {
     if (shouldCancel?.()) {
       summary.cancelled = true;
@@ -706,6 +799,7 @@ export async function enrichCollection(entries, client, cache, { onProgress, sho
       updated[i] = r.entry;
       summary.processed++;
       if (r.fromCache) summary.cached++;
+      else if (r.guessed) summary.guessed++;
       else if (r.matched) summary.matched++;
       else if (r.suggestion) summary.suggested++;
       else summary.unmatched++;

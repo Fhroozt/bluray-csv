@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="A private, browser-local Blu-ray & 4K collection explorer: Home favourites, a searchable Library, and collection Stats. Import a blu-ray.com CSV or .xlsx export." />
-    <title>Blu-ray Collection — Home · Library · Stats</title>
+    <meta name="description" content="Collect-a-tive — a private Blu-ray & 4K collection explorer: Home favourites, a searchable Library, and collection Stats. Your collection is saved in your private database; import a blu-ray.com CSV or .xlsx export." />
+    <title>Collect-a-tive — Home · Library · Stats</title>
   </head>
   <body>
     <header class="topbar">
@@ -12,7 +12,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3.8M12 17.2V21M3 12h3.8M17.2 12H21"/></svg>
         </span>
-        <span class="brand-name">Blu-ray Collection</span>
+        <span class="brand-name">Collect-a-tive</span>
       </div>
       <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
       <nav class="tabs" role="tablist" aria-label="Collection views">
@@ -36,7 +36,7 @@
       <!-- HOME -->
       <section id="view-home" role="tabpanel" aria-labelledby="tab-home">
         <div class="hero">
-          <div class="avatar" id="profile-avatar" aria-hidden="true">F</div>
+          <div class="avatar" id="profile-avatar" aria-hidden="true"><img id="profile-avatar-img" alt="" hidden referrerpolicy="no-referrer" /><span id="profile-avatar-initials">F</span></div>
           <div class="hero-text">
             <h1 id="profile-name">Fhroozt&rsquo;s collection</h1>
             <p id="profile-tagline" class="tagline">Blu-ray &amp; 4K, lovingly catalogued.</p>
@@ -44,6 +44,18 @@
             <form id="profile-form" hidden>
               <label>Display name <input name="name" type="text" maxlength="60" /></label>
               <label>Tagline <input name="tagline" type="text" maxlength="120" /></label>
+              <label>Profile picture <input type="file" id="avatar-file" accept="image/*" /></label>
+              <label>…or paste an image link
+                <span class="avatar-url-row">
+                  <input type="url" id="avatar-url" placeholder="https://example.org/photo.jpg" inputmode="url" />
+                  <button type="button" class="btn btn-sm btn-ghost" id="avatar-url-btn">Use link</button>
+                </span>
+              </label>
+              <div class="avatar-actions">
+                <button type="button" class="btn btn-sm btn-ghost" id="avatar-remove-btn" hidden>Remove picture</button>
+              </div>
+              <p class="hint" id="avatar-status" role="status"></p>
+              <p class="hint">Uploaded photos up to 2 MB are resized to at most 512 × 512 in your browser and saved with your profile (database + sharing with friends). Without a picture, your initials are shown.</p>
               <button type="submit" class="btn btn-sm">Save profile</button>
             </form>
           </div>
@@ -199,6 +211,7 @@
           <p class="hint">A friend&rsquo;s <code>.json</code> share file (made in Settings → Share with friends below) opens here as a read-only guest view — your own collection in this browser is not touched. Use &ldquo;Back to my collection&rdquo; in the banner to return.</p>
           <p id="share-open-status" class="import-result" role="status" aria-live="polite"></p>
         </div>
+
       </div>
 
       <div class="settings-block" id="prices-settings">
@@ -243,7 +256,7 @@
         </div>
         <p id="tmdb-progress" class="hint" role="status" aria-live="polite" hidden></p>
         <div id="tmdb-suggestions"></div>
-        <p class="hint">Enrichment fills only missing gaps (poster covers — including box-set artwork via TMDB collections — genres, runtime, directors, year): your titles, studios, prices, notes and dates are never overwritten. Matches are scored on title, film year, runtime, director and genres together (a stored TMDB or IMDb id bypasses search entirely): strong matches apply automatically, close calls appear below as suggestions for you to confirm or reject — your decision is remembered and wins over later auto-matching, including after CSV re-imports. Results are cached locally (by TMDB id and by search, in this browser only) and saved after every title, so a cancelled run resumes where it stopped and re-running enrichment fetches <strong>only</strong> titles with no cache entry yet — a second run on the same collection makes no TMDB requests at all. Clearing the cache above is the only thing that forces a refetch. Re-importing a CSV never loses enrichment: blanks in the file preserve what enrichment (or you) already stored.</p>
+        <p class="hint">Fills missing covers, genres, runtime, directors and year from TMDB — your titles, prices and notes are never overwritten. Strong matches apply automatically; close calls appear below as suggestions to confirm or reject. Results are cached, so re-runs don&rsquo;t refetch.</p>
       </div>
 
       <div class="settings-block" id="share-settings">
@@ -318,6 +331,13 @@
           <span class="spacer"></span>
           <button type="button" class="btn btn-ghost" data-action="close-dialog">Cancel</button>
           <button type="submit" class="btn">Save title</button>
+        </div>
+        <div id="tmdb-guessed-box" class="notice notice-warn" hidden>
+          <p><strong>Guessed by Title.</strong> Guessed from the title&rsquo;s most popular result — may be the wrong film. Correct the TMDB ID above and fetch again, or reject the guess.</p>
+          <div class="notice-actions">
+            <button type="button" class="btn btn-sm" data-action="tmdb-change-match">Change match</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-action="tmdb-reject-guess">Reject match</button>
+          </div>
         </div>
         <p id="tmdb-one-status" class="hint" role="status" aria-live="polite"></p>
       </form>

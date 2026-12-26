@@ -42,8 +42,17 @@ test("All imports live on the Settings page; Library/Stats keep only Import… n
     assert.ok(settingsSection.includes(`id="${id}"`), `${id} on Settings page (Imports)`);
   }
   const fileInputs = [...html.matchAll(/<input type="file" id="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(fileInputs.sort(), ["file-input", "lb-file-input", "share-file-input"], "exactly the three Settings import pickers exist");
+  // The three Settings import pickers are the only DATA-import inputs. The
+  // one other file input is the profile-picture picker in the Home
+  // edit-profile form — a photo, never routed into any import pipeline.
+  assert.deepEqual(
+    fileInputs.filter((id) => id !== "avatar-file").sort(),
+    ["file-input", "lb-file-input", "share-file-input"],
+    "exactly the three Settings import pickers exist",
+  );
+  assert.ok(fileInputs.includes("avatar-file"), "profile-picture picker exists (not an import)");
   for (const m of html.matchAll(/<input type="file" id="([^"]+)"/g)) {
+    if (m[1] === "avatar-file") continue;
     assert.ok(m.index > settingsStart, `${m[1]} is inside the Settings page`);
   }
   assert.ok(!html.includes('id="import-panel"'), "no import panel anywhere outside Settings");

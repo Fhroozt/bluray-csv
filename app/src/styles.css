@@ -102,12 +102,16 @@ h2 { margin: 26px 0 6px; font-size: 1.35rem; }
 /* ---------- hero / home ---------- */
 .hero { display: flex; gap: 20px; align-items: center; padding: 18px 0 6px; flex-wrap: wrap; }
 .avatar {
-  width: 92px; height: 92px; border-radius: 50%; flex: none;
+  width: 92px; height: 92px; border-radius: 50%; flex: none; overflow: hidden;
   display: grid; place-items: center;
   font-size: 2.1rem; font-weight: 800; color: #14100a;
   background: linear-gradient(135deg, var(--accent), #ff8a5c);
   box-shadow: 0 10px 30px rgba(232, 182, 76, 0.25);
 }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.is-editable { cursor: pointer; }
+.avatar-url-row { display: flex; gap: 8px; align-items: center; }
+.avatar-url-row input { flex: 1; min-width: 0; }
 .hero-text h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -0.01em; }
 .tagline { color: var(--muted); margin: 4px 0 10px; font-size: 1.02rem; }
 .save-status { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
@@ -140,18 +144,48 @@ h2 { margin: 26px 0 6px; font-size: 1.35rem; }
 .poster {
   position: relative; aspect-ratio: 2 / 3; max-height: 300px; width: 100%;
   border-radius: var(--radius) var(--radius) 0 0;
-  background: linear-gradient(160deg, hsl(var(--h1) 62% 34%), hsl(var(--h2) 68% 16%));
+  background: linear-gradient(160deg, hsl(var(--h1) var(--s1, 58%) var(--l1, 21%)), hsl(var(--h2) var(--s2, 62%) var(--l2, 13%)));
   display: grid; place-items: center; overflow: hidden; flex: none;
+  container-type: inline-size;
 }
-.poster img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.poster-initials { font-size: 3.4rem; font-weight: 800; color: rgba(255, 255, 255, 0.92); letter-spacing: 0.02em; text-shadow: 0 3px 14px rgba(0,0,0,0.5); }
-.poster-title {
-  position: absolute; left: 10px; right: 10px; bottom: 10px;
-  font-size: 0.78rem; font-weight: 600; color: rgba(255,255,255,0.85);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+.poster img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
+/* Generative placeholder cover: describes the item (title, year, genre,
+   director/studio, box-set spines) when no real poster exists or loads. */
+.gen-cover { position: absolute; inset: 0; z-index: 1; color: #fff; }
+.gen-cover-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gen-cover-scrim {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to top, rgba(4, 5, 10, 0.62), transparent 52%),
+    linear-gradient(to bottom, rgba(4, 5, 10, 0.38), transparent 30%);
 }
+.gen-cover-text {
+  position: absolute; inset: 0; padding: 34px 13px 12px;
+  display: flex; flex-direction: column;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+}
+.gen-cover-year { font-size: clamp(0.72rem, 6.5cqw, 0.95rem); font-weight: 800; letter-spacing: 0.22em; color: var(--accent); }
+.gen-cover-genre { font-size: clamp(0.58rem, 5cqw, 0.72rem); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.82); margin-top: 2px; }
+.gen-cover-title {
+  margin-top: 9%;
+  font-size: clamp(0.98rem, 9.5cqw, 1.6rem); font-weight: 800; line-height: 1.14; letter-spacing: 0.005em;
+  overflow-wrap: break-word;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.gen-cover-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.gen-cover-spines { display: flex; align-items: flex-end; gap: 4px; height: 52px; margin-bottom: 7px; }
+.gen-cover-spines i {
+  flex: 1 1 0; min-width: 7px; border-radius: 3px 3px 0 0;
+  background: linear-gradient(to right, hsl(var(--spine-h) 55% 30%), hsl(var(--spine-h) 60% 44%) 55%, hsl(var(--spine-h) 55% 28%));
+  border-top: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset -2px 0 3px rgba(0, 0, 0, 0.35);
+}
+.gen-spines-extra { align-self: center; font-size: 0.72rem; font-weight: 800; color: var(--accent); padding-left: 2px; }
+.gen-cover-boxlabel { font-size: clamp(0.74rem, 6.5cqw, 0.92rem); font-weight: 800; letter-spacing: 0.02em; }
+.gen-cover-director { font-size: clamp(0.62rem, 5.5cqw, 0.76rem); font-weight: 600; color: rgba(255, 255, 255, 0.88); }
+.gen-cover-studio { font-size: clamp(0.58rem, 5.2cqw, 0.7rem); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); }
 .format-badge {
-  position: absolute; left: 10px; top: 10px;
+  position: absolute; left: 10px; top: 10px; z-index: 3;
   background: rgba(8, 9, 16, 0.82); color: var(--accent);
   border: 1px solid rgba(232, 182, 76, 0.5);
   font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em;
@@ -189,8 +223,12 @@ h2 { margin: 26px 0 6px; font-size: 1.35rem; }
 /* list layout */
 .card-grid.list .card { flex-direction: row; align-items: stretch; }
 .card-grid.list .poster { width: 62px; aspect-ratio: auto; max-height: none; border-radius: var(--radius) 0 0 var(--radius); }
-.card-grid.list .poster-initials { font-size: 1.1rem; }
-.card-grid.list .poster-title, .card-grid.list .format-badge { display: none; }
+.card-grid.list .gen-cover-year, .card-grid.list .gen-cover-genre, .card-grid.list .gen-cover-title,
+.card-grid.list .gen-cover-boxlabel, .card-grid.list .gen-cover-director, .card-grid.list .gen-cover-studio,
+.card-grid.list .format-badge { display: none; }
+.card-grid.list .gen-cover-text { padding: 6px 7px 8px; }
+.card-grid.list .gen-cover-spines { height: 38px; margin-bottom: 0; }
+.card-grid.list .gen-spines-extra { font-size: 0.55rem; }
 .card-grid.list .card-body { flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 14px; }
 .card-grid.list .card-title { min-width: 200px; }
 .card-grid.list .card-actions, .card-grid.list .fav-controls { margin-top: 0; padding-top: 0; margin-left: auto; }
@@ -291,6 +329,14 @@ input:disabled { opacity: 0.55; }
 .cat-fieldset legend { font-size: 0.82rem; color: var(--muted); font-weight: 600; padding: 0 4px; }
 .cat-fieldset .check { display: inline-flex; margin: 4px 14px 4px 0; color: var(--text); }
 .card { position: relative; }
+.card-guessed { border: 2px solid #d92d20; box-shadow: 0 0 0 1px #d92d20, 0 10px 30px rgba(217, 45, 32, 0.18); }
+.guessed-banner {
+  position: absolute; top: 0; right: 0; z-index: 3;
+  background: #d92d20; color: #fff; font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 4px 9px; border-radius: 0 var(--radius) 0 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
 .addto-wrap { position: relative; display: inline-block; }
 .addto-menu {
   position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; min-width: 230px; max-width: calc(100vw - 24px);

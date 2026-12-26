@@ -1,4 +1,4 @@
-# Blu-ray collection web app
+# Collect-a-tive
 
 A client-side collection explorer with four tabs — **Home** (your favourites),
 **Library** (searchable/filterable collection), **Stats**, and **Settings** —
@@ -127,6 +127,19 @@ Format is taken from an explicit Format column when present, otherwise a
 trailing ` 4K` means 4K UHD, a DVD-only row means DVD, and everything else is
 Blu-ray — mirroring `src/br2lb/titles.py`.
 
+**Exported `tmdbID`/`imdbID` CSVs** (the per-format files the collection
+tracker exports, header `tmdbID,imdbID,Title,Year,Directors,Review`) are
+detected by their headers and labelled “TMDB/IMDb export” in previews.
+Every present column maps: ids and directors as named, `Year` is the film
+year, and `Review` becomes the title's Comment. There is no price, Date
+added, studio or format column in this shape, so the edition comes from
+the **file name** (`4k`/`UHD` → 4K UHD, `bluray` → Blu-ray), ranked below
+an explicit Format column and a title suffix but above disc inference.
+A confidently-known format (column, suffix or file name) is an edition
+key: the same film imported from both a Blu-ray file and a 4K file stays
+two entries, and re-imports merge enrichment/notes into each edition
+without ever clearing known data with blanks.
+
 **Export:** Library → “Export collection as CSV”. Prices are left out entirely
 unless you tick “Include purchase prices in export” for that download.
 **Add mode** updates titles that are already present from the file's data
@@ -196,6 +209,17 @@ never matches — remakes stay in the gap list), then Letterboxd URI/slug;
 trailing format tokens ("4K", "Ultra HD", "(4K)", "Blu-ray") are stripped
 for this film-level matching only — collection identity still distinguishes
 editions by their own identifiers/discs.
+
+**Hard rule — Letterboxd never overwrites collection data.** Letterboxd
+is a logging platform, so an import writes only to (a) the separate
+Letterboxd store (raw logs, matches, aggregates), (b) the personal
+rating + provenance described just below, (c) Favourites membership from
+`profile.csv` only, and (d) the derived gap lists. It never changes a
+title's name, years, format, studio, country, runtime, genres, directors,
+cover/TMDB fields, price, added date, personal note or categories — even
+when a Letterboxd variant differs; differing values are match signals
+only, and unmatched variants land in the Stats gap lists. Guard tests
+(`tests/letterboxd-guard.test.mjs`) pin this with conflicting fixtures.
 
 **Star ratings update “My rating”.** On import, matched owned titles get
 their personal rating from Letterboxd stars with this precedence: the
@@ -288,7 +312,7 @@ edits, collection CSV ratings, or Letterboxd stars; `ratingSource` is
 never `"tmdb"`). The demo seed likewise carries no TMDB-derived personal
 ratings (all 169 seeded ratings are empty).
 
-### Matching: scored, three tiers
+### Matching: scored, four tiers
 
 Candidates are scored on every available signal — normalized title
 (exact 40 / subtitle-or-very-similar 25 / partial 10; edition words and
@@ -313,10 +337,26 @@ Confirm all / Reject all too) — decisions persist and win over future
 auto-matching and re-imports; **unmatched** records why (no TMDB title
 found / only dissimilar titles / film-year conflicts), and the enrichment
 summary reports counts **by reason** in plain language so the unmatched
-number is never a mystery. Per-title provenance (`matchSource`,
-`matchConfidence`, `matchSignals`) shows on cards and in the edit dialog;
-a TMDB ID can also be set by hand there. With no credential saved,
-everything works exactly as before.
+number is never a mystery. Per-title provenance shows on cards as a
+concise `TMDB match: <tier> (<signals>)` label (e.g. `high (title + year)`;
+the TMDB score itself is labelled simply `TMDB rating: x/10`); a TMDB ID
+can also be set by hand there. With no credential saved, everything works
+exactly as before.
+
+Last, below suggestions, a **guessed-by-title** fallback: when nothing
+confident or suggestible matched but the title search returned
+candidates, the most popular candidate (popularity, then votes) is
+applied fill-missing-only and flagged everywhere it appears — red border
+plus a red **“Guessed by Title”** banner (`matchSource:
+guessed-title-only`, `matchConfidence: guessed`, signals `["title"]`).
+The title dialog offers **Change match** (correct the TMDB ID) and
+**Reject match** (removes exactly the guessed fill and remembers the
+title as decided-unmatched, so re-enrichment never re-guesses). Zero
+candidates still means honestly unmatched. In an offline simulation of
+the 169-title seed against the build-time TMDB cache this tier changes
+nothing (126 matched, 2 suggested, 40 no-candidates unmatched, 0
+guessed) because every unmatched seed title has no candidate in that
+pool; live searches will guess for plain titles that return candidates.
 
 ## Covers
 
@@ -327,6 +367,19 @@ with a 2:3 slipcover-style crop. Sources, in priority order: an imported
 Cover/Poster URL column, the build-time seed baking above, runtime TMDB
 enrichment, or a Cover URL typed in the edit dialog. Nothing is scraped or
 hotlinked from blu-ray.com.
+
+When no poster exists (or fails to load) a **generative cover** is drawn
+in code (`src/lib/coverArt.js`, deterministic per title — the same title
+renders the same cover on every device and in shared views, with no
+image data stored). It describes the item at a glance: full title in
+wrapped type, film year (a disc year is labelled “Disc YYYY” when no film
+year is known), primary genre, director and studio small print, over a
+layered gradient + SVG motif tinted by genre family and decade (lightest
+stops stay dark enough for AAA white-text contrast). Box sets get a
+stacked-spines graphic whose spine count reflects the disc count
+(capped at 8, with a `+N` overflow) plus an “N-disc box set” /
+“N-film collection” label. The format badge and the red Guessed-by-Title
+banner overlay generated covers exactly as they overlay real posters.
 
 ## Home layout, favourites & categories
 
@@ -345,6 +398,20 @@ re-import; deleting a category never deletes titles. Per-title personal notes
 cards when present, persist locally, and round-trip through CSV export as
 the **My note** column — deliberately distinct from blu-ray.com's own
 **Comment** column, which stays `Comment`.
+
+## Profile picture
+
+The Home profile header is the one place for the owner's picture: click
+the header avatar (or **Edit profile**) to open the profile form, which
+offers an image upload (validated ≤2 MB *before* resizing, then drawn to
+canvas at max 512 px and stored as a JPEG data URL), a paste-a-link
+option (http(s) URLs only), and **Remove** back to the initials derived
+from the display name. A broken link falls back to the initials instead
+of showing a broken-image icon. The picture lives in the profile state,
+so it persists in the private database document like everything else,
+survives reloads and re-imports, and travels inside share snapshots so
+friends see it too. The demo seed has no picture (initials placeholder);
+guests see the picture read-only.
 
 ## Share with friends
 
