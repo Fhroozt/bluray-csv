@@ -8,7 +8,11 @@ Everything lives in the browser (`localStorage`). There is no server and no
 account. Purchase prices are **hidden by default everywhere** (Home, Library,
 Stats, exports) behind the “Show prices” switch in the header; when shown they
 are summed as plain numbers with currencies disregarded. The demo seed ships
-with all prices stripped.
+with all prices stripped. **Settings** (gear button in the header) lets you pick
+the display currency (SEK default, plus EUR, USD, GBP, DKK, NOK, CHF, JPY, AUD,
+CAD; persisted in localStorage): amounts are formatted with
+`Intl.NumberFormat` in that currency, but never converted — any currency in an
+imported file is stripped on import and sums stay the plain numbers.
 
 ## Run it
 
@@ -67,6 +71,19 @@ Blu-ray — mirroring `src/br2lb/titles.py`.
 
 **Export:** Library → “Export collection as CSV”. Prices are left out entirely
 unless you tick “Include purchase prices in export” for that download.
+
+## “Last added” ordering rule
+
+Home’s **“Last added to your collection”** (and Library’s “Last added to
+collection” sort) orders by when a disc joined the collection, newest first —
+never by disc release date:
+
+1. A parseable **Date added** from the import file (or typed when editing) wins.
+2. Otherwise the internal `addedAt` timestamp is used, stamped at import or manual-add time and persisted with the entry.
+3. Re-imports/replacements never bump a known title (same EAN/UPC/ASIN or title+studio+release key): without a Date added in the new file it keeps its original `addedAt`. Editing a title also keeps its original join date unless you change Date added itself.
+4. Titles with neither date simply don’t appear in “Last added” (coverage is shown in the section hint; the demo seed has Date added for 168 of 169 titles).
+
+A separate **“Newest disc releases”** group on Home ranks by disc Release date, so the two can’t be confused.
 
 ## Demo seed
 

@@ -24,7 +24,29 @@
         <input type="checkbox" id="show-prices" />
         <span class="switch" aria-hidden="true"></span>
       </label>
+      <button type="button" id="settings-btn" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="settings-panel">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h0a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.27.4-1.51 1z"/></svg>
+        Settings
+      </button>
     </header>
+
+    <section id="settings-panel" class="settings-panel" hidden aria-label="Settings">
+      <label>Currency for prices
+        <select id="currency-select" aria-describedby="currency-note">
+          <option value="SEK">SEK · Swedish krona</option>
+          <option value="EUR">EUR · Euro</option>
+          <option value="USD">USD · US dollar</option>
+          <option value="GBP">GBP · Pound sterling</option>
+          <option value="DKK">DKK · Danish krone</option>
+          <option value="NOK">NOK · Norwegian krone</option>
+          <option value="CHF">CHF · Swiss franc</option>
+          <option value="JPY">JPY · Japanese yen</option>
+          <option value="AUD">AUD · Australian dollar</option>
+          <option value="CAD">CAD · Canadian dollar</option>
+        </select>
+      </label>
+      <p class="hint" id="currency-note">Prices stay hidden until you turn on “Show prices” — this setting only changes how amounts are displayed. Amounts are always summed as plain numbers: any currency in an imported file is stripped on import and <strong>no conversion is ever applied</strong>, so totals are the raw numbers shown in the currency you pick here.</p>
+    </section>
 
     <main>
       <!-- HOME -->
@@ -94,7 +116,7 @@
               <option value="title-desc">Title Z–A</option>
               <option value="year-desc">Year · newest first</option>
               <option value="year-asc">Year · oldest first</option>
-              <option value="added-desc">Recently added</option>
+              <option value="added-desc">Last added to collection</option>
               <option value="runtime-desc">Longest runtime</option>
               <option value="discs-desc">Most discs</option>
               <option value="rating-desc">Highest rated</option>
@@ -119,6 +141,7 @@
           <button type="button" class="btn btn-danger-ghost btn-sm" data-action="clear-all">Clear everything</button>
         </div>
         <p class="hint">Export never includes prices unless the box above is ticked for that export. Everything is stored only in this browser (localStorage).</p>
+        <p id="export-note" class="import-result" role="status" aria-live="polite"></p>
 
         <p id="library-count" class="count-line" aria-live="polite"></p>
         <div id="library-grid" class="card-grid"></div>

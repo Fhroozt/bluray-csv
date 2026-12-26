@@ -1,5 +1,9 @@
 // Collection statistics, filtering/sorting, and Home suggestions. Pure + tested.
 
+import { addedTimeMs, parseDateMs } from "./model.js";
+
+export { addedTimeMs };
+
 export function decadeOf(year) {
   if (!year || year < 1900) return null;
   return Math.floor(year / 10) * 10;
@@ -118,8 +122,17 @@ export function suggestions(entries, favouriteIds = []) {
   const byDiscs = [...available].filter((e) => discTotal(e) >= 3).sort((a, b) => discTotal(b) - discTotal(a) || a.title.localeCompare(b.title)).slice(0, 6);
   const oldest = available.filter((e) => e.year).sort((a, b) => a.year - b.year || a.title.localeCompare(b.title)).slice(0, 3);
   const longest = available.filter((e) => e.runtime).sort((a, b) => b.runtime - a.runtime).slice(0, 3);
-  const newest = [...available].filter((e) => e.dateAdded).sort((a, b) => String(b.dateAdded).localeCompare(String(a.dateAdded))).slice(0, 3);
-  return { byRating, byDiscs, oldest, longest, newest };
+  // Last added to the COLLECTION (Date added / addedAt), newest first.
+  // Never the disc release date: an old disc bought yesterday belongs first.
+  const byAddedDesc = (a, b) => (addedTimeMs(b) ?? -Infinity) - (addedTimeMs(a) ?? -Infinity) || a.title.localeCompare(b.title);
+  const lastAdded = available.filter((e) => addedTimeMs(e) != null).sort(byAddedDesc).slice(0, 4);
+  // Distinct concept, kept separate: newest disc RELEASES (by Release date).
+  const releaseMs = (e) => parseDateMs(e.releaseDate) ?? (e.releaseYear ? Date.UTC(e.releaseYear, 0, 1) : null);
+  const recentReleases = available
+    .filter((e) => releaseMs(e) != null)
+    .sort((a, b) => releaseMs(b) - releaseMs(a) || a.title.localeCompare(b.title))
+    .slice(0, 4);
+  return { byRating, byDiscs, oldest, longest, lastAdded, recentReleases, newest: lastAdded };
 }
 
 export function filterOptions(entries) {
@@ -157,7 +170,7 @@ export function filterEntries(entries, { query = "", format = "", genre = "", de
   switch (sort) {
     case "year-asc": result.sort((a, b) => (a.year ?? a.releaseYear ?? 9999) - (b.year ?? b.releaseYear ?? 9999) || byTitle(a, b)); break;
     case "year-desc": result.sort((a, b) => (b.year ?? b.releaseYear ?? 0) - (a.year ?? a.releaseYear ?? 0) || byTitle(a, b)); break;
-    case "added-desc": result.sort((a, b) => String(b.dateAdded || "").localeCompare(String(a.dateAdded || "")) || byTitle(a, b)); break;
+    case "added-desc": result.sort((a, b) => (addedTimeMs(b) ?? -Infinity) - (addedTimeMs(a) ?? -Infinity) || byTitle(a, b)); break;
     case "runtime-desc": result.sort((a, b) => (b.runtime || 0) - (a.runtime || 0) || byTitle(a, b)); break;
     case "discs-desc": result.sort((a, b) => discTotal(b) - discTotal(a) || byTitle(a, b)); break;
     case "rating-desc": result.sort((a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b)); break;

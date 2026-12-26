@@ -36,3 +36,13 @@ test("stats on the seed are internally consistent and price-free", () => {
   assert.ok(stats.filmYearSpan && stats.filmYearSpan.min < stats.filmYearSpan.max);
   assert.ok(stats.runtime.covered > 100);
 });
+
+test("seed carries Date added for 168 of 169 titles; last added is La La Land 4K", async () => {
+  const { addedTimeMs } = await import("../src/lib/model.js");
+  const { suggestions } = await import("../src/lib/stats.js");
+  const covered = seed.items.filter((i) => addedTimeMs(i) != null);
+  assert.equal(covered.length, 168); // honest coverage: one export row has no Date added
+  const s = suggestions(seed.items, []);
+  assert.equal(s.lastAdded[0].title, "La La Land 4K"); // Date added Dec 18 2026 — latest join date in the export
+  assert.ok(s.lastAdded.every((e) => addedTimeMs(e) != null));
+});

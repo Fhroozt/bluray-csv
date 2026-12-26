@@ -1,6 +1,6 @@
 import "./styles.css";
 import seedData from "./seed.json";
-import { dedupeKey, emptyEntry, fnv1a, normalizeEntry, sanitizeCoverUrl } from "./lib/model.js";
+import { addedTimeMs, dedupeKey, emptyEntry, fnv1a, formatPrice, normalizeCurrency, normalizeEntry, parseDateMs, sanitizeCoverUrl } from "./lib/model.js";
 import { entriesToCsv, parseCsvText } from "./lib/csv.js";
 import { parseXlsxBuffer } from "./lib/xlsx.js";
 import {
@@ -15,6 +15,7 @@ const STORAGE = {
   profile: "brc.v1.profile",
   source: "brc.v1.source",
   viewMode: "brc.v1.viewMode",
+  currency: "brc.v1.currency",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -46,6 +47,7 @@ const state = {
   entries: [],
   favouriteIds: [],
   showPrices: false,
+  currency: "SEK",
   profile: { name: "Fhroozt", tagline: "Blu-ray & 4K, lovingly catalogued." },
   source: "seed",
   tab: "home",
@@ -64,6 +66,7 @@ function initState() {
     state.source = "seed";
   }
   state.showPrices = loadJSON(STORAGE.showPrices) === true; // default OFF
+  state.currency = normalizeCurrency(loadJSON(STORAGE.currency)); // default SEK
   const profile = loadJSON(STORAGE.profile);
   if (profile && typeof profile === "object") state.profile = { ...state.profile, ...profile };
   state.viewMode = loadJSON(STORAGE.viewMode) === "list" ? "list" : "grid";
@@ -134,7 +137,7 @@ function detailLine(e) {
 function priceLine(e) {
   // Hard privacy rule: values only ever rendered when the owner opted in.
   if (!state.showPrices || e.price == null) return "";
-  return `<p class="price-line">Paid: ${esc(e.price)}</p>`;
+  return `<p class="price-line">Paid: ${esc(formatPrice(e.price, state.currency))}</p>`;
 }
 
 /* ---------------- card rendering ---------------- */
@@ -223,7 +226,13 @@ function renderHome() {
   group("Big editions & box sets", "The heaviest shelves in the collection. Star to pin.", s.byDiscs);
   group("Oldest films you own", "Film year, where known. Star to pin.", s.oldest);
   group("Longest films", "Runtime where known — make an evening of it.", s.longest);
-  group("Recently added", "Latest Date added values in your data.", s.newest);
+  const addedCovered = state.entries.filter((e) => addedTimeMs(e) != null).length;
+  group(
+    "Last added to your collection",
+    `When each disc joined your collection — from Date added in your import, or the day you imported/added it here. Not disc release dates. Coverage: ${addedCovered} of ${state.entries.length} titles have an added date.`,
+    s.lastAdded,
+  );
+  group("Newest disc releases", "Latest disc Release dates — a different thing from Last added above.", s.recentReleases);
   $("#home-suggestions").innerHTML = state.entries.length
     ? groups.join("") || `<p class="empty-note">Star titles in Library to build your Home shelf.</p>`
     : `<p class="empty-note">Your collection is empty. Import a blu-ray.com .csv or .xlsx file in Library, or add your first title yourself.</p>`;
@@ -323,11 +332,11 @@ function renderStats() {
 
   const pricePanel = state.showPrices
     ? stats.price && stats.price.count
-      ? `<section class="chart-panel"><h3>Purchase prices (visible only to you)</h3><p class="hint">Plain summed numbers — currencies are disregarded, exactly as you asked. ${stats.price.count} title(s) have a price.</p>
+      ? `<section class="chart-panel"><h3>Purchase prices (visible only to you)</h3><p class="hint">Shown in ${esc(state.currency)} (Settings). Amounts are plain summed numbers from your file with currencies stripped and <strong>no conversion applied</strong> — the figure is the raw sum, merely formatted in ${esc(state.currency)}. ${stats.price.count} title(s) have a price.</p>
            <div class="kpi-grid">
-             <div class="kpi"><div class="kpi-value">${esc(stats.price.total)}</div><div class="kpi-label">Total paid (all currencies summed)</div></div>
-             <div class="kpi"><div class="kpi-value">${esc(stats.price.average)}</div><div class="kpi-label">Average per priced title</div></div>
-             <div class="kpi"><div class="kpi-value">${esc(stats.price.mostExpensive?.price)}</div><div class="kpi-label">Most expensive: ${esc(stats.price.mostExpensive?.title)}</div></div>
+             <div class="kpi"><div class="kpi-value">${esc(formatPrice(stats.price.total, state.currency))}</div><div class="kpi-label">Total paid (plain sum, no conversion)</div></div>
+             <div class="kpi"><div class="kpi-value">${esc(formatPrice(stats.price.average, state.currency))}</div><div class="kpi-label">Average per priced title</div></div>
+             <div class="kpi"><div class="kpi-value">${esc(formatPrice(stats.price.mostExpensive?.price, state.currency))}</div><div class="kpi-label">Most expensive: ${esc(stats.price.mostExpensive?.title)}</div></div>
            </div></section>`
       : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Show-prices is on, but no title in this collection has a price yet.</p></section>`
     : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Hidden. Prices never appear here while “Show prices” is off — flip the switch in the header if you want to see totals. When shown they are plain sums with currencies disregarded, no conversion.</p></section>`;
@@ -373,6 +382,7 @@ function renderAll() {
   renderLibrary();
   renderStats();
   $("#show-prices").checked = state.showPrices;
+  $("#currency-select").value = state.currency;
 }
 
 /* ---------------- favourites ---------------- */
@@ -505,10 +515,18 @@ function saveEntryFromForm(event) {
     entry.id = existingId;
     const previous = state.entries.find((e) => e.id === existingId);
     if (!state.showPrices && previous) entry.price = previous.price ?? null; // never clear a hidden price by editing blind
-    if (previous?.cover && !entry.cover && previous.cover === sanitizeCoverUrl(previous.cover)) {
-      // keep existing cover if the field was left as-is handled by form value; nothing extra needed
+    // Keep the original collection-join date on edit, unless the owner
+    // explicitly changed the Date added field in this form.
+    const dateTouched = raw.dateAdded.trim() !== (previous?.dateAdded || "");
+    if (!dateTouched) {
+      const prevMs = previous ? addedTimeMs(previous) : null;
+      entry.addedAt = previous?.addedAt || (prevMs != null ? new Date(prevMs).toISOString() : entry.addedAt);
     }
+    // if touched: normalizeEntry already derived addedAt from the new dateAdded (or null if blanked)
+    if (dateTouched && !entry.addedAt && previous?.addedAt) entry.addedAt = previous.addedAt;
   } else {
+    // Manual add: stamped now unless the owner typed a Date added.
+    if (!entry.addedAt) entry.addedAt = new Date().toISOString();
     // avoid id collisions with imported rows
     const taken = new Set(state.entries.map((e) => e.id));
     if (taken.has(entry.id)) entry.id = `${entry.id}-${fnv1a(String(Date.now())).slice(0, 4)}`;
@@ -614,10 +632,30 @@ function confirmImport() {
   const { fileName, result } = pendingImport;
   const mode = document.querySelector('input[name="import-mode"]:checked')?.value || "replace";
   const { items, dupes } = dedupeWithin(result.entries);
+  // Added-to-collection rule for imports:
+  //  1. A parseable Date added in the file is authoritative for that title.
+  //  2. Otherwise a title already in the collection (same EAN/UPC/ASIN or
+  //     title+studio+release key) keeps its original addedAt — re-importing
+  //     or replacing never falsely bumps unchanged titles to "just added".
+  //  3. Genuinely new titles without a Date added get the import moment.
+  // In Add mode duplicates are skipped below, so they are never bumped either.
+  const existingByKey = new Map(state.entries.map((e) => [dedupeKey(e), e]));
+  const nowISO = new Date().toISOString();
+  const stampAddedAt = (item) => {
+    const fromFile = parseDateMs(item.dateAdded);
+    if (fromFile != null) {
+      item.addedAt = new Date(fromFile).toISOString();
+    } else {
+      const prev = existingByKey.get(dedupeKey(item));
+      const prevMs = prev ? addedTimeMs(prev) : null;
+      item.addedAt = prev?.addedAt || (prevMs != null ? new Date(prevMs).toISOString() : nowISO);
+    }
+    return item;
+  };
   let added = 0;
   let skippedDupes = 0;
   if (mode === "replace") {
-    state.entries = items;
+    state.entries = items.map(stampAddedAt);
     const ids = new Set(items.map((e) => e.id));
     state.favouriteIds = state.favouriteIds.filter((id) => ids.has(id));
     added = items.length;
@@ -630,7 +668,7 @@ function confirmImport() {
       }
       return true;
     });
-    state.entries = [...state.entries, ...fresh];
+    state.entries = [...state.entries, ...fresh.map(stampAddedAt)];
     added = fresh.length;
   }
   state.source = "import";
@@ -667,6 +705,14 @@ function exportCsv() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+  // CSV stays plain numeric either way; note the selected display currency
+  // (no conversion is ever applied to the numbers themselves).
+  const note = $("#export-note");
+  if (note) {
+    note.textContent = includePrices
+      ? `Exported ${state.entries.length} title(s) with prices as plain numbers (display currency selected: ${state.currency} — no conversion applied; CSV values stay numeric).`
+      : `Exported ${state.entries.length} title(s) without prices.`;
+  }
 }
 
 /* ---------------- wiring ---------------- */
@@ -677,6 +723,18 @@ function wire() {
   $("#show-prices").addEventListener("change", (event) => {
     state.showPrices = event.target.checked === true;
     saveJSON(STORAGE.showPrices, state.showPrices);
+    renderAll();
+  });
+
+  // Settings: currency display (never converts amounts; see formatPrice).
+  $("#settings-btn").addEventListener("click", () => {
+    const panel = $("#settings-panel");
+    panel.hidden = !panel.hidden;
+    $("#settings-btn").setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  $("#currency-select").addEventListener("change", (event) => {
+    state.currency = normalizeCurrency(event.target.value);
+    saveJSON(STORAGE.currency, state.currency);
     renderAll();
   });
 

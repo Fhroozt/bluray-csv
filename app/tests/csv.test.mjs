@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { entriesToCsv, parseCsvText, parseCsvRows } from "../src/lib/csv.js";
-import { parsePrice } from "../src/lib/model.js";
+import { addedTimeMs, DEFAULT_CURRENCY, formatPrice, normalizeCurrency, parseDateMs, parsePrice } from "../src/lib/model.js";
 
 // Synthetic sample in the real blu-ray.com column layout (quotes, commas in titles).
 const BLURAY_CSV = `Title,Studio,Country code,UPC,EAN,ASIN,Release date,Slipcover,Casing,Memorabilia,Blu-ray discs,DVD discs,Digital copy,Date added,Watched,Comment,Retailer,Price,Price comment
@@ -102,4 +102,46 @@ test("export omits prices unless explicitly opted in", () => {
   assert.ok(withPrices.includes("1759"));
   // round-trip: exported CSV imports back to the same count
   assert.equal(parseCsvText(without).entries.length, 3);
+});
+
+test("parseDateMs parses collection dates chronologically, not alphabetically", () => {
+  const oct = parseDateMs("October 9 2023");
+  const nov = parseDateMs("November 10 2025");
+  assert.ok(oct < nov);
+  assert.equal(parseDateMs("6 June 2022"), parseDateMs("June 6 2022"));
+  assert.equal(parseDateMs("2022-06-06"), parseDateMs("June 6 2022"));
+  assert.equal(parseDateMs("06.06.2022"), parseDateMs("June 6 2022"));
+  assert.equal(parseDateMs("not a date"), null);
+  assert.equal(parseDateMs(""), null);
+});
+
+test("addedTimeMs prefers Date added, falls back to internal addedAt", () => {
+  assert.equal(
+    addedTimeMs({ dateAdded: "June 6 2022", addedAt: "2026-01-01T00:00:00.000Z" }),
+    parseDateMs("June 6 2022"),
+  );
+  assert.equal(
+    addedTimeMs({ dateAdded: "", addedAt: "2026-01-01T00:00:00.000Z" }),
+    parseDateMs("2026-01-01T00:00:00.000Z"),
+  );
+  assert.equal(addedTimeMs({ dateAdded: "", addedAt: null }), null);
+});
+
+test("currency setting: SEK default, unknown codes normalised, formatting follows selection", () => {
+  assert.equal(DEFAULT_CURRENCY, "SEK");
+  assert.equal(normalizeCurrency(undefined), "SEK");
+  assert.equal(normalizeCurrency("usd"), "USD");
+  assert.equal(normalizeCurrency("XXX"), "SEK");
+  const sek = formatPrice(1759, "SEK");
+  const usd = formatPrice(1759, "USD");
+  const eur = formatPrice(1759, "EUR");
+  const gbp = formatPrice(1759, "GBP");
+  assert.ok(sek.includes("759") && /kr|SEK/.test(sek), sek);
+  assert.ok(usd.includes("$") && usd.includes("1,759"), usd);
+  assert.ok(eur.includes("€"), eur);
+  assert.ok(gbp.includes("£"), gbp);
+  assert.notEqual(sek, usd);
+  // No conversion: the same plain number formats in every currency.
+  assert.equal(formatPrice(425, "SEK").replace(/[^0-9]/g, ""), "425");
+  assert.equal(formatPrice(425, "USD").replace(/[^0-9]/g, ""), "425");
 });

@@ -98,6 +98,56 @@ export function parseYear(value) {
   return m ? Number(m[1]) : null;
 }
 
+const MONTHS = {
+  jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3,
+  may: 4, jun: 5, june: 5, jul: 6, july: 6, aug: 7, august: 7, sep: 8, sept: 8,
+  september: 8, oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11,
+};
+
+function utcMs(year, month, day) {
+  const ms = Date.UTC(year, month, day);
+  const d = new Date(ms);
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month && d.getUTCDate() === day ? ms : null;
+}
+
+/**
+ * Parse a collection/disc date to epoch ms, or null. Handles the blu-ray.com
+ * "June 6 2022" format, "6 June 2022", ISO dates, yyyy/mm/dd and European
+ * dd.mm.yyyy. Deliberately NOT Date.parse on arbitrary strings: month names
+ * are matched explicitly so "October" never sorts after "November" by luck.
+ */
+export function parseDateMs(value) {
+  if (value == null || value === "") return null;
+  if (value instanceof Date) {
+    const t = value.getTime();
+    return Number.isNaN(t) ? null : t;
+  }
+  const s = String(value).trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return utcMs(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+  if (m) return utcMs(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (m) return utcMs(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  m = s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (m && MONTHS[m[1].toLowerCase()] != null) return utcMs(Number(m[3]), MONTHS[m[1].toLowerCase()], Number(m[2]));
+  m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (m && MONTHS[m[2].toLowerCase()] != null) return utcMs(Number(m[3]), MONTHS[m[2].toLowerCase()], Number(m[1]));
+  const t = Date.parse(s); // ISO timestamps (addedAt) and other unambiguous forms
+  return Number.isNaN(t) ? null : t;
+}
+
+/**
+ * When a disc joined the collection: the imported/typed Date added wins;
+ * otherwise the internal addedAt stamp (set at import/manual-add time).
+ * This is never the disc release date.
+ */
+export function addedTimeMs(entry) {
+  if (!entry) return null;
+  return parseDateMs(entry.dateAdded) ?? parseDateMs(entry.addedAt);
+}
+
 /** Plain number disregarding currency: "£849" -> 849, "SEK25" -> 25, "€1,759" -> 1759. */
 export function parsePrice(value) {
   if (value == null || value === "") return null;
@@ -197,6 +247,15 @@ export function normalizeEntry(raw, { source = "import", suffix = "" } = {}) {
     watched: parseBool(raw.watched),
     comment: str("comment"),
     dateAdded: str("dateAdded"),
+    // Internal collection-join stamp. Derived from Date added when the
+    // source provides one; import/manual-add code sets it to "now" or
+    // preserves the previous value for known titles (see main.js).
+    addedAt: (() => {
+      const own = parseDateMs(raw.addedAt);
+      if (own != null) return new Date(own).toISOString();
+      const fromDateAdded = parseDateMs(str("dateAdded"));
+      return fromDateAdded != null ? new Date(fromDateAdded).toISOString() : null;
+    })(),
     retailer: str("retailer"),
     priceComment: str("priceComment"),
     ean,
@@ -224,6 +283,44 @@ export function sanitizeCoverUrl(url) {
   }
 }
 
+/** Currencies offered in Settings. SEK first: the owner is in Europe/Stockholm. */
+export const CURRENCIES = [
+  { code: "SEK", locale: "sv-SE", label: "SEK · Swedish krona" },
+  { code: "EUR", locale: "de-DE", label: "EUR · Euro" },
+  { code: "USD", locale: "en-US", label: "USD · US dollar" },
+  { code: "GBP", locale: "en-GB", label: "GBP · Pound sterling" },
+  { code: "DKK", locale: "da-DK", label: "DKK · Danish krone" },
+  { code: "NOK", locale: "nb-NO", label: "NOK · Norwegian krone" },
+  { code: "CHF", locale: "de-CH", label: "CHF · Swiss franc" },
+  { code: "JPY", locale: "ja-JP", label: "JPY · Japanese yen" },
+  { code: "AUD", locale: "en-AU", label: "AUD · Australian dollar" },
+  { code: "CAD", locale: "en-CA", label: "CAD · Canadian dollar" },
+];
+
+export const DEFAULT_CURRENCY = "SEK";
+
+export function normalizeCurrency(code) {
+  const c = String(code ?? "").trim().toUpperCase();
+  return CURRENCIES.some((x) => x.code === c) ? c : DEFAULT_CURRENCY;
+}
+
+/**
+ * Display formatting ONLY. Amounts are stored and summed as plain numbers
+ * with their original currency stripped and never converted — this just
+ * renders a plain number in the owner's selected currency.
+ */
+export function formatPrice(amount, currencyCode) {
+  if (amount == null || !Number.isFinite(Number(amount))) return "";
+  const code = normalizeCurrency(currencyCode);
+  const locale = CURRENCIES.find((x) => x.code === code)?.locale || "sv-SE";
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: code,
+    minimumFractionDigits: Number.isInteger(Number(amount)) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(Number(amount));
+}
+
 export function emptyEntry() {
   return {
     id: "",
@@ -247,6 +344,7 @@ export function emptyEntry() {
     watched: false,
     comment: "",
     dateAdded: "",
+    addedAt: null,
     retailer: "",
     priceComment: "",
     ean: "",
