@@ -678,36 +678,22 @@ function renderHome() {
   const s = suggestions(state.entries, state.favouriteIds);
   const hs = (k) => visOn(state.homeSections, k);
   const groups = [];
-  const group = (title, hint, items, visKey) => {
+  const group = (title, items, visKey, hint = "") => {
     if (visKey && !hs(visKey)) return;
     if (!items.length) return;
-    groups.push(`<div class="suggest-group"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p><div class="card-grid">${items.map((e) => cardHTML(e)).join("")}</div></div>`);
+    groups.push(`<div class="suggest-group"><h3>${esc(title)}</h3>${hint ? `<p class="hint">${esc(hint)}</p>` : ""}<div class="card-grid">${items.map((e) => cardHTML(e)).join("")}</div></div>`);
   };
   // Box sets first (prominent suggestions group, distinct from Favourites).
   if (s.boxSets.length) {
-    const studios = [...new Set(s.boxSets.map((e) => e.studio).filter(Boolean))].slice(0, 3);
-    const years = s.boxSets.map((e) => e.year ?? e.releaseYear).filter(Boolean);
-    const yearPart = years.length ? ` Disc/film years ${Math.min(...years)}–${Math.max(...years)}.` : "";
-    group(
-      "Box sets",
-      `Biggest sets by disc count, then title.${studios.length ? ` Studios in this selection: ${studios.join(", ")}.` : ""}${yearPart} Suggestions only — star one to pin it to your Favourites.`,
-      s.boxSets,
-      "boxSets",
-    );
+    group("Box sets", s.boxSets, "boxSets", "Biggest sets by disc count, then title. Star one to add it to favourites.");
   } else if (state.entries.length && hs("boxSets")) {
-    groups.push(`<div class="suggest-group"><h3>Box sets</h3><p class="hint">Biggest sets by disc count, then title.</p><p class="empty-note">No box sets or multi-disc sets detected in this collection yet (needs a Collection/Trilogy/Box set-style title or 3+ discs). Suggestions never fill your Favourites automatically.</p></div>`);
+    groups.push(`<div class="suggest-group"><h3>Box sets</h3><p class="hint">Biggest sets by disc count, then title. Star one to add it to favourites.</p><p class="empty-note">No box sets or multi-disc sets detected in this collection yet (needs a Collection/Trilogy/Box set-style title or 3+ discs). Suggestions never fill your Favourites automatically.</p></div>`);
   }
-  group("Highest rated by you", "From your Rating column — star one to pin it to Home.", s.byRating, "byRating");
-  group("Oldest films you own", "Film year, where known. Star to pin.", s.oldest, "oldest");
-  group("Longest films", "Runtime where known — make an evening of it.", s.longest, "longest");
-  const addedCovered = state.entries.filter((e) => addedTimeMs(e) != null).length;
-  group(
-    "Last added to your collection",
-    `When each disc joined your collection — from Date added in your import, or the day you imported/added it here. Not disc release dates. Coverage: ${addedCovered} of ${state.entries.length} titles have an added date.`,
-    s.lastAdded,
-    "lastAdded",
-  );
-  group("Newest disc releases", "Latest disc Release dates — a different thing from Last added above.", s.recentReleases, "recentReleases");
+  group("Highest rated by you", s.byRating, "byRating");
+  group("Oldest films you own", s.oldest, "oldest");
+  group("Longest films", s.longest, "longest");
+  group("Last added to your collection", s.lastAdded, "lastAdded");
+  group("Newest disc releases", s.recentReleases, "recentReleases");
   $("#home-suggestions").innerHTML = state.entries.length
     ? groups.join("") || `<p class="empty-note">Star titles in Library to build your Home shelf.</p>`
     : `<p class="empty-note">Your collection is empty. Import a blu-ray.com .csv or .xlsx file in Library, or add your first title yourself.</p>`;

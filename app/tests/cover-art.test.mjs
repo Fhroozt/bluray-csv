@@ -96,6 +96,18 @@ test("SVG motif is deterministic per title and differs across seeds", () => {
   assert.ok([0, 1, 2, 3].includes(a.pattern));
 });
 
+test("Box sets subheading is the concise ordering + star line; other suggestion groups have no hint", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  const BOX_HINT = "Biggest sets by disc count, then title. Star one to add it to favourites.";
+  assert.ok(main.includes(`"${BOX_HINT}"`), "exact Box sets subheading present");
+  assert.ok(!main.includes("Studios in this selection"), "box-set studios/year summary gone");
+  assert.ok(!main.includes("Suggestions only — star one"), "suggestions disclaimer gone");
+  assert.ok(!main.includes("From your Rating column — star one"), "other group hints gone");
+  assert.ok(!main.includes("make an evening of it"), "longest-films hint gone");
+  assert.ok(main.includes('group("Box sets", s.boxSets, "boxSets", "Biggest sets'), "Box sets group keeps its ordering-rule subheading");
+});
+
 test("card template: generated cover replaces the monogram, real poster still layered first", async () => {
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
