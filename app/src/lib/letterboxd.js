@@ -4,6 +4,7 @@
 import JSZip from "jszip";
 import { parseCsvRows } from "./csv.js";
 import { normalizeHeaderKey, parseDateMs, parseRating, stripFormatSuffix } from "./model.js";
+import { isGenericSubtitle, splitTitleSubtitle } from "./tmdb.js";
 
 const LB_ALIASES = {
   date: ["date", "datewatched", "watcheddate", "watchedon", "vieweddate", "diarydate"],
@@ -81,6 +82,20 @@ export function normalizeLbTitle(title) {
     if (text.startsWith(article)) return text.slice(article.length);
   }
   return text;
+}
+
+/**
+ * Translation-equivalence key (shared with TMDB matching): normalized
+ * pre-colon main title plus any MEANINGFUL subtitle. Generic subtitles
+ * (": The Movie" / ": The Film") collapse away; chapter/numbered
+ * subtitles stay, so sequels never equivalence-match each other.
+ */
+export function lbEquivalenceKey(title) {
+  const { main, subtitle } = splitTitleSubtitle(title);
+  const mainKey = normalizeLbTitle(main);
+  if (!mainKey) return "";
+  const subKey = subtitle && !isGenericSubtitle(subtitle) ? normalizeLbTitle(subtitle) : "";
+  return subKey ? `${mainKey}:${subKey}` : mainKey;
 }
 
 export function slugifyTitle(title) {
@@ -233,6 +248,7 @@ const FORMAT_RANK = { "Blu-ray": 0, "4K UHD": 1, DVD: 2, Other: 3 };
 export function matchWatches(records, entries) {
   const byTmdb = new Map();
   const byNormTitle = new Map();
+  const byEquiv = new Map();
   const bySlug = new Map();
   for (const e of entries) {
     if (e.tmdbId) {
@@ -244,6 +260,11 @@ export function matchWatches(records, entries) {
     if (norm) {
       if (!byNormTitle.has(norm)) byNormTitle.set(norm, []);
       byNormTitle.get(norm).push(e);
+    }
+    const equiv = lbEquivalenceKey(e.filmTitle || e.title);
+    if (equiv) {
+      if (!byEquiv.has(equiv)) byEquiv.set(equiv, []);
+      byEquiv.get(equiv).push(e);
     }
     const slug = slugifyTitle(e.filmTitle || e.title);
     if (slug && !bySlug.has(slug)) bySlug.set(slug, []);
@@ -267,6 +288,20 @@ export function matchWatches(records, entries) {
         // Known different years: likely a remake/other film — do not match on title alone.
       } else {
         return { entryId: prefer(cands).id, confidence: "title", source: "title" };
+      }
+    }
+    // Translation-equivalence stage: titles differing only by a
+    // generic subtitle ("F1" vs "F1: The Movie") match here, under the
+    // same year rules as exact titles; chaptered sequels never do.
+    const equivCands = byEquiv.get(lbEquivalenceKey(rec.title)) || [];
+    if (equivCands.length) {
+      if (rec.year) {
+        const exactYear = equivCands.filter((e) => e.year === rec.year);
+        if (exactYear.length) return { entryId: prefer(exactYear).id, confidence: "title+year", source: "title-translation" };
+        const noYearConflict = equivCands.filter((e) => e.year == null);
+        if (noYearConflict.length) return { entryId: prefer(noYearConflict).id, confidence: "title", source: "title-translation" };
+      } else {
+        return { entryId: prefer(equivCands).id, confidence: "title", source: "title-translation" };
       }
     }
     if (rec.slug) {

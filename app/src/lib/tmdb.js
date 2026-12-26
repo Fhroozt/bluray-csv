@@ -84,6 +84,58 @@ export function stripEditionSuffixes(title) {
   }
 }
 
+/* ---- Title translation / equivalence ---------------------------------
+ * Collection titles never change; this layer only widens MATCHING. Two
+ * titles are translation-equivalent when their pre-colon mains normalize
+ * equal and any subtitles are absent or generic ("The Movie" / "The
+ * Film") on both sides. Meaningful subtitles — chapters, parts, numbered
+ * sequels — are never stripped: "Dune: Chapter One" ≠ "Dune: Chapter Two"
+ * here, and a bare main title does not equivalence-match a chaptered one. */
+export function splitTitleSubtitle(title) {
+  const raw = stripEditionSuffixes(stripFormatSuffix(String(title ?? ""))).trim();
+  const idx = raw.indexOf(":");
+  if (idx < 0) return { main: raw, subtitle: "" };
+  return { main: raw.slice(0, idx).trim(), subtitle: raw.slice(idx + 1).trim() };
+}
+
+export function isGenericSubtitle(subtitle) {
+  const n = normalizeTmdbTitle(subtitle || "");
+  return n === "movie" || n === "film";
+}
+
+export function titlesEquivalentByTranslation(a, b) {
+  const qa = splitTitleSubtitle(a);
+  const cb = splitTitleSubtitle(b);
+  if (!qa.main || !cb.main) return false;
+  if (normalizeTmdbTitle(qa.main) !== normalizeTmdbTitle(cb.main)) return false;
+  const sub = (s) => (s && !isGenericSubtitle(s) ? normalizeTmdbTitle(s) : "");
+  return sub(qa.subtitle) === sub(cb.subtitle);
+}
+
+/** Extra search queries to retry (once each, miss-only) when the plain
+ *  title search found nothing scoreable: subtitle expansions for bare
+ *  titles ("F1" → "F1: The Movie" / "F1: The Film") and the pre-colon
+ *  short form for subtitle-carrying titles ("F1: The Movie" → "F1"). */
+export function titleSearchVariants(title) {
+  const base = stripEditionSuffixes(stripFormatSuffix(String(title ?? ""))).trim();
+  if (!base) return [];
+  const { main, subtitle } = splitTitleSubtitle(base);
+  const out = [];
+  const push = (v) => {
+    const t = String(v || "").trim();
+    if (!t || t.toLowerCase() === base.toLowerCase()) return;
+    if (out.some((x) => x.toLowerCase() === t.toLowerCase())) return;
+    out.push(t);
+  };
+  if (!subtitle) {
+    push(`${base}: The Movie`);
+    push(`${base}: The Film`);
+  } else {
+    push(main);
+  }
+  return out.slice(0, 2);
+}
+
 export function movieSearchKey(entry) {
   return `movie:${normalizeTmdbTitle(entry.title)}|${entry.year ?? ""}`;
 }
@@ -316,9 +368,21 @@ export function scoreMovieCandidate(entry, candidate, extra = {}) {
   const alt = entry.altTitle ? normalizeTmdbTitle(stripEditionSuffixes(entry.altTitle)) : "";
   let titleScore = 0;
   let subtitleMatch = false;
+  let translatedTitle = false;
   if (want && (ct === want || co === want || (alt && (ct === alt || co === alt)))) {
     titleScore = 40; signals.push("title");
     reasons.push(ct === want || co === want ? (ct === want ? "Exact title match" : "Exact original-title match") : "Exact Letterboxd-title match");
+  } else if (
+    titlesEquivalentByTranslation(entry.title || entry.filmTitle || "", candidate?.title || "") ||
+    (co && titlesEquivalentByTranslation(entry.title || entry.filmTitle || "", candidate.original_title || "")) ||
+    (alt && titlesEquivalentByTranslation(entry.altTitle, candidate?.title || ""))
+  ) {
+    // Differ only by a generic subtitle (": The Movie" / ": The Film") —
+    // a strong title signal, scored like an exact title. Chapter/numbered
+    // subtitles never reach here (see titlesEquivalentByTranslation).
+    translatedTitle = true;
+    titleScore = 40; signals.push("title");
+    reasons.push("Translated-title match");
   } else {
     // Subtitle extension (Python is_subtitle_extension): one title is the
     // other plus a subtitle, e.g. "Mad Max 2" / "Mad Max 2: The Road Warrior".
@@ -356,7 +420,7 @@ export function scoreMovieCandidate(entry, candidate, extra = {}) {
   if (dir.score) { score += dir.score; signals.push("director"); reasons.push(dir.reason); }
   const go = genreOverlap(entry.genres, extra.genres || candidate?.genres || []);
   if (go) { score += go; signals.push("genres"); reasons.push("Genre overlap"); }
-  return { score, titleScore, yearScore, veto, titleExact: titleScore === 40, subtitleMatch, signalsUsed: [...new Set(signals)], reasons, candidateYear: cy };
+  return { score, titleScore, yearScore, veto, titleExact: titleScore === 40, subtitleMatch, translatedTitle, signalsUsed: [...new Set(signals)], reasons, candidateYear: cy };
 }
 
 /** Rank search candidates: vetoed and title-weak ones dropped; score desc, vote_count/popularity as tie-breaks. */
@@ -414,7 +478,7 @@ export function pickMovieMatch(entry, results) {
   const decision = decideMovieMatch(ranked, entry.year ?? null);
   if (decision.tier !== "auto") return null;
   const top = decision.top;
-  return { candidate: top.candidate, confidence: decision.confidence, source: "tmdb-movie-search", score: top.score, signalsUsed: top.signalsUsed, reasons: top.reasons };
+  return { candidate: top.candidate, confidence: decision.confidence, source: "tmdb-movie-search", score: top.score, signalsUsed: top.signalsUsed, reasons: top.reasons, translatedTitle: !!top.translatedTitle };
 }
 
 export function pickCollectionMatch(entry, results) {
@@ -699,17 +763,37 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
     rawSecond = await client.searchMovies(query, null);
     ranked = rankMovieCandidates(scoringEntry, rawSecond);
   }
+  const expansionRaw = [];
+  if (!ranked.length) {
+    // Title translation retry (miss-only, bounded): expanded variants —
+    // "F1" → "F1: The Movie" / "F1: The Film", or the pre-colon short form
+    // of a subtitle-carrying title. Each variant is searched year-filtered
+    // first, then unfiltered once, stopping at the first scoreable hit.
+    // The final outcome is cached under the plain title key below, so a
+    // re-run replays with zero requests.
+    for (const variant of titleSearchVariants(query)) {
+      const r1 = await client.searchMovies(variant, effectiveYear);
+      expansionRaw.push(...r1);
+      ranked = rankMovieCandidates(scoringEntry, r1);
+      if (!ranked.length && effectiveYear != null) {
+        const r2 = await client.searchMovies(variant, null);
+        expansionRaw.push(...r2);
+        ranked = rankMovieCandidates(scoringEntry, r2);
+      }
+      if (ranked.length) break;
+    }
+  }
   if (!ranked.length) {
     const viaCollection = await collectionFallback(query);
     if (viaCollection) return { entry: viaCollection, matched: true, fromCache: false };
     // Candidates exist but none scored (all vetoed/dissimilar): guess the
     // most popular rather than leaving the title bare. Zero candidates
     // (rawAll empty) stays honestly unmatched below.
-    const guess = pickGuessedCandidate([...rawFirst, ...rawSecond]);
+    const guess = pickGuessedCandidate([...rawFirst, ...rawSecond, ...expansionRaw]);
     if (guess) return applyGuessed(guess);
     // Reason bucket: no results at all vs results whose titles don't match
     // vs title-matching results all vetoed on film year.
-    const rawAll = [...rawFirst, ...rawSecond];
+    const rawAll = [...rawFirst, ...rawSecond, ...expansionRaw];
     const reason = !rawAll.length ? "no-candidates"
       : rawAll.some((c) => scoreMovieCandidate(scoringEntry, c, {}).titleScore >= 10) ? "year-conflict"
       : "title-mismatch";
@@ -751,6 +835,7 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
         confidence: "medium",
         signalsUsed: top.signalsUsed,
         reasons: top.reasons,
+        ...(top.translatedTitle ? { translatedTitle: true } : {}),
         runnerUp: second ? { tmdbId: second.candidate.id, title: second.candidate.title || "", year: second.candidateYear, score: second.score } : null,
       };
       cache.bySearch[key] = { fetchedAt: now(), tmdbId: null, matchSource: "", matchConfidence: "", suggestion, signalsUsed: top.signalsUsed, reason: "ambiguous" };
@@ -773,7 +858,7 @@ export async function enrichEntry(entry, client, cache, { now = () => new Date()
     data = movieToCacheData(details, credits);
     cache.byId[String(winnerId)] = { fetchedAt: now(), data };
   }
-  cache.bySearch[key] = { fetchedAt: now(), tmdbId: winnerId, matchSource: "tmdb-movie-search", matchConfidence: decision.confidence || "high", signalsUsed: top.signalsUsed };
+  cache.bySearch[key] = { fetchedAt: now(), tmdbId: winnerId, matchSource: "tmdb-movie-search", matchConfidence: decision.confidence || "high", signalsUsed: top.signalsUsed, ...(top.translatedTitle ? { translatedTitle: true } : {}) };
   if (hint?.year != null && entry.year == null) cache.bySearch[key].hintYear = hint.year;
   const updated = applyEnrichment(entry, data, { tmdbId: winnerId, source: "tmdb-movie-search", confidence: decision.confidence || "high", signalsUsed: top.signalsUsed });
   return { entry: updated, matched: true, fromCache: false };

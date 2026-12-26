@@ -156,7 +156,7 @@ never by disc release date:
 1. A parseable **Date added** from the import file (or typed when editing) wins.
 2. Otherwise the internal `addedAt` timestamp is used, stamped at import or manual-add time and persisted with the entry.
 3. Re-imports/replacements never bump a known title (same EAN/UPC/ASIN or title+studio+release key): without a Date added in the new file it keeps its original `addedAt`. Editing a title also keeps its original join date unless you change Date added itself.
-4. Titles with neither date simply don’t appear in “Last added” (coverage is shown in the section hint; the demo seed has Date added for 168 of 169 titles).
+4. Titles with neither date simply don’t appear in “Last added” (the demo seed has Date added for 168 of 169 titles).
 
 A separate **“Newest disc releases”** group on Home ranks by disc Release date, so the two can’t be confused.
 
@@ -208,7 +208,9 @@ prefers TMDB id, then normalized title + film year (a known different year
 never matches — remakes stay in the gap list), then Letterboxd URI/slug;
 trailing format tokens ("4K", "Ultra HD", "(4K)", "Blu-ray") are stripped
 for this film-level matching only — collection identity still distinguishes
-editions by their own identifiers/discs.
+editions by their own identifiers/discs. Titles differing only by a generic
+subtitle (“F1” vs “F1: The Movie”) also match via the shared
+translation-equivalence stage, under the same year rules.
 
 **Hard rule — Letterboxd never overwrites collection data.** Letterboxd
 is a logging platform, so an import writes only to (a) the separate
@@ -357,6 +359,22 @@ the 169-title seed against the build-time TMDB cache this tier changes
 nothing (126 matched, 2 suggested, 40 no-candidates unmatched, 0
 guessed) because every unmatched seed title has no candidate in that
 pool; live searches will guess for plain titles that return candidates.
+
+**Title translation.** Matching also treats titles that differ only by a
+generic subtitle as equivalent — `F1` ≡ `F1: The Movie` ≡ `F1: The Film`
+(final example handled in either direction) — scored as a strong title
+signal (internal provenance `translatedTitle`; the card label stays
+terse, e.g. `TMDB match: high (title + year)`). When a plain search
+finds nothing scoreable, expansion retries are searched once each
+(`F1` → `F1: The Movie`, `F1: The Film`; a subtitle-carrying query tries
+its pre-colon short form), year-filtered first, and the outcome is
+cached under the plain title key so re-runs make no requests. Chapter /
+part / numbered subtitles are **never** stripped (`Chapter One` ≠
+`Chapter Two`, and a bare title does not match a chaptered sequel on
+equivalence alone), and the >5-year veto still blocks remakes. The
+guessed tier remains below translator-assisted matches. The same
+generic-subtitle equivalence is shared by Letterboxd matching in
+`matchWatches` (same year rules; collection titles never change).
 
 ## Covers
 

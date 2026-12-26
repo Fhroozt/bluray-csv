@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/migrate.mjs",
     "preview": "vite preview --port 4317 --host 127.0.0.1",
-    "test": "node --test tests/csv.test.mjs tests/stats.test.mjs tests/xlsx.test.mjs tests/seed.test.mjs tests/settings.test.mjs tests/letterboxd.test.mjs tests/categories.test.mjs tests/tmdb.test.mjs tests/share.test.mjs tests/import-merge.test.mjs tests/db.test.mjs tests/api-state.test.mjs tests/profile-avatar.test.mjs tests/export-format.test.mjs tests/tmdb-guessed.test.mjs tests/letterboxd-guard.test.mjs tests/cover-art.test.mjs",
+    "test": "node --test tests/csv.test.mjs tests/stats.test.mjs tests/xlsx.test.mjs tests/seed.test.mjs tests/settings.test.mjs tests/letterboxd.test.mjs tests/categories.test.mjs tests/tmdb.test.mjs tests/share.test.mjs tests/import-merge.test.mjs tests/db.test.mjs tests/api-state.test.mjs tests/profile-avatar.test.mjs tests/export-format.test.mjs tests/tmdb-guessed.test.mjs tests/letterboxd-guard.test.mjs tests/cover-art.test.mjs tests/tmdb-translation.test.mjs",
     "serve:db": "node scripts/serve.mjs"
   },
   "dependencies": {
