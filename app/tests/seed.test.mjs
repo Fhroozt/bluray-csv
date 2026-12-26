@@ -20,11 +20,10 @@ test("seed has every purchase price stripped (hard privacy rule)", () => {
   assert.ok(!/"price":\s*[0-9]/.test(seedText), "seed contains a numeric price");
 });
 
-test("seed favourites all exist; ids are unique; formats are sane", () => {
+test("seed has NO favourites (user picks start empty); ids unique; formats sane", () => {
   const ids = new Set(seed.items.map((i) => i.id));
   assert.equal(ids.size, seed.items.length);
-  for (const id of seed.favouriteIds) assert.ok(ids.has(id), `favourite ${id} missing from items`);
-  assert.ok(seed.favouriteIds.length >= 1);
+  assert.deepEqual(seed.favouriteIds, []);
   for (const item of seed.items) assert.ok(["Blu-ray", "4K UHD", "DVD", "Other"].includes(item.format));
 });
 
@@ -35,4 +34,14 @@ test("stats on the seed are internally consistent and price-free", () => {
   assert.equal(stats.byFormat.reduce((s, f) => s + f.count, 0), 169);
   assert.ok(stats.filmYearSpan && stats.filmYearSpan.min < stats.filmYearSpan.max);
   assert.ok(stats.runtime.covered > 100);
+});
+
+test("seed carries Date added for 168 of 169 titles; last added is La La Land 4K", async () => {
+  const { addedTimeMs } = await import("../src/lib/model.js");
+  const { suggestions } = await import("../src/lib/stats.js");
+  const covered = seed.items.filter((i) => addedTimeMs(i) != null);
+  assert.equal(covered.length, 168); // honest coverage: one export row has no Date added
+  const s = suggestions(seed.items, []);
+  assert.equal(s.lastAdded[0].title, "La La Land 4K"); // Date added Dec 18 2026 — latest join date in the export
+  assert.ok(s.lastAdded.every((e) => addedTimeMs(e) != null));
 });

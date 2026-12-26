@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { entriesToCsv, parseCsvText, parseCsvRows } from "../src/lib/csv.js";
-import { parsePrice } from "../src/lib/model.js";
+import { addedTimeMs, DEFAULT_CURRENCY, formatPrice, normalizeCurrency, parseDateMs, parsePrice } from "../src/lib/model.js";
 
 // Synthetic sample in the real blu-ray.com column layout (quotes, commas in titles).
 const BLURAY_CSV = `Title,Studio,Country code,UPC,EAN,ASIN,Release date,Slipcover,Casing,Memorabilia,Blu-ray discs,DVD discs,Digital copy,Date added,Watched,Comment,Retailer,Price,Price comment
@@ -92,6 +92,32 @@ test("parsePrice disregards currency symbols and separators", () => {
   assert.equal(parsePrice(null), null);
 });
 
+test("parsePrice strips ANY currency and handles real-world formats (synthetic values)", () => {
+  // Patterns seen in a real blu-ray.com export: £/SEK/€/$ prefixes, mixed in one file.
+  assert.equal(parsePrice("£123"), 123);
+  assert.equal(parsePrice("SEK45"), 45);
+  assert.equal(parsePrice("€678"), 678);
+  assert.equal(parsePrice("$90"), 90);
+  assert.equal(parsePrice("USD 1,299.00"), 1299);
+  assert.equal(parsePrice("SEK 1 099"), 1099); // space thousands
+  assert.equal(parsePrice("1 099,00 kr"), 1099); // space thousands + decimal comma + suffix
+  assert.equal(parsePrice("249,50 kr"), 249.5);
+  assert.equal(parsePrice("109:-"), 109); // Swedish cash notation
+  assert.equal(parsePrice("1.099,00"), 1099); // European dot thousands
+  assert.equal(parsePrice("1.099"), 1099);
+  assert.equal(parsePrice("1,099,00"), 1099);
+  assert.equal(parsePrice("49,99 €"), 49.99);
+  assert.equal(parsePrice("kr 75"), 75);
+  assert.equal(parsePrice("SEK"), null);
+  assert.equal(parsePrice("£"), null);
+});
+
+test("mixed-currency Price column imports every row's amount as a plain number", () => {
+  const text = `Title,Price\nA,"£123"\nB,"SEK 1 099"\nC,"249,50 kr"\nD,"€75"\nE,"$1,299.00"\nF,`;
+  const { entries } = parseCsvText(text);
+  assert.deepEqual(entries.map((e) => e.price), [123, 1099, 249.5, 75, 1299, null]);
+});
+
 test("export omits prices unless explicitly opted in", () => {
   const { entries } = parseCsvText(BLURAY_CSV);
   const without = entriesToCsv(entries);
@@ -102,4 +128,62 @@ test("export omits prices unless explicitly opted in", () => {
   assert.ok(withPrices.includes("1759"));
   // round-trip: exported CSV imports back to the same count
   assert.equal(parseCsvText(without).entries.length, 3);
+});
+
+test("parseDateMs parses collection dates chronologically, not alphabetically", () => {
+  const oct = parseDateMs("October 9 2023");
+  const nov = parseDateMs("November 10 2025");
+  assert.ok(oct < nov);
+  assert.equal(parseDateMs("6 June 2022"), parseDateMs("June 6 2022"));
+  assert.equal(parseDateMs("2022-06-06"), parseDateMs("June 6 2022"));
+  assert.equal(parseDateMs("06.06.2022"), parseDateMs("June 6 2022"));
+  assert.equal(parseDateMs("not a date"), null);
+  assert.equal(parseDateMs(""), null);
+});
+
+test("addedTimeMs prefers Date added, falls back to internal addedAt", () => {
+  assert.equal(
+    addedTimeMs({ dateAdded: "June 6 2022", addedAt: "2026-01-01T00:00:00.000Z" }),
+    parseDateMs("June 6 2022"),
+  );
+  assert.equal(
+    addedTimeMs({ dateAdded: "", addedAt: "2026-01-01T00:00:00.000Z" }),
+    parseDateMs("2026-01-01T00:00:00.000Z"),
+  );
+  assert.equal(addedTimeMs({ dateAdded: "", addedAt: null }), null);
+});
+
+test("currency setting: SEK default, unknown codes normalised, formatting follows selection", () => {
+  assert.equal(DEFAULT_CURRENCY, "SEK");
+  assert.equal(normalizeCurrency(undefined), "SEK");
+  assert.equal(normalizeCurrency("usd"), "USD");
+  assert.equal(normalizeCurrency("XXX"), "SEK");
+  const sek = formatPrice(1759, "SEK");
+  const usd = formatPrice(1759, "USD");
+  const eur = formatPrice(1759, "EUR");
+  const gbp = formatPrice(1759, "GBP");
+  assert.ok(sek.includes("759") && /kr|SEK/.test(sek), sek);
+  assert.ok(usd.includes("$") && usd.includes("1,759"), usd);
+  assert.ok(eur.includes("€"), eur);
+  assert.ok(gbp.includes("£"), gbp);
+  assert.notEqual(sek, usd);
+  // No conversion: the same plain number formats in every currency.
+  assert.equal(formatPrice(425, "SEK").replace(/[^0-9]/g, ""), "425");
+  assert.equal(formatPrice(425, "USD").replace(/[^0-9]/g, ""), "425");
+});
+
+test("personal note is distinct from blu-ray.com Comment and round-trips via CSV", () => {
+  const text = `Title,Studio,Comment,My note\n"Note Film","Studio","Official comment text","Bought in Stockholm — love it"`;
+  const { entries } = parseCsvText(text);
+  assert.equal(entries[0].comment, "Official comment text");
+  assert.equal(entries[0].personalNote, "Bought in Stockholm — love it");
+  const exported = entriesToCsv(entries);
+  assert.ok(exported.includes("My note"));
+  const round = parseCsvText(exported).entries[0];
+  assert.equal(round.comment, "Official comment text");
+  assert.equal(round.personalNote, "Bought in Stockholm — love it");
+  // Header aliases: Description / Personal note map to personalNote, never to comment.
+  const alias = parseCsvText(`Title,Description\n"Alias Film","Why I like it"`).entries[0];
+  assert.equal(alias.personalNote, "Why I like it");
+  assert.equal(alias.comment, "");
 });
