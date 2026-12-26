@@ -376,6 +376,41 @@ guessed tier remains below translator-assisted matches. The same
 generic-subtitle equivalence is shared by Letterboxd matching in
 `matchWatches` (same year rules; collection titles never change).
 
+**Learned aliases & cross-import signals.** Every user-confirmed match
+(suggestion confirm, manual TMDB ID in the editor, review-queue accept)
+stores a normalized-title → tmdbId alias (including the
+subtitle-equivalence key, e.g. `F1` → the `F1: The Movie` id); later
+copies of the same normalized title auto-apply from cache with no
+search requests, unless the cached release year conflicts by >5 years
+(a same-title remake). A learned subtitle-addition pattern also makes
+expanded-variant searches run before the unfiltered retry for other
+short titles — acceptance still needs scoring corroboration. Letterboxd
+matches lend their film year and Name variant to TMDB search/scoring
+for the collection copy (diary/watched/ratings/reviews, in that order)
+when the collection has no film year — as match signals only; the disc
+release date is still never a film year, and Letterboxd remains a
+read-only overlay. When the collection knows a director, top-3
+candidates' credits are checked: a confirmed director mismatch costs
+20 points so a popular wrong film cannot win on votes alone. The
+enrichment summary breaks matches down by ID / learned alias /
+multi-signal, with guessed counted separately. (Seed simulation vs the
+build-time cache pool after these changes: 126 matched (by ID in the
+offline pool), 3 suggested, 39 unmatched, 0 guessed, 0 alias — the
+expansion moved one title from no-candidates into suggestions; alias
+and Letterboxd-signal paths need real user data to engage.)
+
+**Review queue.** Library → **Review matches** (also linked from the
+Stats enrichment summary, and a **Needs review** filter) opens one
+decision queue for every guessed, suggested and
+unmatched-with-candidates title: your title beside up to three TMDB
+candidates with terse `TMDB match: <tier> (<signals>)` labels, manual
+TMDB-ID entry and title search. Keyboard: ←/→ candidate, ↑/↓ item,
+Enter/Y accept, N reject (decided-unmatched, remembered across
+re-imports), ? help. **Confirm all guessed** and a score-threshold
+slider with a live count bulk-apply decisions; user-decided titles are
+never in the queue and never touched. Accepts save immediately,
+upgrade provenance (banner clears), and teach the alias store.
+
 ## Covers
 
 Cards render real cover art when a title has one — lazy-loaded `<img>` with
