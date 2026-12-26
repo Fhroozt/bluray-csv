@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A private, browser-local Blu-ray & 4K collection explorer: Home favourites, a searchable Library, and collection Stats. Import a blu-ray.com CSV or .xlsx export." />
+    <title>Blu-ray Collection — Home · Library · Stats</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3.8M12 17.2V21M3 12h3.8M17.2 12H21"/></svg>
+        </span>
+        <span class="brand-name">Blu-ray Collection</span>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Collection views">
+        <button type="button" role="tab" id="tab-home" aria-selected="true" aria-controls="view-home" data-tab="home">Home</button>
+        <button type="button" role="tab" id="tab-library" aria-selected="false" aria-controls="view-library" data-tab="library">Library</button>
+        <button type="button" role="tab" id="tab-stats" aria-selected="false" aria-controls="view-stats" data-tab="stats">Stats</button>
+      </nav>
+      <label class="price-toggle" title="Purchase prices are hidden everywhere until you turn this on. They never leave this browser.">
+        <span>Show prices</span>
+        <input type="checkbox" id="show-prices" />
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+    </header>
+
+    <main>
+      <!-- HOME -->
+      <section id="view-home" role="tabpanel" aria-labelledby="tab-home">
+        <div class="hero">
+          <div class="avatar" id="profile-avatar" aria-hidden="true">F</div>
+          <div class="hero-text">
+            <h1 id="profile-name">Fhroozt&rsquo;s collection</h1>
+            <p id="profile-tagline" class="tagline">Blu-ray &amp; 4K, lovingly catalogued.</p>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="edit-profile">Edit profile</button>
+            <form id="profile-form" hidden>
+              <label>Display name <input name="name" type="text" maxlength="60" /></label>
+              <label>Tagline <input name="tagline" type="text" maxlength="120" /></label>
+              <button type="submit" class="btn btn-sm">Save profile</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="demo-notice" class="notice" hidden>
+          <p><strong>Demo collection.</strong> You are seeing a sample built from a blu-ray.com export with purchase prices stripped out. Import your own file to replace it — or clear it and start your collection yourself.</p>
+          <div class="notice-actions">
+            <button type="button" class="btn btn-sm" data-action="goto-import">Import my collection</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="start-empty">Start empty</button>
+          </div>
+        </div>
+
+        <div class="chip-row" id="home-chips" aria-label="Collection highlights"></div>
+
+        <div class="section-head">
+          <h2>Favourites</h2>
+          <p class="hint">Your picks, in your order. Star any title in Library (or below) to pin it here; use the arrows to reorder.</p>
+        </div>
+        <div id="home-favourites" class="card-grid"></div>
+        <p id="home-fav-empty" class="empty-note" hidden>No favourites yet. Star a few titles that mean something to you — Home is your shelf, not just statistics.</p>
+
+        <div id="home-suggestions"></div>
+      </section>
+
+      <!-- LIBRARY -->
+      <section id="view-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+        <div class="import-panel" id="import-panel">
+          <h2>Import your collection</h2>
+          <p class="hint">Any filename works — <code>.csv</code> (blu-ray.com export) or <code>.xlsx</code> (your own spreadsheet). Column order and common renames are handled automatically; missing or extra columns are reported, never fatal. You can also drag &amp; drop a file anywhere on the page.</p>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a CSV or XLSX file to import">
+            <strong>Drop a .csv or .xlsx here</strong>
+            <span>or click to browse</span>
+          </div>
+          <input type="file" id="file-input" accept=".csv,.tsv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden />
+          <div id="import-preview" hidden></div>
+          <p id="import-result" class="import-result" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="toolbar">
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="filter-query" type="search" placeholder="Search title, studio, director, genre…" aria-label="Search the collection" />
+          </label>
+          <label>Format <select id="filter-format"><option value="">All formats</option></select></label>
+          <label>Genre <select id="filter-genre"><option value="">All genres</option></select></label>
+          <label>Decade <select id="filter-decade"><option value="">All decades</option></select></label>
+          <label>Studio <select id="filter-studio"><option value="">All studios</option></select></label>
+          <label>Country <select id="filter-country"><option value="">All countries</option></select></label>
+          <label class="check"><input type="checkbox" id="filter-favs" /> Favourites only</label>
+          <label>Sort
+            <select id="sort-select">
+              <option value="title">Title A–Z</option>
+              <option value="title-desc">Title Z–A</option>
+              <option value="year-desc">Year · newest first</option>
+              <option value="year-asc">Year · oldest first</option>
+              <option value="added-desc">Recently added</option>
+              <option value="runtime-desc">Longest runtime</option>
+              <option value="discs-desc">Most discs</option>
+              <option value="rating-desc">Highest rated</option>
+            </select>
+          </label>
+          <div class="view-toggle" role="group" aria-label="Layout">
+            <button type="button" id="view-grid-btn" data-action="set-view" data-view="grid" aria-pressed="true" title="Grid view">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </button>
+            <button type="button" id="view-list-btn" data-action="set-view" data-view="list" aria-pressed="false" title="List view">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn" data-action="open-add">+ Add a title yourself</button>
+          <label class="check"><input type="checkbox" id="export-with-prices" /> Include purchase prices in export</label>
+          <button type="button" class="btn btn-ghost" data-action="export-csv">Export collection as CSV</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="reset-demo">Reset demo collection</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" data-action="clear-all">Clear everything</button>
+        </div>
+        <p class="hint">Export never includes prices unless the box above is ticked for that export. Everything is stored only in this browser (localStorage).</p>
+
+        <p id="library-count" class="count-line" aria-live="polite"></p>
+        <div id="library-grid" class="card-grid"></div>
+        <p id="library-empty" class="empty-note" hidden></p>
+      </section>
+
+      <!-- STATS -->
+      <section id="view-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+        <div id="stats-root"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Private by design: purchase prices are hidden by default everywhere (Home, Library, Stats and exports), the published demo data contains no prices at all, and your collection lives only in this browser&rsquo;s localStorage. Turn on &ldquo;Show prices&rdquo; in the header to see them — they are summed as plain numbers, currency disregarded.</p>
+    </footer>
+
+    <div id="drag-overlay" hidden>Drop to import your collection</div>
+
+    <dialog id="entry-dialog" aria-labelledby="entry-dialog-title">
+      <form id="entry-form" method="dialog">
+        <h2 id="entry-dialog-title">Add a title</h2>
+        <input type="hidden" name="id" />
+        <div class="form-grid">
+          <label class="span2">Title * <input name="title" required type="text" placeholder="e.g. Arrival 4K" /></label>
+          <label>Format
+            <select name="format">
+              <option>Blu-ray</option><option>4K UHD</option><option>DVD</option><option>Other</option>
+            </select>
+          </label>
+          <label>Film year <input name="year" type="number" min="1900" max="2100" placeholder="2016" /></label>
+          <label>Disc release date <input name="releaseDate" type="text" placeholder="June 6 2022" /></label>
+          <label>Studio / publisher <input name="studio" type="text" /></label>
+          <label>Country code <input name="country" type="text" maxlength="4" placeholder="SE" /></label>
+          <label>Genre (comma separated) <input name="genre" type="text" placeholder="Drama, Science Fiction" /></label>
+          <label>Director <input name="director" type="text" /></label>
+          <label>Runtime (minutes) <input name="runtime" type="number" min="0" placeholder="116" /></label>
+          <label>My rating (0–5) <input name="rating" type="number" min="0" max="5" step="0.5" placeholder="4.5" /></label>
+          <label class="span2">Cover URL <input name="cover" type="url" placeholder="https://… (optional — a generated poster is used otherwise)" /></label>
+          <label>Purchase price
+            <input name="price" type="number" step="any" />
+            <span class="field-hint" id="price-hint">Private. Hidden everywhere while “Show prices” is off.</span>
+          </label>
+          <label>Casing <input name="casing" type="text" placeholder="SteelBook, DigiPack…" /></label>
+          <label>Blu-ray discs <input name="blurayDiscs" type="number" min="0" /></label>
+          <label>DVD discs <input name="dvdDiscs" type="number" min="0" /></label>
+          <label>Digital copies <input name="digitalCopy" type="number" min="0" /></label>
+          <label>Date added <input name="dateAdded" type="text" placeholder="2026-01-12" /></label>
+          <label>EAN <input name="ean" type="text" /></label>
+          <label>UPC <input name="upc" type="text" /></label>
+          <label>ASIN <input name="asin" type="text" /></label>
+          <label>Retailer <input name="retailer" type="text" /></label>
+          <label class="check"><input type="checkbox" name="slipcover" /> Slipcover</label>
+          <label class="check"><input type="checkbox" name="watched" /> Watched</label>
+          <label class="check"><input type="checkbox" name="favourite" /> Pin to Home favourites</label>
+          <label class="span2">Comment <textarea name="comment" rows="2"></textarea></label>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-ghost" data-action="close-dialog">Cancel</button>
+          <button type="submit" class="btn">Save title</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
