@@ -179,11 +179,8 @@ def main() -> int:
                 ambiguous.append(title)
         items.append(entry)
 
-    favourite_titles = [
-        "Amelie", "After Hours 4K", "Arrival 4K", "Cinema Paradiso 4K",
-        "La Haine 4K", "Perfect Days 4K", "Spirited Away", "Thief 4K",
-    ]
-    favourites = [it["id"] for it in items if it["title"] in favourite_titles]
+    # Favourites are the owner's own picks only — never seeded/auto-populated.
+    favourites: list[str] = []
     seed = {
         "demo": True,
         "generatedFrom": args.export_csv.name,

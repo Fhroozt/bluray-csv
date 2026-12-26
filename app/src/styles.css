@@ -246,6 +246,9 @@ select { padding-right: 26px; }
 .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent2), var(--accent)); min-width: 2px; }
 .bar-value { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
 .bar-value .pct { color: var(--faint); font-size: 0.76rem; }
+.lb-row { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.lb-row:last-child { border-bottom: 0; }
+.lb-row-title { font-weight: 600; }
 
 /* ---------- dialog ---------- */
 dialog {

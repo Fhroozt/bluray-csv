@@ -106,3 +106,24 @@ test("price sums are numerically identical regardless of display currency", asyn
   assert.notEqual(formatPrice(shown.price.total, "SEK"), formatPrice(shown.price.total, "USD"));
   assert.ok(formatPrice(shown.price.total, "USD").includes("425"));
 });
+
+test("Box sets suggestions: pattern or 3+ discs, ordered by disc count then title", () => {
+  const entries = [
+    mk({ title: "Great Trilogy", blurayDiscs: "1" }), // pattern, 1 disc: still a set
+    mk({ title: "Huge Named Collection", blurayDiscs: "9" }),
+    mk({ title: "Plain Big Edition", blurayDiscs: "9" }), // 9 discs, tie by title
+    mk({ title: "Single Film", blurayDiscs: "2" }), // not a set
+    mk({ title: "Another Anthology", blurayDiscs: "4" }),
+  ];
+  const s = suggestions(entries, []);
+  assert.deepEqual(s.boxSets.map((e) => e.title), [
+    "Huge Named Collection", // 9 discs, alphabetical tie-break
+    "Plain Big Edition", // 9 discs
+    "Another Anthology", // 4 discs
+    "Great Trilogy", // 1 disc but a Trilogy by title
+  ]);
+  assert.ok(!s.boxSets.some((e) => e.title === "Single Film"));
+  // Suggestions never auto-favourite: favourites list is the caller's, untouched.
+  const withFav = suggestions(entries, [entries[0].id]);
+  assert.ok(!withFav.boxSets.some((e) => e.id === entries[0].id));
+});

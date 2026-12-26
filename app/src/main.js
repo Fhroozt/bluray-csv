@@ -3,6 +3,7 @@ import seedData from "./seed.json";
 import { addedTimeMs, dedupeKey, emptyEntry, fnv1a, formatPrice, normalizeCurrency, normalizeEntry, parseDateMs, sanitizeCoverUrl } from "./lib/model.js";
 import { entriesToCsv, parseCsvText } from "./lib/csv.js";
 import { parseXlsxBuffer } from "./lib/xlsx.js";
+import { computeLetterboxdStats, matchWatches, parseLetterboxdText, parseLetterboxdZip } from "./lib/letterboxd.js";
 import {
   computeStats, discTotal, filterEntries, filterOptions,
   formatRuntime, suggestions,
@@ -16,6 +17,7 @@ const STORAGE = {
   source: "brc.v1.source",
   viewMode: "brc.v1.viewMode",
   currency: "brc.v1.currency",
+  letterboxd: "brc.v1.letterboxd",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -52,6 +54,11 @@ const state = {
   source: "seed",
   tab: "home",
   viewMode: "grid",
+  lbRecords: [],
+  lbMatches: [],
+  lbFileName: "",
+  lbImportedAt: null,
+  lbMessage: "",
 };
 
 function initState() {
@@ -70,6 +77,13 @@ function initState() {
   const profile = loadJSON(STORAGE.profile);
   if (profile && typeof profile === "object") state.profile = { ...state.profile, ...profile };
   state.viewMode = loadJSON(STORAGE.viewMode) === "list" ? "list" : "grid";
+  const lb = loadJSON(STORAGE.letterboxd);
+  if (lb && Array.isArray(lb.records)) {
+    state.lbRecords = lb.records;
+    state.lbFileName = lb.fileName || "";
+    state.lbImportedAt = lb.importedAt || null;
+    state.lbMatches = matchWatches(state.lbRecords, state.entries);
+  }
   // favourites must point at existing entries
   const ids = new Set(state.entries.map((e) => e.id));
   state.favouriteIds = state.favouriteIds.filter((id) => ids.has(id));
@@ -79,6 +93,28 @@ function persistCollection() {
   saveJSON(STORAGE.collection, state.entries);
   saveJSON(STORAGE.favourites, state.favouriteIds);
   saveJSON(STORAGE.source, state.source);
+  persistLetterboxd();
+}
+
+/** Persist raw Letterboxd records + freshly computed matches (collection is only read). */
+function persistLetterboxd() {
+  if (!state.lbRecords.length) {
+    try { localStorage.removeItem(STORAGE.letterboxd); } catch { /* ignore */ }
+    state.lbMatches = [];
+    return;
+  }
+  state.lbMatches = matchWatches(state.lbRecords, state.entries);
+  saveJSON(STORAGE.letterboxd, {
+    records: state.lbRecords,
+    matches: state.lbMatches,
+    fileName: state.lbFileName,
+    importedAt: state.lbImportedAt,
+  });
+}
+
+function letterboxdStats() {
+  const matches = matchWatches(state.lbRecords, state.entries);
+  return { matches, stats: computeLetterboxdStats(state.lbRecords, matches, state.entries) };
 }
 
 /* ---------------- small helpers ---------------- */
@@ -216,14 +252,39 @@ function renderHome() {
   $("#home-favourites").innerHTML = favs.map((e, i) => cardHTML(e, { favControls: true, index: i })).join("");
   $("#home-fav-empty").hidden = favs.length > 0;
 
+  // Compact Letterboxd panel (full section lives in Stats).
+  const lbHome = $("#home-letterboxd");
+  if (state.lbRecords.length) {
+    const { stats: lb } = letterboxdStats();
+    const topGap = lb.gaps[0];
+    lbHome.innerHTML = `<div class="notice" style="margin-top:18px">
+      <p><strong>Letterboxd:</strong> ${lb.totalWatches} watches logged · ${lb.uniqueOwnedWatched} owned title(s) watched (${lb.pctCollectionWatched}% of your collection)${lb.lastWatchedOwned ? ` · Last watched owned: <strong>${esc(lb.lastWatchedOwned.title)}</strong> (${esc(lb.lastWatchedOwned.date || "")})` : ""}${topGap ? ` · Watched often but not owned: <strong>${esc(topGap.title)}</strong> (${topGap.watches}×)` : ""}</p>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="goto-stats">Letterboxd stats</button>
+    </div>`;
+  } else {
+    lbHome.innerHTML = "";
+  }
+
   const s = suggestions(state.entries, state.favouriteIds);
   const groups = [];
   const group = (title, hint, items) => {
     if (!items.length) return;
     groups.push(`<div class="suggest-group"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p><div class="card-grid">${items.map((e) => cardHTML(e)).join("")}</div></div>`);
   };
+  // Box sets first (prominent suggestions group, distinct from Favourites).
+  if (s.boxSets.length) {
+    const studios = [...new Set(s.boxSets.map((e) => e.studio).filter(Boolean))].slice(0, 3);
+    const years = s.boxSets.map((e) => e.year ?? e.releaseYear).filter(Boolean);
+    const yearPart = years.length ? ` Disc/film years ${Math.min(...years)}–${Math.max(...years)}.` : "";
+    group(
+      "Box sets",
+      `Biggest sets by disc count, then title.${studios.length ? ` Studios in this selection: ${studios.join(", ")}.` : ""}${yearPart} Suggestions only — star one to pin it to your Favourites.`,
+      s.boxSets,
+    );
+  } else if (state.entries.length) {
+    groups.push(`<div class="suggest-group"><h3>Box sets</h3><p class="hint">Biggest sets by disc count, then title.</p><p class="empty-note">No box sets or multi-disc sets detected in this collection yet (needs a Collection/Trilogy/Box set-style title or 3+ discs). Suggestions never fill your Favourites automatically.</p></div>`);
+  }
   group("Highest rated by you", "From your Rating column — star one to pin it to Home.", s.byRating);
-  group("Big editions & box sets", "The heaviest shelves in the collection. Star to pin.", s.byDiscs);
   group("Oldest films you own", "Film year, where known. Star to pin.", s.oldest);
   group("Longest films", "Runtime where known — make an evening of it.", s.longest);
   const addedCovered = state.entries.filter((e) => addedTimeMs(e) != null).length;
@@ -312,11 +373,66 @@ function barChartHTML(title, hint, rows, { limit = 12 } = {}) {
   return `<section class="chart-panel"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p>${bars}</section>`;
 }
 
+let pendingLb = null;
+
+function letterboxdSectionHTML() {
+  const { stats: lb } = letterboxdStats();
+  const importControls = `
+    <div class="dropzone" id="lb-dropzone" tabindex="0" role="button" data-action="lb-browse" aria-label="Choose a Letterboxd diary CSV or export zip to import">
+      <strong>Import Letterboxd diary</strong>
+      <span>Drop diary.csv / ratings.csv or the Letterboxd export .zip here, or click to browse</span>
+    </div>
+    <input type="file" id="lb-file-input" accept=".csv,.zip,text/csv,application/zip" hidden />
+    <p class="hint">Parsed and matched entirely in this browser — nothing is uploaded. Matching uses normalized title + film year (TMDB id, then Letterboxd slug, as fallbacks) and never changes your collection titles.</p>
+    ${pendingLb ? `
+    <div id="lb-preview" style="margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px">
+      <strong>Parsed “${esc(pendingLb.fileName)}”</strong> — ${pendingLb.records.length} watch row(s)${pendingLb.skipped ? `, ${pendingLb.skipped} skipped without a title` : ""}${pendingLb.zipEntry ? ` (from ${esc(pendingLb.zipEntry)} inside the zip)` : ""}.
+      <ul style="margin:8px 0;color:var(--muted);font-size:0.9rem">
+        <li>Date span: ${esc(pendingLb.span || "no parseable dates")}</li>
+        <li>Matched to your collection: ${pendingLb.matched} · Not in collection: ${pendingLb.unmatched}</li>
+        ${pendingLb.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}
+      </ul>
+      <p class="hint">Saving replaces any previously imported watch log.</p>
+      <div class="card-actions" style="margin-top:0;padding-top:0">
+        <button type="button" class="btn btn-sm" data-action="confirm-lb">Save watch log (${pendingLb.records.length} rows)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-lb">Cancel</button>
+      </div>
+    </div>` : ""}
+    ${state.lbMessage ? `<p class="import-result" role="status" aria-live="polite">${esc(state.lbMessage)}</p>` : ""}`;
+  if (!lb.hasData) {
+    return `<section class="chart-panel" style="margin-top:16px"><h3>Letterboxd</h3>
+      <p class="empty-note">No Letterboxd diary imported yet — watch behaviour vs your collection will appear here once you import diary.csv, ratings.csv, or the Letterboxd export .zip. No numbers are invented before then.</p>
+      ${importControls}</section>`;
+  }
+  const mostWatched = lb.mostWatchedOwned.length
+    ? lb.mostWatchedOwned.map((m) => `<div class="bar-row" style="grid-template-columns:1fr auto"><span class="bar-label" title="${esc(m.title)}">${esc(m.title)}${m.year ? ` (${m.year})` : ""}</span><span class="bar-value">${m.watches} watch${m.watches === 1 ? "" : "es"}${m.rewatches ? ` · ${m.rewatches} rewatch${m.rewatches === 1 ? "" : "es"}` : ""}${m.lastWatched ? ` · last ${esc(m.lastWatched)}` : ""}</span></div>`).join("")
+    : `<p class="empty-note">None of the logged watches matched a title in your collection yet.</p>`;
+  const gaps = lb.gaps.length
+    ? lb.gaps.slice(0, 10).map((g) => `<div class="lb-row"><span class="lb-row-title">${esc(g.title)}${g.year ? ` <span class="submeta">(${g.year})</span>` : ""}</span><span class="submeta">${g.watches}× watched${g.rewatches ? ` · ${g.rewatches} rewatch` : ""}${g.lastWatched ? ` · last ${esc(g.lastWatched)}` : ""}${g.avgRating != null ? ` · avg ★${g.avgRating}` : ""}</span></div>`).join("")
+    : `<p class="empty-note">Every logged watch matched your collection — no gaps.</p>`;
+  return `<section class="chart-panel" style="margin-top:16px"><h3>Letterboxd</h3>
+    <p class="hint">From “${esc(state.lbFileName || "diary import")}”${state.lbImportedAt ? ` · imported ${esc(String(state.lbImportedAt).slice(0, 10))}` : ""}. Matched locally by title + film year (TMDB id / Letterboxd slug fallbacks); collection titles are never overwritten. Nothing was uploaded.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-value">${lb.totalWatches}</div><div class="kpi-label">Watches logged</div><div class="kpi-sub">${lb.dateSpan ? `${lb.dateSpan.min} – ${lb.dateSpan.max}` : "no parseable dates"}</div></div>
+      <div class="kpi"><div class="kpi-value">${lb.ownedWatches}</div><div class="kpi-label">Watches of owned titles</div><div class="kpi-sub">${lb.uniqueOwnedWatched} unique owned title(s) matched</div></div>
+      <div class="kpi"><div class="kpi-value">${lb.pctCollectionWatched}%</div><div class="kpi-label">Of your collection watched</div><div class="kpi-sub">${lb.uniqueOwnedWatched} of ${lb.collectionTotal} titles</div></div>
+      <div class="kpi"><div class="kpi-value">${lb.avgRating != null ? `★${lb.avgRating}` : "—"}</div><div class="kpi-label">Average Letterboxd rating given</div><div class="kpi-sub">${lb.ratedCount} rated watch(es)</div></div>
+      <div class="kpi"><div class="kpi-value" style="font-size:1.05rem;padding-top:6px">${lb.lastWatchedOwned ? esc(lb.lastWatchedOwned.title) : "—"}</div><div class="kpi-label">Last watched owned title</div><div class="kpi-sub">${lb.lastWatchedOwned ? esc(lb.lastWatchedOwned.date || "") : "none matched yet"}</div></div>
+    </div>
+    <h3 style="margin-top:18px">Most-watched owned titles</h3>
+    ${mostWatched}
+    <h3 style="margin-top:18px">Watched often but not in your collection (gap / wishlist)</h3>
+    ${gaps}
+    <div class="card-actions"><button type="button" class="btn btn-danger-ghost btn-sm" data-action="clear-letterboxd">Clear Letterboxd data</button></div>
+    ${importControls}
+  </section>`;
+}
+
 function renderStats() {
   const root = $("#stats-root");
   const stats = computeStats(state.entries, { showPrices: state.showPrices });
   if (!state.entries.length) {
-    root.innerHTML = `<h2>Stats</h2><p class="empty-note">No titles yet. Import a collection or add titles in Library and your stats will appear here.</p>`;
+    root.innerHTML = `<h2>Stats</h2><p class="empty-note">No titles yet. Import a collection or add titles in Library and your stats will appear here.</p>${letterboxdSectionHTML()}`;
     return;
   }
   const span = stats.filmYearSpan;
@@ -360,7 +476,8 @@ function renderStats() {
       ${barChartHTML("Top studios / publishers", "Most titles in your collection.", stats.byStudio, { limit: 10 })}
       ${barChartHTML("By country / region", "Edition country codes as imported (SE, UK, US…).", stats.byCountry.map((c) => ({ ...c, label: countryNames[c.key] ? `${c.key} · ${countryNames[c.key]}` : c.key })))}
       ${pricePanel}
-    </div>`;
+    </div>
+    ${letterboxdSectionHTML()}`;
 }
 
 /* ---------------- tabs & render all ---------------- */
@@ -691,6 +808,90 @@ function panelHidePreview() {
   panel.innerHTML = "";
 }
 
+/* ---------------- Letterboxd import ---------------- */
+
+async function parseLetterboxdFile(file) {
+  const name = file.name || "";
+  if (/\.zip$/i.test(name) || /zip/i.test(file.type)) return parseLetterboxdZip(await file.arrayBuffer());
+  if (/\.csv$/i.test(name) || /csv|text\/plain/i.test(file.type)) return parseLetterboxdText(await file.text());
+  throw new Error(`“${name}” is not a Letterboxd diary.csv/ratings.csv or export .zip. Download your data from Letterboxd (Settings → Import/Export) and try again.`);
+}
+
+async function handleLetterboxdFile(file) {
+  try {
+    const parsed = await parseLetterboxdFile(file);
+    const matches = matchWatches(parsed.records, state.entries);
+    const stats = computeLetterboxdStats(parsed.records, matches, state.entries);
+    pendingLb = {
+      fileName: file.name || "letterboxd",
+      records: parsed.records,
+      skipped: parsed.skipped,
+      warnings: parsed.warnings,
+      zipEntry: parsed.zipEntry || null,
+      matched: stats.ownedWatches,
+      unmatched: stats.unmatchedWatches,
+      span: stats.dateSpan ? `${stats.dateSpan.min} – ${stats.dateSpan.max}` : null,
+    };
+    state.lbMessage = "";
+  } catch (err) {
+    pendingLb = null;
+    state.lbMessage = `Letterboxd import failed: ${err?.message || err}`;
+  }
+  setTab("stats");
+  renderStats();
+}
+
+function confirmLetterboxdImport() {
+  if (!pendingLb) return;
+  state.lbRecords = pendingLb.records;
+  state.lbFileName = pendingLb.fileName;
+  state.lbImportedAt = new Date().toISOString();
+  state.lbMessage = `Saved ${pendingLb.records.length} watch row(s) from “${pendingLb.fileName}” — ${pendingLb.matched} matched your collection, ${pendingLb.unmatched} not owned. Parsed and stored only in this browser.`;
+  pendingLb = null;
+  persistLetterboxd();
+  renderAll();
+  setTab("stats");
+}
+
+function clearLetterboxd() {
+  if (!confirm("Clear the imported Letterboxd watch log from this browser? Your collection is not affected.")) return;
+  state.lbRecords = [];
+  state.lbMatches = [];
+  state.lbFileName = "";
+  state.lbImportedAt = null;
+  pendingLb = null;
+  state.lbMessage = "Letterboxd data cleared.";
+  persistLetterboxd();
+  renderAll();
+  setTab("stats");
+}
+
+async function looksLikeLetterboxd(file) {
+  const name = (file.name || "").toLowerCase();
+  if (name.endsWith(".zip")) return true;
+  if (/(letterboxd|diary|ratings|watched)/.test(name) && name.endsWith(".csv")) return true;
+  if (name.endsWith(".csv")) {
+    try {
+      const head = (await file.text()).slice(0, 2000).toLowerCase();
+      return head.includes("letterboxd uri") || head.includes("letterboxd.com/film") || (head.includes(",rewatch,") || head.startsWith("rewatch")) || /^date,name,year/.test(head.trim());
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+async function routeImportedFile(file) {
+  if (await looksLikeLetterboxd(file)) {
+    setTab("stats");
+    await handleLetterboxdFile(file);
+  } else {
+    setTab("library");
+    await handleImportFile(file);
+    $("#import-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 /* ---------------- export ---------------- */
 
 function exportCsv() {
@@ -790,6 +991,12 @@ function wire() {
         setTab("library");
         $("#import-panel").scrollIntoView({ behavior: "smooth", block: "start" });
         break;
+      case "goto-library":
+        setTab("library");
+        break;
+      case "goto-stats":
+        setTab("stats");
+        break;
       case "start-empty":
         if (confirm("Clear the demo collection and start empty? You can add titles yourself or import a file afterwards.")) {
           state.entries = [];
@@ -819,6 +1026,14 @@ function wire() {
         }
         break;
       case "confirm-import": confirmImport(); break;
+      case "lb-browse": document.querySelector("#lb-file-input")?.click(); break;
+      case "confirm-lb": confirmLetterboxdImport(); break;
+      case "cancel-lb":
+        pendingLb = null;
+        state.lbMessage = "Letterboxd import cancelled — nothing was changed.";
+        renderStats();
+        break;
+      case "clear-letterboxd": clearLetterboxd(); break;
       case "cancel-import":
         pendingImport = null;
         panelHidePreview();
@@ -840,7 +1055,20 @@ function wire() {
   fileInput.addEventListener("change", () => {
     const file = fileInput.files?.[0];
     fileInput.value = "";
-    if (file) handleImportFile(file);
+    if (file) routeImportedFile(file);
+  });
+  // Letterboxd file input is rendered dynamically inside Stats — delegate.
+  document.addEventListener("change", (event) => {
+    if (event.target?.id !== "lb-file-input") return;
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) handleLetterboxdFile(file);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.target?.id === "lb-dropzone" && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      document.querySelector("#lb-file-input")?.click();
+    }
   });
   const overlay = $("#drag-overlay");
   let dragDepth = 0;
@@ -861,9 +1089,7 @@ function wire() {
     overlay.hidden = true;
     const file = e.dataTransfer?.files?.[0];
     if (!file) return;
-    setTab("library");
-    await handleImportFile(file);
-    $("#import-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    await routeImportedFile(file);
   });
 
   entryForm().addEventListener("submit", saveEntryFromForm);

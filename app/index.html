@@ -80,7 +80,12 @@
           <p class="hint">Your picks, in your order. Star any title in Library (or below) to pin it here; use the arrows to reorder.</p>
         </div>
         <div id="home-favourites" class="card-grid"></div>
-        <p id="home-fav-empty" class="empty-note" hidden>No favourites yet. Star a few titles that mean something to you — Home is your shelf, not just statistics.</p>
+        <div id="home-fav-empty" class="empty-note" hidden>
+          <p style="margin:4px 0 10px">Star any title to add it here — favourites can be anything. Nothing is pre-selected for you.</p>
+          <button type="button" class="btn btn-sm" data-action="goto-library">Browse Library to star titles</button>
+        </div>
+
+        <div id="home-letterboxd"></div>
 
         <div id="home-suggestions"></div>
       </section>

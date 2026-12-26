@@ -85,6 +85,24 @@ never by disc release date:
 
 A separate **“Newest disc releases”** group on Home ranks by disc Release date, so the two can’t be confused.
 
+## Letterboxd diary import
+
+In **Stats → Letterboxd** you can import a Letterboxd `diary.csv` / `ratings.csv`
+(or the official export `.zip`, from which `diary.csv` is read) via picker or
+drag-&-drop. Parsing is entirely local (nothing is uploaded); the raw watch log
+plus computed matches are kept in `localStorage` under `brc.v1.letterboxd`, clearable
+with the **Clear Letterboxd data** button. Matching prefers TMDB id, then normalized
+title + film year (a known different year never matches — remakes stay unmatched
+for the gap list), then Letterboxd URI slug; matches are read-only and never
+overwrite collection fields. Stats shows watches logged, date span, owned watches,
+% of collection watched, most-watched owned titles, average rating given, last
+watched owned title, and a ranked **“Watched often but not in your collection”** gap
+list. A compact version appears on Home once a diary is imported.
+
+Favourites start **empty** — no titles are ever auto-selected (including on demo
+reset); star anything yourself. Home’s suggestion groups (incl. the prominent
+**Box sets** group, biggest by disc count then title) are suggestions only.
+
 ## Demo seed
 
 `src/seed.json` is generated from a blu-ray.com export by

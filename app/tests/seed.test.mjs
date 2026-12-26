@@ -20,11 +20,10 @@ test("seed has every purchase price stripped (hard privacy rule)", () => {
   assert.ok(!/"price":\s*[0-9]/.test(seedText), "seed contains a numeric price");
 });
 
-test("seed favourites all exist; ids are unique; formats are sane", () => {
+test("seed has NO favourites (user picks start empty); ids unique; formats sane", () => {
   const ids = new Set(seed.items.map((i) => i.id));
   assert.equal(ids.size, seed.items.length);
-  for (const id of seed.favouriteIds) assert.ok(ids.has(id), `favourite ${id} missing from items`);
-  assert.ok(seed.favouriteIds.length >= 1);
+  assert.deepEqual(seed.favouriteIds, []);
   for (const item of seed.items) assert.ok(["Blu-ray", "4K UHD", "DVD", "Other"].includes(item.format));
 });
 

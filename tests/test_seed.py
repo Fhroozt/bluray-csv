@@ -15,5 +15,5 @@ def test_seed_has_no_prices_and_full_count():
     assert "£" not in text and "€" not in text
     ids = {item["id"] for item in seed["items"]}
     assert len(ids) == 169
-    assert seed["favouriteIds"]
-    assert all(fid in ids for fid in seed["favouriteIds"])
+    # Favourites start empty: only the owner's own starred picks, never seeded.
+    assert seed["favouriteIds"] == []

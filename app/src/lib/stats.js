@@ -114,12 +114,25 @@ export function formatRuntime(minutes) {
   return parts.join(" ");
 }
 
+const SET_TITLE_RE =
+  /\b(collections?|trilog(?:y|ies)|antholog(?:y|ies)|films?\s+by|\d+\s*-\s*films?|chapters|sagas?|box\s*sets?|boxsets?|complete\s+\d+|ultimate\s+collection)\b/i;
+
+/** A box/multi-disc set by title wording or by having 3+ discs. Suggestions only — never auto-favourited. */
+export function isBoxSet(entry) {
+  return SET_TITLE_RE.test(entry.title || "") || discTotal(entry) >= 3;
+}
+
 /** Stats-suggested picks for Home. Favourites themselves are user-picked. */
 export function suggestions(entries, favouriteIds = []) {
   const fav = new Set(favouriteIds);
   const available = entries.filter((e) => !fav.has(e.id));
   const byRating = available.filter((e) => e.rating != null).sort((a, b) => b.rating - a.rating || a.title.localeCompare(b.title)).slice(0, 6);
-  const byDiscs = [...available].filter((e) => discTotal(e) >= 3).sort((a, b) => discTotal(b) - discTotal(a) || a.title.localeCompare(b.title)).slice(0, 6);
+  // Box sets: biggest first by disc count, then title. Honest disc counts only.
+  const boxSets = available
+    .filter(isBoxSet)
+    .sort((a, b) => discTotal(b) - discTotal(a) || a.title.localeCompare(b.title))
+    .slice(0, 6);
+  const byDiscs = boxSets;
   const oldest = available.filter((e) => e.year).sort((a, b) => a.year - b.year || a.title.localeCompare(b.title)).slice(0, 3);
   const longest = available.filter((e) => e.runtime).sort((a, b) => b.runtime - a.runtime).slice(0, 3);
   // Last added to the COLLECTION (Date added / addedAt), newest first.
@@ -132,7 +145,7 @@ export function suggestions(entries, favouriteIds = []) {
     .filter((e) => releaseMs(e) != null)
     .sort((a, b) => releaseMs(b) - releaseMs(a) || a.title.localeCompare(b.title))
     .slice(0, 4);
-  return { byRating, byDiscs, oldest, longest, lastAdded, recentReleases, newest: lastAdded };
+  return { byRating, boxSets, byDiscs, oldest, longest, lastAdded, recentReleases, newest: lastAdded };
 }
 
 export function filterOptions(entries) {
