@@ -6,7 +6,7 @@ the same blu-ray.com exports the `br2lb` pipeline in this repo consumes.
 
 Everything lives in the browser (`localStorage`). There is no server and no
 account. Purchase prices are **hidden by default everywhere** (Home, Library,
-Stats, exports) behind the “Show prices” switch in the header; when shown they
+Stats, exports) behind the “Show prices” switch in Settings; when shown they
 are summed as plain numbers with currencies disregarded. The demo seed ships
 with all prices stripped. **Settings** (gear button in the header) lets you pick
 the display currency (SEK default, plus EUR, USD, GBP, DKK, NOK, CHF, JPY, AUD,

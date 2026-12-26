@@ -68,6 +68,7 @@ button { font: inherit; cursor: pointer; }
 }
 .settings-panel label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 .settings-panel .hint { margin: 0; flex: 1 1 320px; }
+.settings-panel .price-toggle { flex-direction: row; align-items: center; padding-bottom: 8px; font-size: 0.9rem; }
 #settings-btn { display: inline-flex; align-items: center; gap: 6px; }
 
 main { max-width: 1220px; margin: 0 auto; padding: 24px 20px 10px; }

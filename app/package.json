@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4317 --host 127.0.0.1",
-    "test": "node --test tests/csv.test.mjs tests/stats.test.mjs tests/xlsx.test.mjs tests/seed.test.mjs"
+    "test": "node --test tests/csv.test.mjs tests/stats.test.mjs tests/xlsx.test.mjs tests/seed.test.mjs tests/settings.test.mjs"
   },
   "dependencies": {
     "xlsx": "^0.18.5"

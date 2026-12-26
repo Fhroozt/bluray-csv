@@ -339,7 +339,7 @@ function renderStats() {
              <div class="kpi"><div class="kpi-value">${esc(formatPrice(stats.price.mostExpensive?.price, state.currency))}</div><div class="kpi-label">Most expensive: ${esc(stats.price.mostExpensive?.title)}</div></div>
            </div></section>`
       : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Show-prices is on, but no title in this collection has a price yet.</p></section>`
-    : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Hidden. Prices never appear here while “Show prices” is off — flip the switch in the header if you want to see totals. When shown they are plain sums with currencies disregarded, no conversion.</p></section>`;
+    : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Hidden. Prices never appear here while “Show prices” is off — open Settings (gear in the header) and turn it on there if you want to see totals. When shown they are plain sums with currencies disregarded, no conversion.</p></section>`;
 
   root.innerHTML = `
     <h2>Stats</h2>
@@ -458,7 +458,7 @@ function fillForm(entry) {
     // Hard rule: with prices hidden the form must not surface any price value.
     priceInput.disabled = true;
     priceInput.value = "";
-    priceInput.placeholder = "Hidden — turn on “Show prices” to view or edit";
+    priceInput.placeholder = "Hidden — turn on “Show prices” in Settings to view or edit";
   }
   $("#entry-dialog-title").textContent = entry ? "Edit title" : "Add a title — start your collection";
 }
@@ -678,7 +678,7 @@ function confirmImport() {
   const priceNote = result.mappedColumns.includes("price")
     ? state.showPrices
       ? "Prices from the file were imported and are visible because Show prices is on."
-      : "Prices from the file were imported but stay hidden — turn on “Show prices” in the header to see them."
+      : "Prices from the file were imported but stay hidden — turn on “Show prices” in Settings to see them."
     : "";
   $("#import-result").textContent = `Imported ${added} title(s) from “${fileName}” (${mode === "replace" ? "replaced the previous collection" : `added to your collection`})${dupes ? ` · ${dupes} duplicate(s) in file skipped` : ""}${skippedDupes ? ` · ${skippedDupes} already-present title(s) skipped` : ""}${result.skipped ? ` · ${result.skipped} row(s) without a title skipped` : ""}. ${priceNote}`;
   rebuildFilterOptions();
