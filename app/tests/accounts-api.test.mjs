@@ -30,7 +30,9 @@ test("verified GET before any save: empty document + sanitized viewer fields", a
   assert.equal(body.anonymous, undefined);
   assert.equal(body.viewer.name, "Dev Viewer");
   assert.equal(body.viewer.kind, "person");
-  assert.deepEqual(Object.keys(body.viewer).sort(), ["email", "kind", "name"]);
+  assert.deepEqual(Object.keys(body.viewer).sort(), ["email", "kind", "name", "provider"]);
+  assert.equal(body.viewer.provider, "grok");
+  assert.equal(body.auth.google, false, "no Google credentials bound in tests");
   assert.equal(JSON.stringify(body).includes("user:dev"), false, "sub is never sent to the browser");
 });
 
