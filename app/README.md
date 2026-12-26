@@ -43,17 +43,37 @@ separate columns would be an additive migration if sizes ever demand it.
 
 Routes (`api/state.js`, web `GET`/`PUT(request)` signature):
 
-- `GET` — the caller's document, or `{ state: null }`; anonymous callers
-  get `{ state: null, anonymous: true }` (200, never 500) and the app boots
-  from share/seed exactly as before.
+- `GET` — the caller's document (plus server-chosen display fields
+  `viewer: { name, email, kind }` — never the sub or a token), or
+  `{ state: null }`; anonymous callers get
+  `{ state: null, anonymous: true }` (200, never 500).
 - `PUT` — requires a verified viewer (`requireIdentity`; anonymous → 401),
   replaces the caller's document wholesale (parameterized upsert).
   Responses are `Cache-Control: private, no-store`.
 
+**Accounts.** Each signed-in viewer (the published app's Grok Build
+identity — no app-level passwords) gets their own document above; the
+client resolves its first boot in `src/lib/accounts.js`:
+
+- **New account** (verified, no saved document): starts **empty** with a
+  welcome panel offering collection/Letterboxd imports and manual add.
+  The demo seed loads only from its explicit button (labelled sample
+  data, clearable from Library) — never automatically, and a hosted
+  share snapshot never becomes their landing either.
+- **Anonymous** (public visit, no verified viewer): a sign-in landing —
+  no one's collection and no seed presented as their own. Opening a
+  shared-collection file works from there as the usual read-only guest
+  view with its "Back to my collection" banner, which never writes.
+- **Local-only** (static preview / no database): unchanged legacy
+  behaviour (stored → hosted share → seed).
+
 Client sync (`src/main.js` storage adapter): load order is server DB →
 existing localStorage (migrated up **once**, only when the server document
-is empty; the local copy is kept until the PUT answers 200, then marked
-`brc.v1.dbMigrated`) → seed/share. Afterwards localStorage is the working
+is empty **and** this browser has never synced (`brc.v1.dbMigrated`
+unset) — a synced browser that signs in as a different viewer drops the
+previous account's local copy instead of migrating it across; the local
+copy is kept until the PUT answers 200, then marked). Afterwards
+localStorage is the working
 copy and each save pushes the whole document back, debounced (~600 ms),
 with a “Saving… / Saved / Couldn't save — retrying…” indicator in the
 header, retries on failure, and a flush when the tab hides. The guest

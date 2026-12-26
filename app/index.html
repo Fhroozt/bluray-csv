@@ -15,6 +15,7 @@
         <span class="brand-name">Collect-a-tive</span>
       </div>
       <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
+      <span id="account-label" class="save-status" hidden></span>
       <nav class="tabs" role="tablist" aria-label="Collection views">
         <button type="button" role="tab" id="tab-home" aria-selected="true" aria-controls="view-home" data-tab="home">Home</button>
         <button type="button" role="tab" id="tab-library" aria-selected="false" aria-controls="view-library" data-tab="library">Library</button>
@@ -24,6 +25,18 @@
     </header>
 
     
+
+    <section id="anon-landing" hidden>
+      <div class="notice anon-card">
+        <h2>Sign in to open your collection</h2>
+        <p>Collect-a-tive keeps a separate collection for each person who signs in. Yours starts empty, and it is never mixed with — or shown to — anyone else.</p>
+        <p class="hint">Sign in with Grok Build (when prompted), then reload this page to open your own collection.</p>
+        <div class="notice-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-action="open-shared-file">Open a shared collection someone sent you</button>
+        </div>
+        <p class="hint">Shared collections open read-only for viewing and never become your collection.</p>
+      </div>
+    </section>
 
     <main>
       <div id="storage-warning" class="notice notice-warn" hidden></div>
@@ -74,6 +87,16 @@
           <button type="button" class="btn btn-ghost btn-sm" data-action="open-share" title="Download a share edition for friends, or open someone else's">Share</button>
         </div>
         <div id="customize-panel" class="customize-panel" hidden></div>
+
+        <div id="welcome-panel" class="notice" hidden>
+          <p><strong>Welcome — start your collection.</strong> It starts empty and stays yours alone. Import a blu-ray.com CSV/XLSX export, bring in Letterboxd data from Settings &rarr; Imports, or add titles one by one.</p>
+          <div class="notice-actions">
+            <button type="button" class="btn btn-sm" data-action="goto-imports">Import a collection file</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="open-add">Add a title yourself</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="load-demo">Load demo collection</button>
+          </div>
+          <p class="hint">The demo is sample data so you can look around — load it only if you want it, and clear it anytime from Library &rarr; &ldquo;Clear everything&rdquo;. It never touches anyone else&rsquo;s collection.</p>
+        </div>
 
         <div class="chip-row" id="home-chips" aria-label="Collection highlights"></div>
 
