@@ -5,8 +5,11 @@ A client-side collection explorer with four tabs — **Home** (your favourites),
 built on top of the same blu-ray.com exports the `br2lb` pipeline in this repo
 consumes.
 
-Everything lives in the browser (`localStorage`). There is no server and no
-account. Purchase prices are **hidden by default everywhere** (Home, Library,
+When published, your state is saved in a **private Postgres database**
+(one versioned JSON document per viewer, keyed by the verified account —
+see “Database storage” below); `localStorage` remains the working/offline
+copy in the tab. Anonymous/public visitors never touch the database: they
+get the read-only shared/demo collection. Purchase prices are **hidden by default everywhere** (Home, Library,
 Stats, exports) behind the “Show prices” switch in Settings; when shown they
 are summed as plain numbers with currencies disregarded. The demo seed ships
 with all prices stripped. The **Settings tab** lets you pick
@@ -15,14 +18,65 @@ CAD; persisted in localStorage): amounts are formatted with
 `Intl.NumberFormat` in that currency, but never converted — any currency in an
 imported file is stripped on import and sums stay the plain numbers.
 
+## Database storage (published app)
+
+`cursor-app.json` declares Postgres. `migrations/001_viewer_state.sql`
+creates one table:
+
+```sql
+viewer_state (
+  owner_sub text primary key,      -- verified viewer id (never displayed)
+  state_json jsonb not null,       -- the whole app state as one document
+  schema_version int not null default 1,
+  updated_at timestamptz not null default now()
+)
+```
+
+The document holds the same payloads the app keeps in localStorage —
+collection (with TMDB enrichment and personal notes), favourites,
+categories, Home/Stats visibility, currency/show-prices, TMDB cache and
+Letterboxd datasets — under their `brc.v1.*` key names, **except the TMDB
+token**, which deliberately stays localStorage-only (the server also strips
+it if a client ever sends it). One document per viewer keeps every save
+atomic (single-writer-per-viewer); splitting the cache/datasets into
+separate columns would be an additive migration if sizes ever demand it.
+
+Routes (`api/state.js`, web `GET`/`PUT(request)` signature):
+
+- `GET` — the caller's document, or `{ state: null }`; anonymous callers
+  get `{ state: null, anonymous: true }` (200, never 500) and the app boots
+  from share/seed exactly as before.
+- `PUT` — requires a verified viewer (`requireIdentity`; anonymous → 401),
+  replaces the caller's document wholesale (parameterized upsert).
+  Responses are `Cache-Control: private, no-store`.
+
+Client sync (`src/main.js` storage adapter): load order is server DB →
+existing localStorage (migrated up **once**, only when the server document
+is empty; the local copy is kept until the PUT answers 200, then marked
+`brc.v1.dbMigrated`) → seed/share. Afterwards localStorage is the working
+copy and each save pushes the whole document back, debounced (~600 ms),
+with a “Saving… / Saved / Couldn't save — retrying…” indicator in the
+header, retries on failure, and a flush when the tab hides. The guest
+(shared-collection) view never syncs. Preview deployments are namespaced
+(`preview:` key prefix) so they never write production rows.
+
+Locally there is no published database: `npm run serve:db` serves the
+build plus the same routes backed by PGlite (`.pglite/`, git-ignored) —
+or Postgres when `DATABASE_URL` is set. The local viewer is **simulated**
+(`cursor/identity.dev.js` — an invented “Dev Viewer”, not the owner);
+only the published app has a real verified identity. `npm run build` runs
+`scripts/migrate.mjs`, which applies `migrations/*.sql` to `DATABASE_URL`
+under an advisory lock and skips cleanly when no URL is set.
+
 ## Run it
 
 ```bash
 cd app
 npm install
-npm run dev      # http://localhost:5173
-npm test         # unit tests (CSV/XLSX mapping, stats, seed privacy)
-npm run build    # production build into dist/
+npm run dev      # http://localhost:5173 (static; localStorage-only mode)
+npm run serve:db # after build: dist/ + /api/state on http://127.0.0.1:4318 (local PGlite database)
+npm test         # unit tests (CSV/XLSX mapping, stats, seed privacy, database routes)
+npm run build    # production build into dist/, then runs scripts/migrate.mjs (no-op without DATABASE_URL)
 npm run preview  # serve the build on 127.0.0.1:4317
 ```
 
@@ -203,7 +257,7 @@ browser (`localStorage` `brc.v1.tmdbToken`), sent only to
 
 **Enrich collection from TMDB** walks the collection politely — sequential
 requests with ~260 ms pacing, backoff on 429, a Cancel button — and fills
-only missing fields. Results are cached in `localStorage`
+only missing fields. Results are cached in `localStorage` (and synced into your private database document when published)
 (`brc.v1.tmdbCache`) **after every title** (by TMDB id, by search key incl.
 negatives/suggestions/decisions, by collection, by IMDb id; no TTL), so a
 second run on the same collection makes **zero** TMDB requests and

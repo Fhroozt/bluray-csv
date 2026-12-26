@@ -14,6 +14,7 @@
         </span>
         <span class="brand-name">Blu-ray Collection</span>
       </div>
+      <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
       <nav class="tabs" role="tablist" aria-label="Collection views">
         <button type="button" role="tab" id="tab-home" aria-selected="true" aria-controls="view-home" data-tab="home">Home</button>
         <button type="button" role="tab" id="tab-library" aria-selected="false" aria-controls="view-library" data-tab="library">Library</button>
@@ -131,7 +132,7 @@
           <button type="button" class="btn btn-ghost btn-sm" data-action="reset-demo">Reset demo collection</button>
           <button type="button" class="btn btn-danger-ghost btn-sm" data-action="clear-all">Clear everything</button>
         </div>
-        <p class="hint">Export never includes prices unless the box above is ticked for that export. Everything is stored only in this browser (localStorage).</p>
+        <p class="hint">Export never includes prices unless the box above is ticked for that export. Your collection is saved to your private database and kept as a working copy in this browser.</p>
         <p id="export-note" class="import-result" role="status" aria-live="polite"></p>
 
         <p id="library-count" class="count-line" aria-live="polite"></p>
@@ -148,7 +149,7 @@
       <section id="view-settings" class="settings-panel" role="tabpanel" aria-labelledby="tab-settings" hidden aria-label="Settings">
       <div class="settings-block" id="imports-settings">
         <h3>Imports</h3>
-        <p class="hint">Everything you import comes in here — your collection file, your Letterboxd watch log, and a friend&rsquo;s shared collection. Files are parsed only in this browser: nothing is uploaded, and this app <strong>never scrapes blu-ray.com</strong> (or any other site). Dropping a file anywhere on the page also brings you here with its preview open — nothing is imported until you confirm the preview, and the file type is always checked by its contents (a Letterboxd diary is never treated as a collection file, or vice versa). Selecting or dropping <strong>several files at once</strong> — a mix of collection and Letterboxd files is fine — opens one batch preview listing each file; untick anything you do not want, then import the rest in a single action.</p>
+        <p class="hint">Everything you import comes in here — your collection file, your Letterboxd watch log, and a friend&rsquo;s shared collection. Files are parsed in this browser; after you confirm an import, your data is saved to your private database only (never published, and shared only if you export a share file), and this app <strong>never scrapes blu-ray.com</strong> (or any other site). Dropping a file anywhere on the page also brings you here with its preview open — nothing is imported until you confirm the preview, and the file type is always checked by its contents (a Letterboxd diary is never treated as a collection file, or vice versa). Selecting or dropping <strong>several files at once</strong> — a mix of collection and Letterboxd files is fine — opens one batch preview listing each file; untick anything you do not want, then import the rest in a single action.</p>
 
         <div id="batch-preview" hidden></div>
         <p id="batch-result" class="import-result" role="status" aria-live="polite"></p>
@@ -233,7 +234,7 @@
           <button type="button" class="btn btn-sm" id="tmdb-save-btn">Save &amp; validate token</button>
           <button type="button" class="btn btn-ghost btn-sm" id="tmdb-clear-btn">Clear token</button>
         </div>
-        <p class="hint">Get a free credential at <strong>themoviedb.org → Settings → API</strong>: copy either the <strong>Read Access Token</strong> (v4 — the long value starting <code>eyJ…</code>, listed under “API Read Access Token”) or the <strong>API Key</strong> (v3 — 32 characters, listed under “API Key”). The app detects which format you pasted; mixing them up is the usual reason a token is rejected. It is stored only in this browser (localStorage) and sent only to api.themoviedb.org — never in exports or share files. Without a token everything works exactly as before.</p>
+        <p class="hint">Get a free credential at <strong>themoviedb.org → Settings → API</strong>: copy either the <strong>Read Access Token</strong> (v4 — the long value starting <code>eyJ…</code>, listed under “API Read Access Token”) or the <strong>API Key</strong> (v3 — 32 characters, listed under “API Key”). The app detects which format you pasted; mixing them up is the usual reason a token is rejected. It is stored only in this browser (localStorage) — never saved to the database — and sent only to api.themoviedb.org, never in exports or share files. Without a token everything works exactly as before.</p>
         <p id="tmdb-status" class="import-result" role="status" aria-live="polite"></p>
         <div class="settings-row">
           <button type="button" class="btn btn-sm" id="tmdb-enrich-btn">Enrich collection from TMDB</button>
@@ -262,7 +263,7 @@
     </main>
 
     <footer class="footer">
-      <p>Private by design: purchase prices are hidden by default everywhere (Home, Library, Stats and exports), the published demo data contains no prices at all, and your collection lives only in this browser&rsquo;s localStorage. Open the Settings tab and turn on &ldquo;Show prices&rdquo; there to see them — they are summed as plain numbers, currency disregarded.</p>
+      <p>Private by design: purchase prices are hidden by default everywhere (Home, Library, Stats and exports), the published demo data contains no prices at all, and your collection is saved in your private database, with a working copy in this browser. Open the Settings tab and turn on &ldquo;Show prices&rdquo; there to see them — they are summed as plain numbers, currency disregarded.</p>
     </footer>
 
     <div id="drag-overlay" hidden>Drop to import — preview opens in Settings → Imports</div>

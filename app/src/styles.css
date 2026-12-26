@@ -110,6 +110,7 @@ h2 { margin: 26px 0 6px; font-size: 1.35rem; }
 }
 .hero-text h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -0.01em; }
 .tagline { color: var(--muted); margin: 4px 0 10px; font-size: 1.02rem; }
+.save-status { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 #profile-form { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; align-items: end; }
 #profile-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
 .notice {

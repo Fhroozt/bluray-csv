@@ -33,6 +33,9 @@ const STORAGE = {
   tmdbToken: "brc.v1.tmdbToken",
   tmdbCache: "brc.v1.tmdbCache",
   sort: "brc.v1.sort",
+  // Local-only marker (never synced): set once this browser's data has been
+  // confirmed saved to the database (PUT answered 200).
+  dbMigrated: "brc.v1.dbMigrated",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -57,6 +60,7 @@ function saveJSON(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     if (storageWarningKey === key) storageWarningKey = null;
+    scheduleDbSyncFor(key);
     return true;
   } catch (e) {
     // QuotaExceededError must never fail silently: a full localStorage
@@ -66,6 +70,148 @@ function saveJSON(key, value) {
     if (quota) storageWarningKey = key;
     console.warn("[storage] save failed:", key, e?.name || e);
     return false;
+  }
+}
+
+// --- Database sync (per-viewer state document, see api/state.js) ---
+// Load order: server DB (when a signed-in viewer is available) wins; on the
+// first signed-in load with an empty server document, the existing
+// localStorage data is migrated up ONCE and the local copy is kept until the
+// PUT is confirmed. Afterwards localStorage stays the working/offline copy
+// and every synced save pushes the whole document back (debounced, retried,
+// flushed when the tab hides). The TMDB token is NEVER part of the document:
+// it stays in this browser's localStorage only. Guest (shared) view never
+// syncs. When /api/state is unreachable (static preview / anonymous), the
+// app runs localStorage-only exactly as before.
+const DB_DOC_KEYS = [
+  "collection", "favourites", "showPrices", "profile", "source", "viewMode",
+  "currency", "letterboxd", "categories", "categoryMembers", "homeSections",
+  "statVis", "tmdbCache", "sort",
+];
+const DB_SYNCED_STORAGE_KEYS = new Set(DB_DOC_KEYS.map((k) => STORAGE[k]));
+let dbMode = false;
+let dbSuppress = false;
+let dbSyncTimer = null;
+let dbSyncRetry = null;
+let dbInFlight = false;
+let dbQueued = false;
+let dbFailed = false;
+
+function setSaveStatus(text) {
+  const el = document.getElementById("save-status");
+  if (el) el.textContent = text;
+}
+function readLocalDocument() {
+  const doc = {};
+  for (const k of DB_DOC_KEYS) {
+    try {
+      const raw = localStorage.getItem(STORAGE[k]);
+      if (raw != null) doc[k] = JSON.parse(raw);
+    } catch { /* keep going: a corrupt key must not block the rest */ }
+  }
+  return doc;
+}
+async function putStateDocument(doc, { keepalive = false } = {}) {
+  const res = await fetch("/api/state", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ state: doc, schemaVersion: 1 }),
+    keepalive,
+  });
+  return res.ok;
+}
+function scheduleDbSyncFor(storageKey) {
+  if (!dbMode || dbSuppress || !DB_SYNCED_STORAGE_KEYS.has(storageKey)) return;
+  if (state.guest) return;
+  setSaveStatus("Saving…");
+  clearTimeout(dbSyncTimer);
+  dbSyncTimer = setTimeout(() => { flushDbSync().catch(() => {}); }, 600);
+}
+async function flushDbSync() {
+  if (!dbMode || state.guest) return;
+  if (dbInFlight) { dbQueued = true; return; }
+  dbInFlight = true;
+  try {
+    const ok = await putStateDocument(readLocalDocument());
+    if (!ok) throw new Error("state PUT failed");
+    dbFailed = false;
+    clearTimeout(dbSyncRetry);
+    setSaveStatus("Saved");
+  } catch {
+    // The localStorage working copy keeps the data; retry shortly.
+    dbFailed = true;
+    setSaveStatus("Couldn't save to database — retrying… (kept in this browser meanwhile)");
+    clearTimeout(dbSyncRetry);
+    dbSyncRetry = setTimeout(() => { flushDbSync().catch(() => {}); }, 5000);
+  } finally {
+    dbInFlight = false;
+    if (dbQueued) { dbQueued = false; scheduleDbSyncFor(STORAGE.collection); }
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && dbMode && !state.guest) {
+    clearTimeout(dbSyncTimer);
+    dbSyncTimer = null;
+    flushDbSync().catch(() => {});
+  }
+});
+window.addEventListener("pagehide", () => {
+  if (dbMode && !state.guest && dbSyncTimer) {
+    clearTimeout(dbSyncTimer);
+    dbSyncTimer = null;
+    putStateDocument(readLocalDocument(), { keepalive: true }).catch(() => {});
+  }
+});
+
+async function bootstrapStorage() {
+  let body = null;
+  try {
+    const res = await fetch("/api/state", { headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error(`state GET ${res.status}`);
+    body = await res.json(); // throws on the static preview's HTML fallback
+    if (!body || typeof body !== "object" || !("state" in body)) throw new Error("bad state response");
+  } catch {
+    dbMode = false;
+    setSaveStatus("Saved in this browser only");
+    return;
+  }
+  if (body.anonymous) {
+    // Public/anonymous visitor: read-only share/seed path, no database writes.
+    dbMode = false;
+    setSaveStatus("Saved in this browser only");
+    return;
+  }
+  dbMode = true;
+  const serverState = body.state && typeof body.state === "object" ? body.state : null;
+  const serverEmpty = !serverState || Object.keys(serverState).length === 0;
+  const localDoc = readLocalDocument();
+  const hasLocal = Object.keys(localDoc).length > 0;
+  dbSuppress = true;
+  try {
+    if (!serverEmpty) {
+      for (const k of DB_DOC_KEYS) {
+        if (serverState[k] !== undefined) saveJSON(STORAGE[k], serverState[k]);
+      }
+      try { localStorage.setItem(STORAGE.dbMigrated, "true"); } catch { /* marker only */ }
+      setSaveStatus("Saved");
+    } else if (hasLocal) {
+      // One-time migration up. The local copy is kept (and keeps working)
+      // until the PUT is confirmed with 200; failures retry and never wipe.
+      const ok = await putStateDocument(localDoc).catch(() => false);
+      if (ok) {
+        try { localStorage.setItem(STORAGE.dbMigrated, "true"); } catch { /* marker only */ }
+        setSaveStatus("Saved");
+      } else {
+        dbFailed = true;
+        setSaveStatus("Couldn't save to database — retrying… (kept in this browser meanwhile)");
+        clearTimeout(dbSyncRetry);
+        dbSyncRetry = setTimeout(() => { flushDbSync().catch(() => {}); }, 5000);
+      }
+    } else {
+      setSaveStatus("Saved");
+    }
+  } finally {
+    dbSuppress = false;
   }
 }
 
@@ -711,7 +857,7 @@ function letterboxdSectionHTML() {
   const wlNotOwnedRows = titleRows(lb.watchlistNotOwned.slice(0, 15), (w) => `<div class="lb-row"><span class="lb-row-title">${esc(w.title)}${w.year ? ` <span class="submeta">(${w.year})</span>` : ""}</span><span class="submeta">not in collection</span></div>`);
   const distText = Object.entries(lb.ratingDistribution).sort((a, b) => Number(b[0]) - Number(a[0])).map(([k, v]) => `★${k}: ${v}`).join(" · ");
   return `<section class="chart-panel" style="margin-top:16px"><h3>Letterboxd</h3>
-    <p class="hint" data-lb-disclaimer>Your Letterboxd data stays in this browser: the raw watch log, ratings and reviews are parsed and stored locally only, are never uploaded, and are never included in share files (a share carries Letterboxd aggregates only, and only when you opt in).</p>
+    <p class="hint" data-lb-disclaimer>Your Letterboxd data stays in your private database: the raw watch log, ratings and reviews are parsed in this browser and saved only to your own database row — never published, and never included in share files (a share carries Letterboxd aggregates only, and only when you opt in).</p>
     <p class="hint">${metaBits}<br />Matched by title + film year (TMDB id / Letterboxd slug fallbacks); matching never changes collection titles, and TMDB scores never touch your personal rating. Clearing any dataset lives in Settings → Imports.</p>
     ${lb.datasets.watched ? `<p class="hint">Watched set = diary ∪ watched.csv (${lb.watchedOnlyIds.length} owned title(s) only in watched.csv count as watched-once, no date). Letterboxd stars update each matched title’s “My rating”: the latest diary rating wins, then ratings.csv, then reviews.csv.</p>` : ""}
     <div class="kpi-grid">
@@ -2382,7 +2528,10 @@ function wire() {
   entryForm().addEventListener("submit", saveEntryFromForm);
 }
 
-initState();
-wire();
-renderAll();
-setTab("home");
+(async () => {
+  await bootstrapStorage();
+  initState();
+  wire();
+  renderAll();
+  setTab("home");
+})();
