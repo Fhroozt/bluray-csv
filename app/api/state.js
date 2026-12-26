@@ -36,6 +36,13 @@ export async function GET(request) {
       state: row?.state_json ?? null,
       schemaVersion: row?.schema_version ?? null,
       updatedAt: row?.updated_at ?? null,
+      // Display fields the server chose to share. Never sub or the token:
+      // the browser learns only who to greet, data stays keyed server-side.
+      viewer: {
+        name: identity.name || "",
+        email: identity.email || "",
+        kind: identity.kind || "person",
+      },
     });
   } catch {
     return json({ error: "database unavailable" }, 500);
