@@ -18,6 +18,7 @@ import {
 import { buildShareSnapshot, parseShareSnapshot } from "./lib/share.js";
 import { AVATAR_JPEG_QUALITY, AVATAR_MAX_DIMENSION, avatarInitials, normalizeHttpUrl, sanitizeAvatar, validateAvatarFile } from "./lib/profile.js";
 import { generatedCoverModel, generatedCoverSVG, spineStyles } from "./lib/coverArt.js";
+import { resolveInitialMode } from "./lib/accounts.js";
 
 const STORAGE = {
   collection: "brc.v1.collection",
@@ -92,12 +93,31 @@ const DB_DOC_KEYS = [
 ];
 const DB_SYNCED_STORAGE_KEYS = new Set(DB_DOC_KEYS.map((k) => STORAGE[k]));
 let dbMode = false;
+let accountAnonymous = false;
+let accountViewer = null; // server-chosen display fields only (name/email/kind)
+let accountMode = "local"; // resolved in initState via resolveInitialMode
 let dbSuppress = false;
 let dbSyncTimer = null;
 let dbSyncRetry = null;
 let dbInFlight = false;
 let dbQueued = false;
 let dbFailed = false;
+
+/** Anonymous landing / signed-in label / new-account welcome visibility. */
+function applyAccountChrome() {
+  const showAnon = accountAnonymous && !state.guest;
+  const landing = $("#anon-landing");
+  if (landing) landing.hidden = !showAnon;
+  document.body?.classList.toggle("is-anonymous", showAnon);
+  const label = $("#account-label");
+  if (label) {
+    const who = accountViewer?.name || accountViewer?.email || "";
+    label.hidden = !(dbMode && who && !state.guest);
+    label.textContent = who ? `Signed in as ${who}` : "";
+  }
+  const welcome = $("#welcome-panel");
+  if (welcome) welcome.hidden = !(dbMode && !state.guest && state.entries.length === 0);
+}
 
 function setSaveStatus(text) {
   const el = document.getElementById("save-status");
@@ -181,16 +201,24 @@ async function bootstrapStorage() {
     if (!body || typeof body !== "object" || !("state" in body)) throw new Error("bad state response");
   } catch {
     dbMode = false;
+    accountAnonymous = false;
     setSaveStatus("Saved in this browser only");
     return;
   }
   if (body.anonymous) {
-    // Public/anonymous visitor: read-only share/seed path, no database writes.
+    // No verified viewer: sign-in landing, no seed/hosted collection as
+    // their own, no database writes (PUT 401s server-side regardless).
     dbMode = false;
+    accountAnonymous = true;
+    accountViewer = null;
     setSaveStatus("Saved in this browser only");
     return;
   }
   dbMode = true;
+  accountAnonymous = false;
+  accountViewer = body.viewer && typeof body.viewer === "object"
+    ? { name: String(body.viewer.name || "").slice(0, 80), email: String(body.viewer.email || "").slice(0, 120), kind: String(body.viewer.kind || "person") }
+    : null;
   const serverState = body.state && typeof body.state === "object" ? body.state : null;
   const serverEmpty = !serverState || Object.keys(serverState).length === 0;
   const localDoc = readLocalDocument();
@@ -204,6 +232,19 @@ async function bootstrapStorage() {
       try { localStorage.setItem(STORAGE.dbMigrated, "true"); } catch { /* marker only */ }
       setSaveStatus("Saved");
     } else if (hasLocal) {
+      let migratedHere = false;
+      try { migratedHere = localStorage.getItem(STORAGE.dbMigrated) === "true"; } catch { migratedHere = false; }
+      if (migratedHere) {
+        // This browser previously synced a DIFFERENT account's document
+        // (marker set) but the signed-in viewer has none server-side:
+        // the local copy is not theirs — drop it so it can never migrate
+        // into (or be shown as) this viewer's collection.
+        for (const k of DB_DOC_KEYS) {
+          try { localStorage.removeItem(STORAGE[k]); } catch { /* ignore */ }
+        }
+        setSaveStatus("Saved");
+        return;
+      }
       // One-time migration up. The local copy is kept (and keeps working)
       // until the PUT is confirmed with 200; failures retry and never wipe.
       const ok = await putStateDocument(localDoc).catch(() => false);
@@ -273,17 +314,22 @@ function persistStatVis() { if (!state.guest) saveJSON(STORAGE.statVis, state.st
 
 function initState() {
   const storedEntries = loadJSON(STORAGE.collection);
-  if (Array.isArray(storedEntries)) {
+  const hasStored = Array.isArray(storedEntries);
+  // Hosted share path (legacy local-only): a real app/src/share.json
+  // (kind "bluray-share", dropped in by the owner before publishing)
+  // boots the app straight into the shared collection. Verified and
+  // anonymous boots never take it — it is someone else's edition.
+  let hosted = null;
+  if (!hasStored && !dbMode && !accountAnonymous) {
+    try { hosted = parseShareSnapshot(shareData); } catch { hosted = null; }
+  }
+  accountMode = resolveInitialMode({ dbMode, anonymous: accountAnonymous, hasStored, hasHosted: !!hosted });
+  if (accountMode === "stored") {
     state.entries = storedEntries.map((e) => ({ ...emptyEntry(), ...e }));
     state.favouriteIds = loadJSON(STORAGE.favourites) || [];
     state.source = loadJSON(STORAGE.source) || "saved";
-  } else {
-    // Hosted share path: a real app/src/share.json (kind "bluray-share",
-    // dropped in by the owner before publishing) boots the published app
-    // straight into the shared collection. Anything else falls back to seed.
-    let hosted = null;
-    try { hosted = parseShareSnapshot(shareData); } catch { hosted = null; }
-    if (hosted) {
+  } else if (accountMode === "hosted") {
+    {
       state.entries = hosted.entries;
       state.favouriteIds = hosted.favouriteIds;
       state.categories = hosted.categories;
@@ -294,11 +340,19 @@ function initState() {
       state.profile = { ...state.profile, ...hosted.profile };
       state.guestLetterboxd = hosted.letterboxdSummary;
       state.source = "share";
-    } else {
-      state.entries = seedData.items.map((e) => ({ ...emptyEntry(), ...e }));
-      state.favouriteIds = [...seedData.favouriteIds];
-      state.source = "seed";
     }
+  } else if (accountMode === "seed") {
+    state.entries = seedData.items.map((e) => ({ ...emptyEntry(), ...e }));
+    state.favouriteIds = [...seedData.favouriteIds];
+    state.source = "seed";
+  } else {
+    // "empty": a brand-new signed-in account — starts EMPTY with the
+    // welcome panel's offers; demo data only if explicitly loaded.
+    // "anonymous": sign-in landing (see applyAccountChrome).
+    state.entries = [];
+    state.favouriteIds = [];
+    state.source = accountMode;
+    state.profile = { name: accountMode === "empty" ? accountViewer?.name || "" : "", tagline: "Blu-ray & 4K, lovingly catalogued.", avatarUrl: "" };
   }
   state.showPrices = loadJSON(STORAGE.showPrices) === true; // default OFF
   const storedCurrency = loadJSON(STORAGE.currency);
@@ -1015,6 +1069,7 @@ function setTab(tab) {
 
 function renderAll() {
   state._lbDerived = null; // recomputed lazily (cards/stats) from current entries + datasets
+  applyAccountChrome();
   refreshStorageWarning();
   renderProfile();
   renderHome();
@@ -2833,6 +2888,16 @@ function wire() {
         break;
       case "goto-imports":
         openSettingsPanelTo(target.dataset.target || "imports-settings");
+        break;
+      case "load-demo":
+        state.entries = seedData.items.map((e) => ({ ...emptyEntry(), ...e }));
+        state.favouriteIds = [...seedData.favouriteIds];
+        state.source = "seed";
+        persistCollection();
+        renderAll();
+        break;
+      case "open-shared-file":
+        $("#share-file-input")?.click();
         break;
       case "goto-library":
         setTab("library");
