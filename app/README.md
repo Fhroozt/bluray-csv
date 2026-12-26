@@ -80,7 +80,8 @@ sets our own signed httpOnly session cookie (30 days). The
 register the app's own host — e.g. a platform subdomain missing from
 its Public Suffix List snapshot: register a bridge URL that 302s
 code+state back to this host's callback instead; the PKCE cookie on
-this host still binds the flow). The signing key is
+this host still binds the flow — a ready-made bridge lives in
+[`../bridge/`](../bridge/README.md)). The signing key is
 `SESSION_SECRET` when set, else a random key generated once and persisted
 in `instance_keys` (`migrations/002_auth_keys.sql`) — never shipped or
 supplied by hand. Identity resolution in `api/state.js`: valid Google

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>Returning to Collect-a-tive…</title>
+</head>
+<body>
+<p>Returning you to Collect-a-tive…</p>
+<script type="module">
+import { buildBridgeRedirect } from "/bridge.js";
+const dest = buildBridgeRedirect(location.href);
+if (dest) location.replace(dest);
+</script>
+</body>
+</html>

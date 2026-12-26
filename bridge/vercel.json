@@ -1,0 +1,11 @@
+{
+  "headers": [
+    {
+      "source": "/api/auth/google/callback(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
+}
