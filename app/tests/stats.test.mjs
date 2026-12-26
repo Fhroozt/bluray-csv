@@ -127,3 +127,16 @@ test("Box sets suggestions: pattern or 3+ discs, ordered by disc count then titl
   const withFav = suggestions(entries, [entries[0].id]);
   assert.ok(!withFav.boxSets.some((e) => e.id === entries[0].id));
 });
+
+test("price sort: numeric both directions, unpriced always last, title tiebreak, gated when hidden", () => {
+  const mk = (title, price) => ({ id: title, title, filmTitle: title, format: "Blu-ray", studio: "", country: "", year: 2000, releaseYear: 2000, genres: [], director: "", runtime: null, rating: null, cover: "", price, casing: "", slipcover: false, discs: { bluray: 1, dvd: 0, digital: 0 }, watched: false, comment: "", dateAdded: "", retailer: "", ean: "", upc: "", asin: "", tmdbId: null, matchSource: "", matchConfidence: "", provenance: "", imdbId: "", source: "import", personalNote: "" });
+  const entries = [mk("Mid Price", 50), mk("No Price B", null), mk("Cheap", 0), mk("Expensive", 300), mk("No Price A", null), mk("Also Mid", 50)];
+  const asc = filterEntries(entries, { sort: "price-asc", allowPriceSort: true }).map((e) => e.title);
+  assert.deepEqual(asc, ["Cheap", "Also Mid", "Mid Price", "Expensive", "No Price A", "No Price B"]);
+  const desc = filterEntries(entries, { sort: "price-desc", allowPriceSort: true }).map((e) => e.title);
+  assert.deepEqual(desc, ["Expensive", "Also Mid", "Mid Price", "Cheap", "No Price A", "No Price B"]);
+  // Hidden prices: price sorts must not run at all (no ordering leak) —
+  // the caller falls back to plain title order.
+  const gated = filterEntries(entries, { sort: "price-asc", allowPriceSort: false }).map((e) => e.title);
+  assert.deepEqual(gated, ["Also Mid", "Cheap", "Expensive", "Mid Price", "No Price A", "No Price B"]);
+});

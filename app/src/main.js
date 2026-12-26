@@ -1,13 +1,21 @@
 import "./styles.css";
 import seedData from "./seed.json";
-import { addedTimeMs, dedupeKey, emptyEntry, fnv1a, formatPrice, normalizeCurrency, normalizeEntry, parseDateMs, sanitizeCoverUrl } from "./lib/model.js";
+import shareData from "./share.json";
+import { addedTimeMs, dedupeKey, emptyEntry, findExistingEntry, fnv1a, formatPrice, mergeImportedInto, normalizeCurrency, normalizeEntry, parseDateMs, parseRating, parseYear, sanitizeCoverUrl } from "./lib/model.js";
 import { entriesToCsv, parseCsvText } from "./lib/csv.js";
 import { parseXlsxBuffer } from "./lib/xlsx.js";
-import { computeLetterboxdStats, matchWatches, parseLetterboxdText, parseLetterboxdZip } from "./lib/letterboxd.js";
+import { computeLetterboxdRatingByEntry, computeUnifiedLetterboxdStats, matchWatches, parseLetterboxdText, parseLetterboxdZip, resolveProfileFavourites } from "./lib/letterboxd.js";
 import {
-  computeStats, discTotal, filterEntries, filterOptions,
-  formatRuntime, suggestions,
+  computeStats, DEFAULT_HOME_SECTIONS, DEFAULT_STAT_VISIBILITY, discTotal, filterEntries, filterOptions,
+  formatRuntime, suggestions, visOn,
 } from "./lib/stats.js";
+import {
+  createCategory, deleteCategory, isMember, renameCategory, resolveCategoryEntries, toggleMembership,
+} from "./lib/categories.js";
+import {
+  createTmdbClient, detectTokenFormat, emptyTmdbCache, enrichCollection, enrichEntry, movieSearchKey, normalizeTmdbCache, normalizeTmdbToken, TmdbAuthError,
+} from "./lib/tmdb.js";
+import { buildShareSnapshot, parseShareSnapshot } from "./lib/share.js";
 
 const STORAGE = {
   collection: "brc.v1.collection",
@@ -18,6 +26,13 @@ const STORAGE = {
   viewMode: "brc.v1.viewMode",
   currency: "brc.v1.currency",
   letterboxd: "brc.v1.letterboxd",
+  categories: "brc.v1.categories",
+  categoryMembers: "brc.v1.categoryMembers",
+  homeSections: "brc.v1.homeSections",
+  statVis: "brc.v1.statVis",
+  tmdbToken: "brc.v1.tmdbToken",
+  tmdbCache: "brc.v1.tmdbCache",
+  sort: "brc.v1.sort",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -37,11 +52,29 @@ function loadJSON(key) {
     return undefined;
   }
 }
+let storageWarningKey = null;
 function saveJSON(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage full/blocked — the app keeps working in-memory */
+    if (storageWarningKey === key) storageWarningKey = null;
+    return true;
+  } catch (e) {
+    // QuotaExceededError must never fail silently: a full localStorage
+    // (collection + TMDB cache + Letterboxd datasets) otherwise looks
+    // exactly like progressive data loss on the next reload.
+    const quota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
+    if (quota) storageWarningKey = key;
+    console.warn("[storage] save failed:", key, e?.name || e);
+    return false;
+  }
+}
+
+function refreshStorageWarning() {
+  const el = $("#storage-warning");
+  if (!el) return;
+  el.hidden = !storageWarningKey;
+  if (storageWarningKey) {
+    el.innerHTML = `<p><strong>Browser storage is full.</strong> Saving “${esc(storageWarningKey)}” failed (quota exceeded) — the last change may not survive a reload. Free space in Settings: clear the TMDB cache, or clear a Letterboxd dataset you no longer need. Library → Export is a safe backup of your collection.</p>`;
   }
 }
 
@@ -54,12 +87,34 @@ const state = {
   source: "seed",
   tab: "home",
   viewMode: "grid",
-  lbRecords: [],
+  lbRecords: [], // legacy alias of lb.diary (kept in sync)
   lbMatches: [],
   lbFileName: "",
   lbImportedAt: null,
   lbMessage: "",
+  lb: { diary: [], watched: [], watchlist: [], ratings: [], reviews: [], favourites: [] },
+  lbMeta: {}, // dataset -> { fileName, importedAt, skipped, warnings }
+  _lbDerived: null,
+  categories: [],
+  categoryMembers: {},
+  homeSections: { ...DEFAULT_HOME_SECTIONS },
+  statVis: { ...DEFAULT_STAT_VISIBILITY },
+  tmdbToken: "",
+  tmdbCache: emptyTmdbCache(),
+  guest: null,
+  guestLetterboxd: null,
 };
+
+let tmdbCancelFlag = null;
+
+const entryKey = (e) => dedupeKey(e);
+function persistCategories() {
+  if (state.guest) return;
+  saveJSON(STORAGE.categories, state.categories);
+  saveJSON(STORAGE.categoryMembers, state.categoryMembers);
+}
+function persistHomeSections() { if (!state.guest) saveJSON(STORAGE.homeSections, state.homeSections); }
+function persistStatVis() { if (!state.guest) saveJSON(STORAGE.statVis, state.statVis); }
 
 function initState() {
   const storedEntries = loadJSON(STORAGE.collection);
@@ -68,44 +123,116 @@ function initState() {
     state.favouriteIds = loadJSON(STORAGE.favourites) || [];
     state.source = loadJSON(STORAGE.source) || "saved";
   } else {
-    state.entries = seedData.items.map((e) => ({ ...emptyEntry(), ...e }));
-    state.favouriteIds = [...seedData.favouriteIds];
-    state.source = "seed";
+    // Hosted share path: a real app/src/share.json (kind "bluray-share",
+    // dropped in by the owner before publishing) boots the published app
+    // straight into the shared collection. Anything else falls back to seed.
+    let hosted = null;
+    try { hosted = parseShareSnapshot(shareData); } catch { hosted = null; }
+    if (hosted) {
+      state.entries = hosted.entries;
+      state.favouriteIds = hosted.favouriteIds;
+      state.categories = hosted.categories;
+      state.categoryMembers = hosted.categoryMembers;
+      state.homeSections = { ...DEFAULT_HOME_SECTIONS, ...hosted.homeSections };
+      state.statVis = { ...DEFAULT_STAT_VISIBILITY, ...hosted.statVis };
+      state.currency = normalizeCurrency(hosted.currency);
+      state.profile = { ...state.profile, ...hosted.profile };
+      state.guestLetterboxd = hosted.letterboxdSummary;
+      state.source = "share";
+    } else {
+      state.entries = seedData.items.map((e) => ({ ...emptyEntry(), ...e }));
+      state.favouriteIds = [...seedData.favouriteIds];
+      state.source = "seed";
+    }
   }
   state.showPrices = loadJSON(STORAGE.showPrices) === true; // default OFF
-  state.currency = normalizeCurrency(loadJSON(STORAGE.currency)); // default SEK
+  const storedCurrency = loadJSON(STORAGE.currency);
+  if (storedCurrency) state.currency = normalizeCurrency(storedCurrency); // default SEK; hosted share may preset it
   const profile = loadJSON(STORAGE.profile);
   if (profile && typeof profile === "object") state.profile = { ...state.profile, ...profile };
   state.viewMode = loadJSON(STORAGE.viewMode) === "list" ? "list" : "grid";
   const lb = loadJSON(STORAGE.letterboxd);
-  if (lb && Array.isArray(lb.records)) {
-    state.lbRecords = lb.records;
-    state.lbFileName = lb.fileName || "";
-    state.lbImportedAt = lb.importedAt || null;
-    state.lbMatches = matchWatches(state.lbRecords, state.entries);
+  if (lb?.version === 2 && lb.datasets && typeof lb.datasets === "object") {
+    for (const ds of ["diary", "watched", "watchlist", "ratings", "reviews"]) {
+      if (Array.isArray(lb.datasets[ds]?.records)) state.lb[ds] = lb.datasets[ds].records;
+    }
+    if (Array.isArray(lb.datasets.profile?.favourites)) state.lb.favourites = lb.datasets.profile.favourites;
+    for (const ds of ["diary", "watched", "watchlist", "ratings", "reviews", "profile"]) {
+      const m = lb.datasets[ds];
+      if (m && typeof m === "object") state.lbMeta[ds] = { fileName: m.fileName || "", importedAt: m.importedAt || null, skipped: m.skipped || 0, warnings: Array.isArray(m.warnings) ? m.warnings : [] };
+    }
+  } else if (lb && Array.isArray(lb.records)) {
+    // Legacy single-diary store (pre-unified): the records are the diary.
+    state.lb.diary = lb.records;
+    state.lbMeta.diary = { fileName: lb.fileName || "", importedAt: lb.importedAt || null, skipped: 0, warnings: [] };
   }
+  syncLbDiaryAlias();
+  state.lbMatches = matchWatches(state.lb.diary, state.entries);
+  if (Array.isArray(loadJSON(STORAGE.categories))) state.categories = loadJSON(STORAGE.categories);
+  const storedMembers = loadJSON(STORAGE.categoryMembers);
+  if (storedMembers && typeof storedMembers === "object") state.categoryMembers = storedMembers;
+  const storedSections = loadJSON(STORAGE.homeSections);
+  if (storedSections && typeof storedSections === "object") state.homeSections = { ...DEFAULT_HOME_SECTIONS, ...storedSections };
+  const storedStatVis = loadJSON(STORAGE.statVis);
+  if (storedStatVis && typeof storedStatVis === "object") state.statVis = { ...DEFAULT_STAT_VISIBILITY, ...storedStatVis };
+  state.tmdbToken = loadJSON(STORAGE.tmdbToken) || "";
+  state.tmdbCache = normalizeTmdbCache(loadJSON(STORAGE.tmdbCache));
   // favourites must point at existing entries
   const ids = new Set(state.entries.map((e) => e.id));
   state.favouriteIds = state.favouriteIds.filter((id) => ids.has(id));
 }
 
 function persistCollection() {
+  if (state.guest) return;
   saveJSON(STORAGE.collection, state.entries);
   saveJSON(STORAGE.favourites, state.favouriteIds);
   saveJSON(STORAGE.source, state.source);
   persistLetterboxd();
 }
 
-/** Persist raw Letterboxd records + freshly computed matches (collection is only read). */
+const LB_DATASET_KEYS = ["diary", "watched", "watchlist", "ratings", "reviews", "profile"];
+
+function syncLbDiaryAlias() {
+  state.lbRecords = state.lb.diary;
+  state.lbFileName = state.lbMeta.diary?.fileName || "";
+  state.lbImportedAt = state.lbMeta.diary?.importedAt || null;
+}
+
+function lbAnyData() {
+  return state.lb.diary.length || state.lb.watched.length || state.lb.watchlist.length ||
+    state.lb.ratings.length || state.lb.reviews.length || state.lb.favourites.length;
+}
+
+/** Persist every Letterboxd dataset (versioned store, legacy fields kept).
+ *  Profile personal columns (username/email/bio…) are never in state.lb —
+ *  only the favourite-film links extracted from profile.csv. Matches are
+ *  recomputed here and again on every render, so collection changes (add /
+ *  delete / edit) re-split watchlist & favourites automatically. */
 function persistLetterboxd() {
-  if (!state.lbRecords.length) {
+  if (state.guest) return;
+  state._lbDerived = null;
+  syncLbDiaryAlias();
+  if (!lbAnyData()) {
     try { localStorage.removeItem(STORAGE.letterboxd); } catch { /* ignore */ }
     state.lbMatches = [];
     return;
   }
-  state.lbMatches = matchWatches(state.lbRecords, state.entries);
+  state.lbMatches = matchWatches(state.lb.diary, state.entries);
+  const ser = (ds) => ({
+    records: state.lb[ds] || [],
+    fileName: state.lbMeta[ds]?.fileName || "",
+    importedAt: state.lbMeta[ds]?.importedAt || null,
+    skipped: state.lbMeta[ds]?.skipped || 0,
+    warnings: state.lbMeta[ds]?.warnings || [],
+  });
   saveJSON(STORAGE.letterboxd, {
-    records: state.lbRecords,
+    version: 2,
+    datasets: {
+      diary: ser("diary"), watched: ser("watched"), watchlist: ser("watchlist"),
+      ratings: ser("ratings"), reviews: ser("reviews"),
+      profile: { favourites: state.lb.favourites, fileName: state.lbMeta.profile?.fileName || "", importedAt: state.lbMeta.profile?.importedAt || null },
+    },
+    records: state.lb.diary,
     matches: state.lbMatches,
     fileName: state.lbFileName,
     importedAt: state.lbImportedAt,
@@ -113,8 +240,13 @@ function persistLetterboxd() {
 }
 
 function letterboxdStats() {
-  const matches = matchWatches(state.lbRecords, state.entries);
-  return { matches, stats: computeLetterboxdStats(state.lbRecords, matches, state.entries) };
+  const matches = matchWatches(state.lb.diary, state.entries);
+  return { matches, stats: computeUnifiedLetterboxdStats(state.lb, state.entries) };
+}
+
+function lbDerived() {
+  if (!state._lbDerived) state._lbDerived = computeUnifiedLetterboxdStats(state.lb, state.entries);
+  return state._lbDerived;
 }
 
 /* ---------------- small helpers ---------------- */
@@ -183,25 +315,47 @@ function cardHTML(e, { favControls = false, index = -1 } = {}) {
   const { h1, h2 } = huePair(e.filmTitle || e.title);
   const cover = sanitizeCoverUrl(e.cover);
   const details = detailLine(e);
-  const stars = e.rating ? `<span class="stars" aria-label="Rated ${e.rating} of 5">${starsText(e.rating)}</span> ` : "";
+  const stars = e.rating ? `<span class="stars" aria-label="Rated ${e.rating} of 5">${starsText(e.rating)}</span>${e.ratingSource === "letterboxd" ? ` <span class="field-hint">(from Letterboxd)</span>` : ""} ` : "";
   const genres = (e.genres || [])
     .slice(0, 3)
     .map((g) => `<span class="genre-chip">${esc(g)}</span>`)
     .join("");
   const moreGenres = (e.genres || []).length > 3 ? `<span class="genre-chip">+${e.genres.length - 3}</span>` : "";
+  const key = entryKey(e);
+  const catRows = state.categories.length
+    ? state.categories
+        .map(
+          (c) => `<label class="check"><input type="checkbox" data-cat-toggle data-cat-id="${esc(c.id)}" data-entry-id="${esc(e.id)}" ${isMember(state.categoryMembers, c.id, key) ? "checked" : ""} /> ${esc(c.name)}</label>`,
+        )
+        .join("")
+    : `<p class="field-hint" style="margin:4px 0">No custom categories yet.</p>`;
+  const addToMenu = `<span class="addto-wrap">
+      <button type="button" class="icon-btn" data-action="addto" data-id="${esc(e.id)}" aria-haspopup="true" aria-expanded="false">Add to</button>
+      <span class="addto-menu" data-addto-menu-for="${esc(e.id)}" hidden role="menu" aria-label="Add ${esc(e.title)} to favourites or a category">
+        <h4>Add “${esc(e.filmTitle || e.title)}” to</h4>
+        <label class="check"><input type="checkbox" data-cat-toggle data-cat-id="__favourites__" data-entry-id="${esc(e.id)}" ${isFav ? "checked" : ""} /> Favourites (star)</label>
+        ${catRows}
+        <span class="addto-new">
+          <input type="text" data-new-cat-input placeholder="New category name" aria-label="New category name" />
+          <button type="button" class="btn btn-sm" data-action="cat-create" data-id="${esc(e.id)}">Create</button>
+        </span>
+      </span>
+    </span>`;
   const controls = favControls
     ? `<div class="fav-controls">
          <button type="button" class="icon-btn" data-action="fav-up" data-id="${esc(e.id)}" aria-label="Move ${esc(e.title)} up">↑ Move up</button>
          <button type="button" class="icon-btn" data-action="fav-down" data-id="${esc(e.id)}" aria-label="Move ${esc(e.title)} down">↓ Move down</button>
+         ${addToMenu}
          <button type="button" class="icon-btn" data-action="edit" data-id="${esc(e.id)}">Edit</button>
        </div>`
     : `<div class="card-actions">
+         ${addToMenu}
          <button type="button" class="icon-btn" data-action="edit" data-id="${esc(e.id)}">Edit</button>
          <button type="button" class="icon-btn danger" data-action="delete" data-id="${esc(e.id)}">Delete</button>
        </div>`;
   return `<article class="card" data-entry-id="${esc(e.id)}">
     <div class="poster" style="--h1:${h1};--h2:${h2}">
-      ${cover ? `<img class="cover" src="${esc(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}
+      ${cover ? `<img class="cover" src="${esc(cover)}" alt="Cover of ${esc(e.filmTitle || e.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}
       <span class="poster-initials" aria-hidden="true">${esc(initialsOf(e.filmTitle || e.title))}</span>
       <span class="poster-title">${esc(e.filmTitle || e.title)}</span>
       <span class="format-badge">${esc(e.format)}</span>
@@ -213,6 +367,9 @@ function cardHTML(e, { favControls = false, index = -1 } = {}) {
       ${e.director ? `<p class="submeta">${esc(e.director)}</p>` : ""}
       ${genres || moreGenres ? `<div class="genre-chips">${genres}${moreGenres}</div>` : ""}
       ${stars || details.length ? `<p class="detail-line">${stars}${esc(details.join(" · "))}</p>` : ""}
+      ${e.tmdbId && e.matchSource ? `<p class="submeta">TMDB match: ${esc(e.matchConfidence || "")}${e.matchSignals?.length ? ` (${esc(e.matchSignals.join(" + "))})` : ""} <span class="field-hint">${esc(e.matchSource)}</span></p>` : ""}
+      ${e.tmdbVoteAverage != null ? `<p class="submeta">TMDB rating: ${e.tmdbVoteAverage}/10${e.tmdbVoteCount ? ` (${e.tmdbVoteCount} votes)` : ""} <span class="field-hint">(TMDB's score — not your My rating)</span></p>` : ""}
+      ${e.personalNote ? `<p class="personal-note">My note: ${esc(e.personalNote)}</p>` : ""}
       ${priceLine(e)}
       ${index >= 0 ? "" : controls}
       ${favControls ? controls : ""}
@@ -230,44 +387,99 @@ function renderProfile() {
   $("#demo-notice").hidden = state.source !== "seed";
 }
 
+function renderCustomizePanel() {
+  const panel = $("#customize-panel");
+  if (!panel) return;
+  const sec = (key, label) =>
+    `<label class="check"><input type="checkbox" data-home-section="${esc(key)}" ${visOn(state.homeSections, key) ? "checked" : ""} /> ${esc(label)}</label>`;
+  const catToggles = state.categories.map((c) => sec(`cat:${c.id}`, c.name)).join("");
+  const catManager = state.categories.length
+    ? state.categories
+        .map((c) => {
+          const n = resolveCategoryEntries(state.entries, state.categoryMembers[c.id] || [], entryKey).length;
+          return `<div class="cat-manager-row"><input type="text" value="${esc(c.name)}" data-cat-rename-input="${esc(c.id)}" aria-label="Rename category ${esc(c.name)}" /><button type="button" class="btn btn-ghost btn-sm" data-action="cat-rename" data-id="${esc(c.id)}">Rename</button><span class="submeta">${n} title(s)</span><button type="button" class="btn btn-danger-ghost btn-sm" data-action="cat-delete" data-id="${esc(c.id)}">Delete category</button></div>`;
+        })
+        .join("")
+    : `<p class="hint">No custom categories yet — create one from any title’s “Add to” menu in Library or Home.</p>`;
+  panel.innerHTML = `<h3>Show on Home</h3>
+    <div class="customize-grid">
+      ${sec("statChips", "Stat chips")}${sec("favourites", "Favourites")}${sec("letterboxd", "Letterboxd panel")}${sec("boxSets", "Box-set suggestions")}${sec("byRating", "Highest rated suggestions")}${sec("oldest", "Oldest films suggestions")}${sec("longest", "Longest films suggestions")}${sec("lastAdded", "Last added suggestions")}${sec("recentReleases", "Newest disc releases suggestions")}${catToggles}
+    </div>
+    <h3>Your categories</h3>
+    ${catManager}
+    <p class="hint">Deleting a category removes the list only — never its titles. Individual Home stat chips are toggled per-stat on the Stats page (each stat has a “Show on Home” button).</p>`;
+}
+
 function renderHome() {
+  renderCustomizePanel();
   const stats = computeStats(state.entries);
   const favs = state.favouriteIds.map((id) => state.entries.find((e) => e.id === id)).filter(Boolean);
   const byFormatCount = Object.fromEntries(stats.byFormat.map((f) => [f.key, f.count]));
-  const chips = [
-    `<strong>${stats.total}</strong>&nbsp;titles`,
-    `<strong>${byFormatCount["4K UHD"] || 0}</strong>&nbsp;on 4K UHD`,
-    `<strong>${byFormatCount["Blu-ray"] || 0}</strong>&nbsp;on Blu-ray`,
-    `<strong>${stats.byStudio.length}</strong>&nbsp;studios`,
-    `<strong>${stats.byCountry.length}</strong>&nbsp;countries`,
-    `<strong>${favs.length}</strong>&nbsp;favourites`,
-  ];
-  if (stats.runtime.covered) chips.push(`<strong>${formatRuntime(stats.runtime.minutes)}</strong>&nbsp;of film (runtime known for ${stats.runtime.covered})`);
-  if (stats.filmYearSpan) chips.push(`<strong>${stats.filmYearSpan.min}–${stats.filmYearSpan.max}</strong>&nbsp;film years`);
-  else if (stats.releaseYearSpan) chips.push(`<strong>${stats.releaseYearSpan.min}–${stats.releaseYearSpan.max}</strong>&nbsp;disc releases`);
+  const sv = (k) => visOn(state.statVis, k);
+  const chips = [];
+  if (sv("titles")) chips.push(`<strong>${stats.total}</strong>&nbsp;titles`);
+  if (sv("formats")) {
+    chips.push(`<strong>${byFormatCount["4K UHD"] || 0}</strong>&nbsp;on 4K UHD`);
+    chips.push(`<strong>${byFormatCount["Blu-ray"] || 0}</strong>&nbsp;on Blu-ray`);
+  }
+  if (sv("studios")) chips.push(`<strong>${stats.byStudio.length}</strong>&nbsp;studios`);
+  if (sv("countries")) chips.push(`<strong>${stats.byCountry.length}</strong>&nbsp;countries`);
+  if (sv("favourites")) chips.push(`<strong>${favs.length}</strong>&nbsp;favourites`);
+  if (sv("runtime") && stats.runtime.covered) chips.push(`<strong>${formatRuntime(stats.runtime.minutes)}</strong>&nbsp;of film (runtime known for ${stats.runtime.covered})`);
+  if (sv("yearSpan")) {
+    if (stats.filmYearSpan) chips.push(`<strong>${stats.filmYearSpan.min}–${stats.filmYearSpan.max}</strong>&nbsp;film years`);
+    else if (stats.releaseYearSpan) chips.push(`<strong>${stats.releaseYearSpan.min}–${stats.releaseYearSpan.max}</strong>&nbsp;disc releases`);
+  }
   const topGenre = stats.topGenres[0];
-  if (topGenre) chips.push(`Mostly&nbsp;<strong>${esc(topGenre.key)}</strong>`);
-  $("#home-chips").innerHTML = chips.map((c) => `<span class="chip"><span class="dot" aria-hidden="true">●</span>${c}</span>`).join("");
+  if (sv("topGenre") && topGenre) chips.push(`Mostly&nbsp;<strong>${esc(topGenre.key)}</strong>`);
+  const chipsEl = $("#home-chips");
+  chipsEl.hidden = !visOn(state.homeSections, "statChips") || chips.length === 0;
+  chipsEl.innerHTML = chips.map((c) => `<span class="chip"><span class="dot" aria-hidden="true">●</span>${c}</span>`).join("");
 
+  $("#home-fav-section").hidden = !visOn(state.homeSections, "favourites");
   $("#home-favourites").innerHTML = favs.map((e, i) => cardHTML(e, { favControls: true, index: i })).join("");
   $("#home-fav-empty").hidden = favs.length > 0;
 
+  // Custom category sections (user lists; membership survives re-import by key).
+  $("#home-categories").innerHTML = state.categories
+    .filter((c) => visOn(state.homeSections, `cat:${c.id}`))
+    .map((c) => {
+      const items = resolveCategoryEntries(state.entries, state.categoryMembers[c.id] || [], entryKey);
+      if (!items.length) return "";
+      return `<div class="suggest-group"><h3>${esc(c.name)}</h3><p class="hint">Your category · ${items.length} title(s). Manage it with Customize Home above.</p><div class="card-grid">${items.map((e) => cardHTML(e)).join("")}</div></div>`;
+    })
+    .join("");
+
   // Compact Letterboxd panel (full section lives in Stats).
   const lbHome = $("#home-letterboxd");
-  if (state.lbRecords.length) {
+  if (!lbAnyData() && state.guestLetterboxd) {
+    // Shared/hosted view: aggregates only (the raw watch log never travels).
+    const lb = state.guestLetterboxd;
+    lbHome.innerHTML = visOn(state.homeSections, "letterboxd")
+      ? `<div class="notice" style="margin-top:18px"><p><strong>Letterboxd (shared summary):</strong> ${lb.totalWatches ?? 0} watches logged${lb.lastWatchedOwned ? ` · Last watched owned: <strong>${esc(lb.lastWatchedOwned.title)}</strong> (${esc(lb.lastWatchedOwned.date || "")})` : ""}${lb.avgRating != null ? ` · Average rating ${lb.avgRating}` : ""}</p></div>`
+      : "";
+  } else if (lbAnyData() && visOn(state.homeSections, "letterboxd")) {
     const { stats: lb } = letterboxdStats();
     const topGap = lb.gaps[0];
-    lbHome.innerHTML = `<div class="notice" style="margin-top:18px">
-      <p><strong>Letterboxd:</strong> ${lb.totalWatches} watches logged · ${lb.uniqueOwnedWatched} owned title(s) watched (${lb.pctCollectionWatched}% of your collection)${lb.lastWatchedOwned ? ` · Last watched owned: <strong>${esc(lb.lastWatchedOwned.title)}</strong> (${esc(lb.lastWatchedOwned.date || "")})` : ""}${topGap ? ` · Watched often but not owned: <strong>${esc(topGap.title)}</strong> (${topGap.watches}×)` : ""}</p>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="goto-stats">Letterboxd stats</button>
-    </div>`;
+    const bits = [];
+    if (sv("lbWatches")) bits.push(`${lb.totalWatches} watches logged`);
+    if (sv("lbOwned")) bits.push(`${lb.uniqueOwnedWatched} owned title(s) watched (${lb.pctCollectionWatched}% of your collection)`);
+    if (lb.favouritesMatchedIds.length) bits.push(`${lb.favouritesMatchedIds.length} of your Letterboxd favourites owned`);
+    if (lb.watchlistNotOwned.length) bits.push(`${lb.watchlistNotOwned.length} watchlist title(s) not yet owned`);
+    if (sv("lbLast") && lb.lastWatchedOwned) bits.push(`Last watched owned: <strong>${esc(lb.lastWatchedOwned.title)}</strong> (${esc(lb.lastWatchedOwned.date || "")})`);
+    if (sv("lbGap") && topGap) bits.push(`Watched often but not owned: <strong>${esc(topGap.title)}</strong> (${topGap.watches}×)`);
+    lbHome.innerHTML = bits.length
+      ? `<div class="notice" style="margin-top:18px"><p><strong>Letterboxd:</strong> ${bits.join(" · ")}</p><button type="button" class="btn btn-ghost btn-sm" data-action="goto-stats">Letterboxd stats</button></div>`
+      : "";
   } else {
     lbHome.innerHTML = "";
   }
 
   const s = suggestions(state.entries, state.favouriteIds);
+  const hs = (k) => visOn(state.homeSections, k);
   const groups = [];
-  const group = (title, hint, items) => {
+  const group = (title, hint, items, visKey) => {
+    if (visKey && !hs(visKey)) return;
     if (!items.length) return;
     groups.push(`<div class="suggest-group"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p><div class="card-grid">${items.map((e) => cardHTML(e)).join("")}</div></div>`);
   };
@@ -280,20 +492,22 @@ function renderHome() {
       "Box sets",
       `Biggest sets by disc count, then title.${studios.length ? ` Studios in this selection: ${studios.join(", ")}.` : ""}${yearPart} Suggestions only — star one to pin it to your Favourites.`,
       s.boxSets,
+      "boxSets",
     );
-  } else if (state.entries.length) {
+  } else if (state.entries.length && hs("boxSets")) {
     groups.push(`<div class="suggest-group"><h3>Box sets</h3><p class="hint">Biggest sets by disc count, then title.</p><p class="empty-note">No box sets or multi-disc sets detected in this collection yet (needs a Collection/Trilogy/Box set-style title or 3+ discs). Suggestions never fill your Favourites automatically.</p></div>`);
   }
-  group("Highest rated by you", "From your Rating column — star one to pin it to Home.", s.byRating);
-  group("Oldest films you own", "Film year, where known. Star to pin.", s.oldest);
-  group("Longest films", "Runtime where known — make an evening of it.", s.longest);
+  group("Highest rated by you", "From your Rating column — star one to pin it to Home.", s.byRating, "byRating");
+  group("Oldest films you own", "Film year, where known. Star to pin.", s.oldest, "oldest");
+  group("Longest films", "Runtime where known — make an evening of it.", s.longest, "longest");
   const addedCovered = state.entries.filter((e) => addedTimeMs(e) != null).length;
   group(
     "Last added to your collection",
     `When each disc joined your collection — from Date added in your import, or the day you imported/added it here. Not disc release dates. Coverage: ${addedCovered} of ${state.entries.length} titles have an added date.`,
     s.lastAdded,
+    "lastAdded",
   );
-  group("Newest disc releases", "Latest disc Release dates — a different thing from Last added above.", s.recentReleases);
+  group("Newest disc releases", "Latest disc Release dates — a different thing from Last added above.", s.recentReleases, "recentReleases");
   $("#home-suggestions").innerHTML = state.entries.length
     ? groups.join("") || `<p class="empty-note">Star titles in Library to build your Home shelf.</p>`
     : `<p class="empty-note">Your collection is empty. Import a blu-ray.com .csv or .xlsx file in Library, or add your first title yourself.</p>`;
@@ -316,6 +530,26 @@ function rebuildFilterOptions() {
   fill("#filter-country", opts.countries, "All countries");
 }
 
+/** Price sorting exists only in the owner's prices-visible view; in guest
+ *  views or with prices hidden the options are disabled and a persisted
+ *  price sort falls back to Title, so order never leaks relative prices. */
+function priceSortAllowed() {
+  return state.showPrices === true && !state.guest;
+}
+
+function refreshSortOptions() {
+  const sel = $("#sort-select");
+  if (!sel) return;
+  const allowed = priceSortAllowed();
+  sel.querySelectorAll("[data-price-sort]").forEach((o) => { o.disabled = !allowed; });
+  const hint = $("#sort-price-hint");
+  if (hint) hint.hidden = allowed;
+  if (!allowed && (sel.value === "price-asc" || sel.value === "price-desc")) {
+    sel.value = "title";
+    saveJSON(STORAGE.sort, "title");
+  }
+}
+
 function currentFilters() {
   return {
     query: $("#filter-query").value,
@@ -327,10 +561,12 @@ function currentFilters() {
     favouritesOnly: $("#filter-favs").checked,
     favouriteIds: state.favouriteIds,
     sort: $("#sort-select").value,
+    allowPriceSort: priceSortAllowed(),
   };
 }
 
 function renderLibrary() {
+  refreshSortOptions();
   rebuildFilterOptions();
   const grid = $("#library-grid");
   grid.classList.toggle("list", state.viewMode === "list");
@@ -356,10 +592,15 @@ function renderLibrary() {
 
 /* ---------------- Stats ---------------- */
 
-function barChartHTML(title, hint, rows, { limit = 12 } = {}) {
+function statVisBtn(key) {
+  const on = visOn(state.statVis, key);
+  return `<button type="button" class="icon-btn stat-vis-btn" data-action="stat-vis" data-key="${esc(key)}" aria-pressed="${on}" title="Toggle whether this stat appears as a chip/panel on Home">Show on Home: ${on ? "On" : "Off"}</button>`;
+}
+
+function barChartHTML(title, hint, rows, { limit = 12, visKey = null } = {}) {
   const shown = rows.slice(0, limit);
   if (!shown.length) {
-    return `<section class="chart-panel"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p><p class="empty-note">No data for this breakdown yet.</p></section>`;
+    return `<section class="chart-panel"><div class="chart-head"><div><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p></div>${visKey ? statVisBtn(visKey) : ""}</div><p class="empty-note">No data for this breakdown yet.</p></section>`;
   }
   const max = Math.max(...shown.map((r) => r.count));
   const totalForPct = rows.reduce((s, r) => s + r.count, 0) || 1;
@@ -370,39 +611,88 @@ function barChartHTML(title, hint, rows, { limit = 12 } = {}) {
       return `<div class="bar-row"><span class="bar-label" title="${esc(r.label || r.key)}">${esc(r.label || r.key)}</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${width}%"></span></span><span class="bar-value">${r.count} <span class="pct">${pct}%</span></span></div>`;
     })
     .join("");
-  return `<section class="chart-panel"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p>${bars}</section>`;
+  return `<section class="chart-panel"><div class="chart-head"><div><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p></div>${visKey ? statVisBtn(visKey) : ""}</div>${bars}</section>`;
 }
 
 let pendingLb = null;
+let pendingBatch = null;
+
+/* Letterboxd import controls live only in Settings → Imports (static markup
+ * in index.html). Stats shows results plus an "Import…" navigation button. */
+const LB_DS_LABELS = { diary: "Diary (dated watches)", watched: "Watched (all films ever watched)", watchlist: "Watchlist", ratings: "Ratings", reviews: "Reviews", profile: "Profile favourites" };
+
+function renderLbImportPreview() {
+  const box = $("#lb-preview");
+  if (!box) return;
+  if (!pendingLb) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  // Counts are computed against the WOULD-BE merged datasets (existing data
+  // with the pending datasets replacing theirs), so a zip or a profile.csv
+  // imported alongside watched.csv resolves favourites correctly in preview.
+  const pend = pendingLb.datasets || {};
+  const merged = { ...state.lb };
+  for (const ds of ["diary", "watched", "watchlist", "ratings", "reviews"]) if (pend[ds]) merged[ds] = pend[ds].records;
+  if (pend.profile) merged.favourites = pend.profile.favourites;
+  const uni = computeUnifiedLetterboxdStats(merged, state.entries);
+  const blocks = LB_DATASET_KEYS.filter((ds) => pend[ds]).map((ds) => {
+    const p = pend[ds];
+    const items = [];
+    if (ds === "profile") {
+      items.push(`<li>${p.favourites.length} favourite film link(s) in profile.csv — matched in your collection: ${uni.favouritesMatchedIds.length} · not in collection: ${uni.favouritesNotOwned.length} (resolved via the same links in watched/ratings/reviews)</li>`);
+    } else {
+      const m = matchWatches(p.records, state.entries);
+      const matched = m.filter((x) => x.entryId).length;
+      items.push(`<li>${p.records.length} row(s)${p.skipped ? `, ${p.skipped} skipped without a title` : ""} — matched to your collection: ${matched} · not in collection: ${p.records.length - matched}</li>`);
+      if (ds === "diary") {
+        const s = computeUnifiedLetterboxdStats({ diary: p.records }, state.entries);
+        items.push(`<li>Date span: ${esc(s.dateSpan ? `${s.dateSpan.min} – ${s.dateSpan.max}` : "no parseable dates")}</li>`);
+      }
+      if (ds === "watchlist") items.push(`<li>Of those, already owned: ${uni.watchlistOwned.length} · not owned (buy/gap list): ${uni.watchlistNotOwned.length}</li>`);
+    }
+    for (const w of p.warnings || []) items.push(`<li>${esc(w)}</li>`);
+    return `<li><strong>${esc(LB_DS_LABELS[ds])}</strong>${p.zipEntry ? ` (from ${esc(p.zipEntry)} in the zip)` : ""}
+      <ul style="margin:4px 0;color:var(--muted);font-size:0.9rem">${items.join("")}</ul></li>`;
+  });
+  const dsCount = Object.keys(pend).length;
+  box.hidden = false;
+  box.innerHTML = `
+    <div style="margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px">
+      <strong>Parsed “${esc(pendingLb.fileName)}”</strong> — ${dsCount} dataset(s) recognised${pendingLb.zipEntries ? ` in the zip (${esc(pendingLb.zipEntries.join(", "))})` : ""}.
+      <ul style="margin:8px 0;color:var(--muted);font-size:0.9rem">${blocks.join("")}</ul>
+      ${pend.profile ? `<label class="check"><input type="checkbox" id="lb-profile-replace-favs" /> Replace my Favourites with the matched profile favourites <span class="field-hint">(default off — matched favourites are appended to Favourites in profile order; existing favourites are kept)</span></label>` : ""}
+      <p class="hint">Saving replaces only the dataset(s) above; anything already imported under other headings stays. Nothing is saved until you confirm.</p>
+      <div class="card-actions" style="margin-top:0;padding-top:0">
+        <button type="button" class="btn btn-sm" data-action="confirm-lb">Save Letterboxd data (${dsCount} dataset${dsCount === 1 ? "" : "s"})</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-lb">Cancel</button>
+      </div>
+    </div>`;
+}
+
+function renderLbImportState() {
+  renderLbImportPreview();
+  const msg = $("#lb-import-result");
+  if (msg) msg.textContent = state.lbMessage || "";
+}
 
 function letterboxdSectionHTML() {
   const { stats: lb } = letterboxdStats();
-  const importControls = `
-    <div class="dropzone" id="lb-dropzone" tabindex="0" role="button" data-action="lb-browse" aria-label="Choose a Letterboxd diary CSV or export zip to import">
-      <strong>Import Letterboxd diary</strong>
-      <span>Drop diary.csv / ratings.csv or the Letterboxd export .zip here, or click to browse</span>
-    </div>
-    <input type="file" id="lb-file-input" accept=".csv,.zip,text/csv,application/zip" hidden />
-    <p class="hint">Parsed and matched entirely in this browser — nothing is uploaded. Matching uses normalized title + film year (TMDB id, then Letterboxd slug, as fallbacks) and never changes your collection titles.</p>
-    ${pendingLb ? `
-    <div id="lb-preview" style="margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px">
-      <strong>Parsed “${esc(pendingLb.fileName)}”</strong> — ${pendingLb.records.length} watch row(s)${pendingLb.skipped ? `, ${pendingLb.skipped} skipped without a title` : ""}${pendingLb.zipEntry ? ` (from ${esc(pendingLb.zipEntry)} inside the zip)` : ""}.
-      <ul style="margin:8px 0;color:var(--muted);font-size:0.9rem">
-        <li>Date span: ${esc(pendingLb.span || "no parseable dates")}</li>
-        <li>Matched to your collection: ${pendingLb.matched} · Not in collection: ${pendingLb.unmatched}</li>
-        ${pendingLb.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}
-      </ul>
-      <p class="hint">Saving replaces any previously imported watch log.</p>
-      <div class="card-actions" style="margin-top:0;padding-top:0">
-        <button type="button" class="btn btn-sm" data-action="confirm-lb">Save watch log (${pendingLb.records.length} rows)</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-lb">Cancel</button>
-      </div>
-    </div>` : ""}
-    ${state.lbMessage ? `<p class="import-result" role="status" aria-live="polite">${esc(state.lbMessage)}</p>` : ""}`;
+  const lbMessageHTML = state.lbMessage ? `<p class="import-result" role="status" aria-live="polite">${esc(state.lbMessage)}</p>` : "";
+  const importNav = `
+    <div class="card-actions" style="margin-top:12px">
+      <button type="button" class="btn btn-ghost btn-sm" data-action="goto-imports" data-target="lb-import-settings">Import…</button>
+      <span class="field-hint">All Letterboxd imports and per-dataset clearing live in Settings → Imports. Results here recompute whenever your collection changes.</span>
+    </div>`;
+  const dsCount = (ds) => (ds === "profile" ? state.lb.favourites.length : state.lb[ds]?.length || 0);
   if (!lb.hasData) {
+    const empties = LB_DATASET_KEYS.map((ds) => `<div class="lb-row"><span class="lb-row-title">${esc(LB_DS_LABELS[ds])}</span><span class="submeta">not imported yet</span></div>`).join("");
     return `<section class="chart-panel" style="margin-top:16px"><h3>Letterboxd</h3>
-      <p class="empty-note">No Letterboxd diary imported yet — watch behaviour vs your collection will appear here once you import diary.csv, ratings.csv, or the Letterboxd export .zip. No numbers are invented before then.</p>
-      ${importControls}</section>`;
+      <p class="empty-note">No Letterboxd data imported yet — watch behaviour vs your collection will appear here once you import diary.csv, watched.csv, watchlist.csv, ratings.csv, reviews.csv, profile.csv, or the full export .zip under Settings → Imports. No numbers are invented before then.</p>
+      ${empties}
+      ${lbMessageHTML}
+      ${importNav}</section>`;
   }
   const mostWatched = lb.mostWatchedOwned.length
     ? lb.mostWatchedOwned.map((m) => `<div class="bar-row" style="grid-template-columns:1fr auto"><span class="bar-label" title="${esc(m.title)}">${esc(m.title)}${m.year ? ` (${m.year})` : ""}</span><span class="bar-value">${m.watches} watch${m.watches === 1 ? "" : "es"}${m.rewatches ? ` · ${m.rewatches} rewatch${m.rewatches === 1 ? "" : "es"}` : ""}${m.lastWatched ? ` · last ${esc(m.lastWatched)}` : ""}</span></div>`).join("")
@@ -410,21 +700,43 @@ function letterboxdSectionHTML() {
   const gaps = lb.gaps.length
     ? lb.gaps.slice(0, 10).map((g) => `<div class="lb-row"><span class="lb-row-title">${esc(g.title)}${g.year ? ` <span class="submeta">(${g.year})</span>` : ""}</span><span class="submeta">${g.watches}× watched${g.rewatches ? ` · ${g.rewatches} rewatch` : ""}${g.lastWatched ? ` · last ${esc(g.lastWatched)}` : ""}${g.avgRating != null ? ` · avg ★${g.avgRating}` : ""}</span></div>`).join("")
     : `<p class="empty-note">Every logged watch matched your collection — no gaps.</p>`;
+  const metaBits = LB_DATASET_KEYS.filter((ds) => state.lbMeta[ds]).map((ds) => `${esc(LB_DS_LABELS[ds])}: “${esc(state.lbMeta[ds].fileName || ds)}”${state.lbMeta[ds].importedAt ? ` · imported ${esc(String(state.lbMeta[ds].importedAt).slice(0, 10))}` : ""} · ${ds === "profile" ? state.lb.favourites.length : state.lb[ds]?.length || 0} row(s)`).join("<br />");
+  const titleRows = (items, fmt) => items.length ? items.map(fmt).join("") : `<p class="empty-note">None yet.</p>`;
+  const favMatchedRows = titleRows(lb.favouritesMatchedIds.map((id) => state.entries.find((e) => e.id === id)).filter(Boolean), (e) => `<div class="lb-row"><span class="lb-row-title">${esc(e.title)}${e.year ? ` <span class="submeta">(${e.year})</span>` : ""}</span><span class="submeta">in Favourites</span></div>`);
+  const favNotOwnedResolved = lb.favouritesNotOwned.filter((f) => f.resolved);
+  const favUnresolved = lb.favouritesNotOwned.filter((f) => !f.resolved).length;
+  const favNotOwnedRows = titleRows(favNotOwnedResolved, (f) => `<div class="lb-row"><span class="lb-row-title">${esc(f.title)}${f.year ? ` <span class="submeta">(${f.year})</span>` : ""}</span><span class="submeta">favourite, not in collection</span></div>`)
+    + (favUnresolved ? `<p class="hint">${favUnresolved} favourite link(s) could not be resolved to a title — import watched.csv or ratings.csv (same links) and they will resolve.</p>` : "");
+  const wlOwnedRows = titleRows(lb.watchlistOwned.slice(0, 15), (w) => `<div class="lb-row"><span class="lb-row-title">${esc(w.title)}${w.year ? ` <span class="submeta">(${w.year})</span>` : ""}</span><span class="submeta">already owned</span></div>`);
+  const wlNotOwnedRows = titleRows(lb.watchlistNotOwned.slice(0, 15), (w) => `<div class="lb-row"><span class="lb-row-title">${esc(w.title)}${w.year ? ` <span class="submeta">(${w.year})</span>` : ""}</span><span class="submeta">not in collection</span></div>`);
+  const distText = Object.entries(lb.ratingDistribution).sort((a, b) => Number(b[0]) - Number(a[0])).map(([k, v]) => `★${k}: ${v}`).join(" · ");
   return `<section class="chart-panel" style="margin-top:16px"><h3>Letterboxd</h3>
-    <p class="hint">From “${esc(state.lbFileName || "diary import")}”${state.lbImportedAt ? ` · imported ${esc(String(state.lbImportedAt).slice(0, 10))}` : ""}. Matched locally by title + film year (TMDB id / Letterboxd slug fallbacks); collection titles are never overwritten. Nothing was uploaded.</p>
+    <p class="hint" data-lb-disclaimer>Your Letterboxd data stays in this browser: the raw watch log, ratings and reviews are parsed and stored locally only, are never uploaded, and are never included in share files (a share carries Letterboxd aggregates only, and only when you opt in).</p>
+    <p class="hint">${metaBits}<br />Matched by title + film year (TMDB id / Letterboxd slug fallbacks); matching never changes collection titles, and TMDB scores never touch your personal rating. Clearing any dataset lives in Settings → Imports.</p>
+    ${lb.datasets.watched ? `<p class="hint">Watched set = diary ∪ watched.csv (${lb.watchedOnlyIds.length} owned title(s) only in watched.csv count as watched-once, no date). Letterboxd stars update each matched title’s “My rating”: the latest diary rating wins, then ratings.csv, then reviews.csv.</p>` : ""}
     <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-value">${lb.totalWatches}</div><div class="kpi-label">Watches logged</div><div class="kpi-sub">${lb.dateSpan ? `${lb.dateSpan.min} – ${lb.dateSpan.max}` : "no parseable dates"}</div></div>
+      <div class="kpi"><div class="kpi-value">${lb.totalWatches}</div><div class="kpi-label">Watches logged</div><div class="kpi-sub">${lb.dateSpan ? `${lb.dateSpan.min} – ${lb.dateSpan.max}` : "no parseable dates"}</div>${statVisBtn("lbWatches")}</div>
       <div class="kpi"><div class="kpi-value">${lb.ownedWatches}</div><div class="kpi-label">Watches of owned titles</div><div class="kpi-sub">${lb.uniqueOwnedWatched} unique owned title(s) matched</div></div>
-      <div class="kpi"><div class="kpi-value">${lb.pctCollectionWatched}%</div><div class="kpi-label">Of your collection watched</div><div class="kpi-sub">${lb.uniqueOwnedWatched} of ${lb.collectionTotal} titles</div></div>
+      <div class="kpi"><div class="kpi-value">${lb.pctCollectionWatched}%</div><div class="kpi-label">Of your collection watched</div><div class="kpi-sub">${lb.uniqueOwnedWatched} of ${lb.collectionTotal} titles</div>${statVisBtn("lbOwned")}</div>
       <div class="kpi"><div class="kpi-value">${lb.avgRating != null ? `★${lb.avgRating}` : "—"}</div><div class="kpi-label">Average Letterboxd rating given</div><div class="kpi-sub">${lb.ratedCount} rated watch(es)</div></div>
-      <div class="kpi"><div class="kpi-value" style="font-size:1.05rem;padding-top:6px">${lb.lastWatchedOwned ? esc(lb.lastWatchedOwned.title) : "—"}</div><div class="kpi-label">Last watched owned title</div><div class="kpi-sub">${lb.lastWatchedOwned ? esc(lb.lastWatchedOwned.date || "") : "none matched yet"}</div></div>
+      <div class="kpi"><div class="kpi-value" style="font-size:1.05rem;padding-top:6px">${lb.lastWatchedOwned ? esc(lb.lastWatchedOwned.title) : "—"}</div><div class="kpi-label">Last watched owned title</div><div class="kpi-sub">${lb.lastWatchedOwned ? esc(lb.lastWatchedOwned.date || "") : "none matched yet"}</div>${statVisBtn("lbLast")}</div>
     </div>
     <h3 style="margin-top:18px">Most-watched owned titles</h3>
     ${mostWatched}
-    <h3 style="margin-top:18px">Watched often but not in your collection (gap / wishlist)</h3>
+    <h3 style="margin-top:18px">Watched often but not in your collection (gap / wishlist) ${statVisBtn("lbGap")}</h3>
     ${gaps}
-    <div class="card-actions"><button type="button" class="btn btn-danger-ghost btn-sm" data-action="clear-letterboxd">Clear Letterboxd data</button></div>
-    ${importControls}
+    ${dsCount("profile") ? `<h3 style="margin-top:18px">Your Letterboxd favourites</h3>
+    <p class="hint">${lb.favouritesMatchedIds.length} of ${state.lb.favourites.length} favourite(s) are in your collection (matched ones were added to Favourites when profile.csv was imported). The rest stay listed below — never force-added.</p>
+    ${favMatchedRows}${favNotOwnedRows}` : ""}
+    ${dsCount("watchlist") ? `<h3 style="margin-top:18px">Watchlist vs your collection (${lb.watchlistOwned.length} owned · ${lb.watchlistNotOwned.length} not owned)</h3>
+    <p class="hint">Already owned:</p>${wlOwnedRows}
+    <p class="hint">Not in your collection (buy / wishlist gaps, in your watchlist order):</p>${wlNotOwnedRows}` : ""}
+    ${dsCount("ratings") ? `<h3 style="margin-top:18px">Your ratings</h3>
+    <p class="hint">${lb.ratingsMatchedRows} rating row(s) matched owned titles — copied to each title’s “My rating” on import (latest diary rating wins, then ratings.csv, then reviews.csv; unrated entries never clear a rating). Distribution: ${esc(distText || "—")}</p>` : ""}
+    ${dsCount("reviews") ? `<h3 style="margin-top:18px">Your reviews</h3>
+    <p class="hint">${lb.reviewsUniqueOwned} owned title(s) reviewed · ${lb.reviewsMatchedRows} matched review(s)${lb.latestReviewDate ? ` · latest review ${esc(lb.latestReviewDate)}` : ""}. Your review text shows in that title’s Edit view.</p>` : ""}
+    ${lbMessageHTML}
+      ${importNav}
   </section>`;
 }
 
@@ -432,7 +744,7 @@ function renderStats() {
   const root = $("#stats-root");
   const stats = computeStats(state.entries, { showPrices: state.showPrices });
   if (!state.entries.length) {
-    root.innerHTML = `<h2>Stats</h2><p class="empty-note">No titles yet. Import a collection or add titles in Library and your stats will appear here.</p>${letterboxdSectionHTML()}`;
+    root.innerHTML = `<h2>Stats</h2><p class="empty-note">No titles yet. Import a collection under Settings → Imports (or add titles in Library) and your stats will appear here.</p>${letterboxdSectionHTML()}`;
     return;
   }
   const span = stats.filmYearSpan;
@@ -455,22 +767,23 @@ function renderStats() {
              <div class="kpi"><div class="kpi-value">${esc(formatPrice(stats.price.mostExpensive?.price, state.currency))}</div><div class="kpi-label">Most expensive: ${esc(stats.price.mostExpensive?.title)}</div></div>
            </div></section>`
       : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Show-prices is on, but no title in this collection has a price yet.</p></section>`
-    : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Hidden. Prices never appear here while “Show prices” is off — open Settings (gear in the header) and turn it on there if you want to see totals. When shown they are plain sums with currencies disregarded, no conversion.</p></section>`;
+    : `<section class="chart-panel"><h3>Purchase prices</h3><p class="hint">Hidden. Prices never appear here while “Show prices” is off — open the Settings tab and turn it on there if you want to see totals. When shown they are plain sums with currencies disregarded, no conversion.</p></section>`;
 
   root.innerHTML = `
     <h2>Stats</h2>
     <p class="hint">Computed live from all ${stats.total} titles in your collection.</p>
     <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-value">${stats.total}</div><div class="kpi-label">Titles</div><div class="kpi-sub">${stats.totalDiscs} discs total (${stats.totalBluRay} Blu-ray · ${stats.totalDvd} DVD)</div></div>
-      <div class="kpi"><div class="kpi-value">${esc(spanLabel)}</div><div class="kpi-label">Year span</div><div class="kpi-sub">${esc(spanSub)}</div></div>
-      <div class="kpi"><div class="kpi-value">${formatRuntime(stats.runtime.minutes)}</div><div class="kpi-label">Total runtime</div><div class="kpi-sub">${stats.runtime.minutes.toLocaleString("en")} minutes · ${stats.runtime.covered} of ${stats.total} titles</div></div>
-      <div class="kpi"><div class="kpi-value">${stats.byStudio.length}</div><div class="kpi-label">Studios / publishers</div><div class="kpi-sub">Top: ${esc(stats.topStudios[0]?.key || "—")}</div></div>
-      <div class="kpi"><div class="kpi-value">${stats.byCountry.length}</div><div class="kpi-label">Countries / regions</div><div class="kpi-sub">Top: ${esc(stats.topGenres[0] ? stats.byCountry[0]?.key || "—" : "—")}</div></div>
-      <div class="kpi"><div class="kpi-value">${stats.byGenre[0] ? esc(stats.byGenre[0].key) : "—"}</div><div class="kpi-label">Top genre</div><div class="kpi-sub">${stats.byGenre[0] ? `${stats.byGenre[0].count} titles carry it` : "no genre data yet"}</div></div>
+      <div class="kpi"><div class="kpi-value">${stats.total}</div><div class="kpi-label">Titles</div><div class="kpi-sub">${stats.totalDiscs} discs total (${stats.totalBluRay} Blu-ray · ${stats.totalDvd} DVD)</div>${statVisBtn("titles")}</div>
+      <div class="kpi"><div class="kpi-value">${esc(spanLabel)}</div><div class="kpi-label">Year span</div><div class="kpi-sub">${esc(spanSub)}</div>${statVisBtn("yearSpan")}</div>
+      <div class="kpi"><div class="kpi-value">${formatRuntime(stats.runtime.minutes)}</div><div class="kpi-label">Total runtime</div><div class="kpi-sub">${stats.runtime.minutes.toLocaleString("en")} minutes · ${stats.runtime.covered} of ${stats.total} titles</div>${statVisBtn("runtime")}</div>
+      <div class="kpi"><div class="kpi-value">${stats.byStudio.length}</div><div class="kpi-label">Studios / publishers</div><div class="kpi-sub">Top: ${esc(stats.topStudios[0]?.key || "—")}</div>${statVisBtn("studios")}</div>
+      <div class="kpi"><div class="kpi-value">${stats.byCountry.length}</div><div class="kpi-label">Countries / regions</div><div class="kpi-sub">Top: ${esc(stats.topGenres[0] ? stats.byCountry[0]?.key || "—" : "—")}</div>${statVisBtn("countries")}</div>
+      <div class="kpi"><div class="kpi-value">${state.favouriteIds.length}</div><div class="kpi-label">Favourites</div><div class="kpi-sub">pinned to Home by you</div>${statVisBtn("favourites")}</div>
+      <div class="kpi"><div class="kpi-value">${stats.byGenre[0] ? esc(stats.byGenre[0].key) : "—"}</div><div class="kpi-label">Top genre</div><div class="kpi-sub">${stats.byGenre[0] ? `${stats.byGenre[0].count} titles carry it` : "no genre data yet"}</div>${statVisBtn("topGenre")}</div>
     </div>
     ${coverageNotes.length ? `<p class="hint">${coverageNotes.map(esc).join(" ")}</p>` : ""}
     <div class="chart-grid">
-      ${barChartHTML("By format", "Editions in the collection.", stats.byFormat)}
+      ${barChartHTML("By format", "Editions in the collection.", stats.byFormat, { visKey: "formats" })}
       ${barChartHTML("By decade", `Film decade where known, disc-release decade as fallback${stats.decadeUnknown ? ` · ${stats.decadeUnknown} title(s) have neither year` : ""}.`, decadeRows)}
       ${barChartHTML("By genre", "A title with several genres counts once in each. Top genres highlighted in the KPIs above.", stats.byGenre)}
       ${barChartHTML("Top studios / publishers", "Most titles in your collection.", stats.byStudio, { limit: 10 })}
@@ -484,16 +797,23 @@ function renderStats() {
 
 function setTab(tab) {
   state.tab = tab;
-  for (const name of ["home", "library", "stats"]) {
+  for (const name of ["home", "library", "stats", "settings"]) {
     $(`#view-${name}`).hidden = name !== tab;
     $(`#tab-${name}`).setAttribute("aria-selected", String(name === tab));
   }
   if (tab === "stats") renderStats();
   if (tab === "home") renderHome();
   if (tab === "library") renderLibrary();
+  if (tab === "settings") {
+    refreshTmdbSettings();
+    refreshSharePreview();
+    renderLbImportState();
+  }
 }
 
 function renderAll() {
+  state._lbDerived = null; // recomputed lazily (cards/stats) from current entries + datasets
+  refreshStorageWarning();
   renderProfile();
   renderHome();
   renderLibrary();
@@ -553,6 +873,7 @@ function fillForm(entry) {
   set("runtime", entry?.runtime ?? "");
   set("rating", entry?.rating ?? "");
   set("cover", entry?.cover || "");
+  set("tmdbId", entry?.tmdbId ?? "");
   set("casing", entry?.casing || "");
   set("blurayDiscs", entry?.discs?.bluray ?? 1);
   set("dvdDiscs", entry?.discs?.dvd ?? 0);
@@ -563,6 +884,13 @@ function fillForm(entry) {
   set("asin", entry?.asin || "");
   set("retailer", entry?.retailer || "");
   set("comment", entry?.comment || "");
+  set("personalNote", entry?.personalNote || "");
+  const catList = $("#entry-categories-list");
+  if (catList) {
+    catList.innerHTML = state.categories.length
+      ? state.categories.map((c) => `<label class="check"><input type="checkbox" name="cat:${esc(c.id)}" ${entry && isMember(state.categoryMembers, c.id, entryKey(entry)) ? "checked" : ""} /> ${esc(c.name)}</label>`).join("")
+      : `<span class="field-hint">No custom categories yet — create one from any title’s “Add to” menu or Home → Customize.</span>`;
+  }
   setChecked("slipcover", entry?.slipcover);
   setChecked("watched", entry?.watched);
   setChecked("favourite", entry ? state.favouriteIds.includes(entry.id) : false);
@@ -576,6 +904,29 @@ function fillForm(entry) {
     priceInput.disabled = true;
     priceInput.value = "";
     priceInput.placeholder = "Hidden — turn on “Show prices” in Settings to view or edit";
+  }
+  // Letterboxd extras for this title (local only, never shared raw):
+  // your Letterboxd rating + your latest review text, if imported.
+  const lbInfo = $("#entry-lb-info");
+  if (lbInfo) {
+    const d = entry ? lbDerived() : null;
+    const lbR = d?.ratingsByEntry.get(entry.id);
+    const lbRev = d?.reviewsByEntry.get(entry.id);
+    if (!entry || (!lbR && !lbRev && entry.ratingSource !== "letterboxd")) {
+      lbInfo.hidden = true;
+      lbInfo.innerHTML = "";
+    } else {
+      lbInfo.hidden = false;
+      lbInfo.innerHTML = `<strong>Your Letterboxd data</strong>
+        ${entry?.ratingSource === "letterboxd" && entry.rating ? `<p class="submeta" style="margin:4px 0 0">My rating (from Letterboxd): ${starsText(entry.rating)} ${entry.rating}${entry.ratingSourceDate ? ` · ${esc(entry.ratingSourceDate)}` : ""}</p>` : lbR ? `<p class="submeta" style="margin:4px 0 0">Your Letterboxd rating: ${starsText(lbR.rating)} ${lbR.rating}${lbR.date ? ` · ${esc(lbR.date)}` : ""} <span class="field-hint">(from Letterboxd ${esc(lbR.source === "ratings" ? "ratings.csv" : lbR.source === "reviews" ? "reviews.csv" : "diary.csv")})</span></p>` : ""}
+        ${lbRev ? `<p class="submeta" style="margin:4px 0 0">${lbRev.count} review(s) · latest ${esc(lbRev.latestDate || "")}${lbRev.latestReview ? `<br />“${esc(lbRev.latestReview)}”` : ""}</p>` : ""}`;
+    }
+  }
+  const oneStatus = $("#tmdb-one-status");
+  if (oneStatus) {
+    oneStatus.textContent = entry?.tmdbId
+      ? `Currently matched to TMDB #${entry.tmdbId} (${entry.matchConfidence || "matched"}${entry.matchSignals?.length ? ` via ${entry.matchSignals.join(" + ")}` : ""}${entry.matchSource ? `, ${entry.matchSource}` : ""}). Changing the TMDB ID below overrides it.`
+      : "";
   }
   $("#entry-dialog-title").textContent = entry ? "Edit title" : "Add a title — start your collection";
 }
@@ -599,6 +950,7 @@ function saveEntryFromForm(event) {
   const get = (name) => String(data.get(name) ?? "");
   const existingId = get("id");
   const isNew = !existingId || !state.entries.some((e) => e.id === existingId);
+  const prevCatKey = isNew ? null : entryKey(state.entries.find((e) => e.id === existingId));
   const raw = {
     title: get("title").trim(),
     format: get("format"),
@@ -611,6 +963,7 @@ function saveEntryFromForm(event) {
     runtime: get("runtime"),
     rating: get("rating"),
     cover: get("cover"),
+    tmdbId: get("tmdbId"),
     price: state.showPrices ? get("price") : "",
     casing: get("casing"),
     slipcover: form.elements.namedItem("slipcover").checked ? "1" : "0",
@@ -620,6 +973,7 @@ function saveEntryFromForm(event) {
     dateAdded: get("dateAdded"),
     watched: form.elements.namedItem("watched").checked ? "1" : "0",
     comment: get("comment"),
+    personalNote: get("personalNote"),
     ean: get("ean"),
     upc: get("upc"),
     asin: get("asin"),
@@ -632,6 +986,28 @@ function saveEntryFromForm(event) {
     entry.id = existingId;
     const previous = state.entries.find((e) => e.id === existingId);
     if (!state.showPrices && previous) entry.price = previous.price ?? null; // never clear a hidden price by editing blind
+    // My-rating provenance: a changed rating in the editor is a manual
+    // rating (wins over collection CSVs; the next Letterboxd import may
+    // refresh it). An unchanged rating keeps its existing provenance.
+    if (entry.rating !== (previous?.rating ?? null)) {
+      entry.ratingSource = entry.rating != null ? "manual" : "";
+      entry.ratingSourceDate = entry.rating != null ? new Date().toISOString().slice(0, 10) : "";
+    } else {
+      entry.ratingSource = previous?.ratingSource || "";
+      entry.ratingSourceDate = previous?.ratingSourceDate || "";
+    }
+    // TMDB provenance: keep it unless the owner changed the TMDB ID by hand.
+    if (entry.tmdbId !== (previous?.tmdbId ?? null)) {
+      entry.matchSource = entry.tmdbId ? "manual-id" : "";
+      entry.matchConfidence = entry.tmdbId ? "manual" : "";
+      entry.matchSignals = entry.tmdbId ? ["tmdbId"] : [];
+      if (entry.tmdbId) entry.provenance = "tmdb";
+    } else {
+      entry.matchSource = previous?.matchSource || "";
+      entry.matchConfidence = previous?.matchConfidence || "";
+      entry.matchSignals = previous?.matchSignals || [];
+      entry.provenance = previous?.provenance || "";
+    }
     // Keep the original collection-join date on edit, unless the owner
     // explicitly changed the Date added field in this form.
     const dateTouched = raw.dateAdded.trim() !== (previous?.dateAdded || "");
@@ -642,6 +1018,10 @@ function saveEntryFromForm(event) {
     // if touched: normalizeEntry already derived addedAt from the new dateAdded (or null if blanked)
     if (dateTouched && !entry.addedAt && previous?.addedAt) entry.addedAt = previous.addedAt;
   } else {
+    if (entry.rating != null) {
+      entry.ratingSource = "manual";
+      entry.ratingSourceDate = new Date().toISOString().slice(0, 10);
+    }
     // Manual add: stamped now unless the owner typed a Date added.
     if (!entry.addedAt) entry.addedAt = new Date().toISOString();
     // avoid id collisions with imported rows
@@ -654,6 +1034,15 @@ function saveEntryFromForm(event) {
   } else {
     state.entries = state.entries.map((e) => (e.id === existingId ? entry : e));
   }
+  // Custom category membership follows the entry (by stable key; old key removed on rename-ish edits).
+  if (prevCatKey && prevCatKey !== entryKey(entry)) {
+    for (const c of state.categories) state.categoryMembers = toggleMembership(state.categoryMembers, c.id, prevCatKey, false);
+  }
+  for (const c of state.categories) {
+    const box = form.elements.namedItem(`cat:${c.id}`);
+    if (box) state.categoryMembers = toggleMembership(state.categoryMembers, c.id, entryKey(entry), box.checked === true);
+  }
+  persistCategories();
   const wantFav = form.elements.namedItem("favourite").checked;
   if (wantFav && !state.favouriteIds.includes(entry.id)) state.favouriteIds = [...state.favouriteIds, entry.id];
   if (!wantFav) state.favouriteIds = state.favouriteIds.filter((f) => f !== entry.id);
@@ -669,6 +1058,8 @@ function deleteEntry(id) {
   if (!confirm(`Delete “${entry.title}” from your collection? This only affects this browser.`)) return;
   state.entries = state.entries.filter((e) => e.id !== id);
   state.favouriteIds = state.favouriteIds.filter((f) => f !== id);
+  for (const c of state.categories) state.categoryMembers = toggleMembership(state.categoryMembers, c.id, entryKey(entry), false);
+  persistCategories();
   persistCollection();
   renderAll();
 }
@@ -727,16 +1118,15 @@ function renderImportPreview() {
   }
   const { fileName, result } = pendingImport;
   const { items, dupes } = dedupeWithin(result.entries);
-  const existingKeys = new Set(state.entries.map(dedupeKey));
-  const newInAdd = items.filter((e) => !existingKeys.has(dedupeKey(e))).length;
+  const newInAdd = items.filter((e) => !findExistingEntry(e, state.entries, new Set())).length;
   panel.hidden = false;
   panel.innerHTML = `
     <strong>Parsed “${esc(fileName)}”</strong> — ${items.length} title(s) read${dupes ? `, ${dupes} duplicate row(s) inside the file` : ""}${result.skipped ? `, ${result.skipped} row(s) skipped without a title` : ""}.
     ${result.unknownColumns.length ? `<p class="hint">Unrecognized columns were ignored: ${esc(result.unknownColumns.join(", "))}.</p>` : ""}
     ${result.warnings.length ? `<ul>${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
     <div class="import-mode" role="radiogroup" aria-label="Import mode">
-      <label class="check"><input type="radio" name="import-mode" value="replace" checked /> Replace my collection with this file</label>
-      <label class="check"><input type="radio" name="import-mode" value="add" /> Add to my collection (${newInAdd} new, ${items.length - newInAdd} already present)</label>
+      <label class="check"><input type="radio" name="import-mode" value="replace" checked /> Replace my collection with this file <span class="field-hint">(titles already here keep their TMDB enrichment, notes, favourites and added date — blanks in the file never erase them; titles absent from the file are removed)</span></label>
+      <label class="check"><input type="radio" name="import-mode" value="add" /> Add to my collection (${newInAdd} new; ${items.length - newInAdd} already present will be updated with this file's data — prices included — keeping their original added date unless the file has one)</label>
     </div>
     <div class="card-actions" style="margin-top:0;padding-top:0">
       <button type="button" class="btn btn-sm" data-action="confirm-import">Import ${items.length} titles</button>
@@ -744,49 +1134,91 @@ function renderImportPreview() {
     </div>`;
 }
 
+// mergeImportedInto + findExistingEntry live in lib/model.js (pure, unit-tested).
+
 function confirmImport() {
   if (!pendingImport) return;
   const { fileName, result } = pendingImport;
   const mode = document.querySelector('input[name="import-mode"]:checked')?.value || "replace";
   const { items, dupes } = dedupeWithin(result.entries);
+  // Upsert matching: every imported row is first claimed against the
+  // existing collection (exact dedupe key → exact id → loose title/studio/
+  // year), tolerating drift between exports (EAN present in one file but
+  // not another, "June 6 2022" vs "2022-06-06", casing, " 4K" suffixes).
+  const claimed = new Set();
+  const prevByIndex = new Map();
+  items.forEach((item, idx) => {
+    const prev = findExistingEntry(item, state.entries, claimed);
+    if (prev) { prevByIndex.set(idx, prev); claimed.add(prev.id); }
+  });
   // Added-to-collection rule for imports:
   //  1. A parseable Date added in the file is authoritative for that title.
-  //  2. Otherwise a title already in the collection (same EAN/UPC/ASIN or
-  //     title+studio+release key) keeps its original addedAt — re-importing
-  //     or replacing never falsely bumps unchanged titles to "just added".
+  //  2. Otherwise a matched title keeps its original addedAt — re-importing
+  //     never falsely bumps unchanged titles to "just added".
   //  3. Genuinely new titles without a Date added get the import moment.
-  // In Add mode duplicates are skipped below, so they are never bumped either.
-  const existingByKey = new Map(state.entries.map((e) => [dedupeKey(e), e]));
   const nowISO = new Date().toISOString();
-  const stampAddedAt = (item) => {
+  const stampAddedAt = (item, prev) => {
     const fromFile = parseDateMs(item.dateAdded);
     if (fromFile != null) {
       item.addedAt = new Date(fromFile).toISOString();
     } else {
-      const prev = existingByKey.get(dedupeKey(item));
       const prevMs = prev ? addedTimeMs(prev) : null;
       item.addedAt = prev?.addedAt || (prevMs != null ? new Date(prevMs).toISOString() : nowISO);
     }
     return item;
   };
+  // Both modes UPSERT matched titles through mergeImportedInto: incoming
+  // non-empty core CSV fields update, incoming blanks/absent columns never
+  // erase TMDB enrichment (poster, genres, film year, runtime, directors,
+  // rating, tmdbId), personal notes, or the join date. Replace differs
+  // only in membership: existing titles absent from the file are dropped.
+  // (Previously Replace rebuilt entries from CSV rows alone — every
+  // re-import silently wiped enrichment, e.g. runtime, and orphaned
+  // favourites whenever the file's ids drifted from the stored ones.)
+  const keyMigrations = [];
+  const noteKeyMigration = (prev, merged) => {
+    const ok = dedupeKey(prev), nk = dedupeKey(merged);
+    if (ok !== nk) keyMigrations.push([ok, nk]);
+  };
   let added = 0;
-  let skippedDupes = 0;
+  let mergedExisting = 0;
   if (mode === "replace") {
-    state.entries = items.map(stampAddedAt);
-    const ids = new Set(items.map((e) => e.id));
+    state.entries = items.map((item, idx) => {
+      const prev = prevByIndex.get(idx);
+      if (!prev) { added++; return stampAddedAt(item, null); }
+      mergedExisting++;
+      const merged = stampAddedAt(mergeImportedInto(prev, item), prev);
+      noteKeyMigration(prev, merged);
+      return merged;
+    });
+    const ids = new Set(state.entries.map((e) => e.id));
     state.favouriteIds = state.favouriteIds.filter((id) => ids.has(id));
     added = items.length;
   } else {
-    const existingKeys = new Set(state.entries.map(dedupeKey));
-    const fresh = items.filter((e) => {
-      if (existingKeys.has(dedupeKey(e))) {
-        skippedDupes++;
-        return false;
-      }
-      return true;
+    const fresh = [];
+    items.forEach((item, idx) => {
+      const prev = prevByIndex.get(idx);
+      if (!prev) { fresh.push(item); return; }
+      const merged = stampAddedAt(mergeImportedInto(prev, item), prev);
+      noteKeyMigration(prev, merged);
+      state.entries[state.entries.indexOf(prev)] = merged;
+      mergedExisting++;
     });
-    state.entries = [...state.entries, ...fresh.map(stampAddedAt)];
+    state.entries = [...state.entries, ...fresh.map((item) => stampAddedAt(item, null))];
     added = fresh.length;
+  }
+  // Category memberships are keyed by dedupeKey: if merging changed a
+  // title's key (e.g. the file supplied an EAN it previously lacked),
+  // carry its memberships to the new key instead of orphaning them.
+  if (keyMigrations.length) {
+    for (const c of state.categories) {
+      let members = state.categoryMembers[c.id] || [];
+      for (const [ok, nk] of keyMigrations) {
+        if (members.includes(ok) && !members.includes(nk)) members = [...members.filter((m) => m !== ok), nk];
+      }
+      state.categoryMembers[c.id] = members;
+    }
+    persistCategories();
   }
   state.source = "import";
   persistCollection();
@@ -797,7 +1229,7 @@ function confirmImport() {
       ? "Prices from the file were imported and are visible because Show prices is on."
       : "Prices from the file were imported but stay hidden — turn on “Show prices” in Settings to see them."
     : "";
-  $("#import-result").textContent = `Imported ${added} title(s) from “${fileName}” (${mode === "replace" ? "replaced the previous collection" : `added to your collection`})${dupes ? ` · ${dupes} duplicate(s) in file skipped` : ""}${skippedDupes ? ` · ${skippedDupes} already-present title(s) skipped` : ""}${result.skipped ? ` · ${result.skipped} row(s) without a title skipped` : ""}. ${priceNote}`;
+  $("#import-result").textContent = `Imported ${added} title(s) from “${fileName}” (${mode === "replace" ? "replaced the previous collection" : `added to your collection`})${dupes ? ` · ${dupes} duplicate(s) in file skipped` : ""}${mergedExisting ? ` · ${mergedExisting} already-present title(s) updated from the file` : ""}${result.skipped ? ` · ${result.skipped} row(s) without a title skipped` : ""}. ${priceNote}`;
   rebuildFilterOptions();
   renderAll();
 }
@@ -813,67 +1245,123 @@ function panelHidePreview() {
 async function parseLetterboxdFile(file) {
   const name = file.name || "";
   if (/\.zip$/i.test(name) || /zip/i.test(file.type)) return parseLetterboxdZip(await file.arrayBuffer());
-  if (/\.csv$/i.test(name) || /csv|text\/plain/i.test(file.type)) return parseLetterboxdText(await file.text());
-  throw new Error(`“${name}” is not a Letterboxd diary.csv/ratings.csv or export .zip. Download your data from Letterboxd (Settings → Import/Export) and try again.`);
+  if (/\.csv$/i.test(name) || /csv|text\/plain/i.test(file.type)) return parseLetterboxdText(await file.text(), { fileName: name });
+  throw new Error(`“${name}” is not a Letterboxd CSV (diary / watched / watchlist / ratings / reviews / profile) or export .zip. Download your data from Letterboxd (Settings → Import/Export) and try again.`);
 }
 
 async function handleLetterboxdFile(file) {
   try {
     const parsed = await parseLetterboxdFile(file);
-    const matches = matchWatches(parsed.records, state.entries);
-    const stats = computeLetterboxdStats(parsed.records, matches, state.entries);
+    const datasets = parsed.datasets && Object.keys(parsed.datasets).length ? parsed.datasets : { [parsed.dataset || "diary"]: parsed };
     pendingLb = {
       fileName: file.name || "letterboxd",
-      records: parsed.records,
-      skipped: parsed.skipped,
-      warnings: parsed.warnings,
-      zipEntry: parsed.zipEntry || null,
-      matched: stats.ownedWatches,
-      unmatched: stats.unmatchedWatches,
-      span: stats.dateSpan ? `${stats.dateSpan.min} – ${stats.dateSpan.max}` : null,
+      datasets,
+      zipEntries: parsed.zipEntries || null,
     };
     state.lbMessage = "";
   } catch (err) {
     pendingLb = null;
     state.lbMessage = `Letterboxd import failed: ${err?.message || err}`;
   }
-  setTab("stats");
-  renderStats();
+  // The preview/status render in Settings → Imports; navigation there is
+  // routeImportedFile's job (also when the file came from the LB picker).
+  renderLbImportState();
+}
+
+/* Applies pendingLb's datasets and returns the summary message. Shared by
+ * the single-file Letterboxd preview and the multi-file batch import. */
+function applyPendingLb({ profileReplaceFavs = false } = {}) {
+  if (!pendingLb) return "";
+  const pend = pendingLb.datasets || {};
+  const now = new Date().toISOString();
+  const parts = [];
+  for (const ds of ["diary", "watched", "watchlist", "ratings", "reviews"]) {
+    if (!pend[ds]) continue;
+    state.lb[ds] = pend[ds].records;
+    state.lbMeta[ds] = { fileName: pend[ds].zipEntry || pend[ds].fileName || pendingLb.fileName, importedAt: now, skipped: pend[ds].skipped || 0, warnings: pend[ds].warnings || [] };
+    const matched = matchWatches(pend[ds].records, state.entries).filter((m) => m.entryId).length;
+    parts.push(`${LB_DS_LABELS[ds].split(" (")[0]}: saved ${pend[ds].records.length} row(s) (${matched} matched, ${pend[ds].records.length - matched} not in collection)`);
+  }
+  let favNote = "";
+  if (pend.profile) {
+    state.lb.favourites = pend.profile.favourites;
+    state.lbMeta.profile = { fileName: pend.profile.zipEntry || pend.profile.fileName || pendingLb.fileName, importedAt: now, skipped: 0, warnings: pend.profile.warnings || [] };
+    // Favourites policy: matched profile favourites are APPENDED to
+    // Favourites in profile order (existing favourites untouched), unless
+    // the preview's explicit "Replace my Favourites" box was ticked.
+    const uni = computeUnifiedLetterboxdStats(state.lb, state.entries);
+    const replaceFavs = profileReplaceFavs === true;
+    if (replaceFavs) {
+      state.favouriteIds = [...uni.favouritesMatchedIds];
+    } else {
+      for (const id of uni.favouritesMatchedIds) if (!state.favouriteIds.includes(id)) state.favouriteIds.push(id);
+    }
+    favNote = ` Profile favourites: ${uni.favouritesMatchedIds.length} of ${state.lb.favourites.length} in your collection ${replaceFavs ? "set as your Favourites" : "appended to your Favourites in profile order"}; ${uni.favouritesNotOwned.length} not in collection (listed in Stats, never force-added).`;
+    parts.push(`Profile favourites: saved ${state.lb.favourites.length} link(s)`);
+  }
+  // My rating: Letterboxd stars update the personal rating of matched
+  // owned titles (latest diary rating wins, then ratings.csv, then
+  // reviews.csv; unrated entries never clear). This supersedes the older
+  // "separate Letterboxd rating" display. Manual edits win until the
+  // next Letterboxd import refreshes them again.
+  const lbRatings = computeLetterboxdRatingByEntry(state.lb, state.entries);
+  let ratingUpdated = 0;
+  for (const entry of state.entries) {
+    const r = lbRatings.get(entry.id);
+    if (!r) continue;
+    const stars = parseRating(r.rating);
+    if (stars == null) continue;
+    entry.rating = stars;
+    entry.ratingSource = "letterboxd";
+    entry.ratingSourceDate = r.date || now.slice(0, 10);
+    ratingUpdated++;
+  }
+  if (ratingUpdated) parts.push(`My rating updated from Letterboxd stars for ${ratingUpdated} title(s) (latest diary rating wins, then ratings.csv, then reviews.csv)`);
+  pendingLb = null;
+  syncLbDiaryAlias();
+  persistCollection(); // persists favourites (profile policy) + letterboxd store + updated ratings
+  return `Saved — ${parts.join(" · ")}.${favNote} Results are under Stats → Letterboxd.`;
 }
 
 function confirmLetterboxdImport() {
   if (!pendingLb) return;
-  state.lbRecords = pendingLb.records;
-  state.lbFileName = pendingLb.fileName;
-  state.lbImportedAt = new Date().toISOString();
-  state.lbMessage = `Saved ${pendingLb.records.length} watch row(s) from “${pendingLb.fileName}” — ${pendingLb.matched} matched your collection, ${pendingLb.unmatched} not owned. Parsed and stored only in this browser.`;
-  pendingLb = null;
-  persistLetterboxd();
+  const replaceFavs = $("#lb-profile-replace-favs")?.checked === true;
+  state.lbMessage = applyPendingLb({ profileReplaceFavs: replaceFavs });
   renderAll();
-  setTab("stats");
+  renderLbImportState();
+  openSettingsPanelTo("lb-import-settings");
 }
 
-function clearLetterboxd() {
-  if (!confirm("Clear the imported Letterboxd watch log from this browser? Your collection is not affected.")) return;
-  state.lbRecords = [];
-  state.lbMatches = [];
-  state.lbFileName = "";
-  state.lbImportedAt = null;
+function clearLbDataset(ds) {
+  const label = ds === "all" ? "all Letterboxd data" : LB_DS_LABELS[ds];
+  if (!confirm(`Clear ${label} from this browser? Your collection is not affected.`)) return;
+  if (ds === "all") {
+    state.lb = { diary: [], watched: [], watchlist: [], ratings: [], reviews: [], favourites: [] };
+    state.lbMeta = {};
+  } else if (ds === "profile") {
+    state.lb.favourites = [];
+    delete state.lbMeta.profile;
+  } else {
+    state.lb[ds] = [];
+    delete state.lbMeta[ds];
+  }
   pendingLb = null;
-  state.lbMessage = "Letterboxd data cleared.";
+  state.lbMessage = ds === "all" ? "All Letterboxd data cleared." : `${label} cleared.`;
   persistLetterboxd();
   renderAll();
-  setTab("stats");
+  renderLbImportState();
+  openSettingsPanelTo("lb-import-settings");
 }
 
 async function looksLikeLetterboxd(file) {
   const name = (file.name || "").toLowerCase();
   if (name.endsWith(".zip")) return true;
-  if (/(letterboxd|diary|ratings|watched)/.test(name) && name.endsWith(".csv")) return true;
+  if (/(letterboxd|diary|ratings|watched|watchlist|reviews|profile)/.test(name) && name.endsWith(".csv")) return true;
   if (name.endsWith(".csv")) {
     try {
       const head = (await file.text()).slice(0, 2000).toLowerCase();
-      return head.includes("letterboxd uri") || head.includes("letterboxd.com/film") || (head.includes(",rewatch,") || head.startsWith("rewatch")) || /^date,name,year/.test(head.trim());
+      return head.includes("letterboxd uri") || head.includes("letterboxd.com/film") || head.includes("favorite films") || head.includes("favourite films") ||
+        (head.includes(",rewatch,") || head.startsWith("rewatch")) || /^date,name,year/.test(head.trim()) || /^date joined,username/.test(head.trim());
     } catch {
       return false;
     }
@@ -881,15 +1369,219 @@ async function looksLikeLetterboxd(file) {
   return false;
 }
 
+/* Single entry point for every import file (pickers in Settings → Imports
+ * and drag-and-drop anywhere). Chosen drag-and-drop policy: a drop anywhere
+ * STAGES the file — it navigates to Settings → Imports with the preview
+ * open and imports nothing until the user confirms that preview. Routing
+ * stays content-based (looksLikeLetterboxd), so a diary/ratings file is
+ * never silently treated as a collection and vice versa. */
 async function routeImportedFile(file) {
-  if (await looksLikeLetterboxd(file)) {
-    setTab("stats");
-    await handleLetterboxdFile(file);
-  } else {
-    setTab("library");
-    await handleImportFile(file);
-    $("#import-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  const name = (file.name || "").toLowerCase();
+  if (name.endsWith(".json")) {
+    openSettingsPanelTo("share-import-settings");
+    setShareStatus(`“${file.name}” was dropped here — nothing was imported by the drop itself. Choose it once more with “Open a shared collection…” and it opens as a read-only guest view.`);
+    return;
   }
+  if (await looksLikeLetterboxd(file)) {
+    openSettingsPanelTo("lb-import-settings");
+    await handleLetterboxdFile(file);
+    openSettingsPanelTo("lb-import-settings");
+  } else {
+    openSettingsPanelTo("collection-import-settings");
+    await handleImportFile(file);
+    openSettingsPanelTo("collection-import-settings");
+  }
+}
+
+/* ---------------- multi-file batch import ----------------
+ * Selecting or dropping several files at once (from any Settings picker or
+ * anywhere on the page) stages ONE batch here at the top of Settings →
+ * Imports. Each file is routed by content — collection CSV/XLSX, a
+ * Letterboxd dataset CSV, a Letterboxd export .zip (expanded to its
+ * datasets, exactly like selecting those CSVs together), or a shared .json
+ * — and listed with its detected type, row counts, matched counts and
+ * warnings. A malformed or unknown file is listed with its reason and
+ * skipped without blocking the others; any file can be deselected. One
+ * "Import selected" action applies everything selected and reports a
+ * single combined summary. Single-file picks/drops keep the existing
+ * per-type previews above. */
+
+async function stageBatchFiles(files) {
+  const items = [];
+  for (const file of files) {
+    const item = { file, fileName: file.name || "file", kind: "unknown", datasets: null, result: null, error: "", isZip: false };
+    const name = (file.name || "").toLowerCase();
+    try {
+      if (name.endsWith(".json")) {
+        item.kind = "share";
+      } else if (name.endsWith(".zip") || /zip/i.test(file.type || "")) {
+        item.kind = "letterboxd";
+        item.isZip = true;
+        const parsed = await parseLetterboxdZip(await file.arrayBuffer());
+        item.datasets = parsed.datasets || {};
+        if (!Object.keys(item.datasets).length) throw new Error("No recognised Letterboxd CSVs (diary / watched / watchlist / ratings / reviews / profile) inside this zip.");
+      } else if (/\.(csv|tsv|txt|xlsx|xls)$/i.test(name) || /csv|spreadsheet|excel|text\/plain/i.test(file.type || "")) {
+        if (await looksLikeLetterboxd(file)) {
+          item.kind = "letterboxd";
+          const parsed = await parseLetterboxdFile(file);
+          parsed.fileName = file.name || parsed.fileName;
+          item.datasets = { [parsed.dataset || "diary"]: parsed };
+        } else {
+          item.kind = "collection";
+          item.result = (await parseImportFile(file)).result;
+        }
+      } else {
+        item.error = "Unrecognised file type — expected a collection .csv/.xlsx, a Letterboxd .csv or export .zip, or a shared collection .json.";
+      }
+    } catch (e) {
+      item.error = e?.message || String(e);
+    }
+    items.push(item);
+  }
+  pendingBatch = { items };
+  openSettingsPanelTo("imports-settings");
+  renderBatchPreview();
+}
+
+function batchDatasetDetail(ds, p, merged) {
+  if (ds === "profile") {
+    const favs = p.favourites || [];
+    const resolved = resolveProfileFavourites(favs, merged).filter((f) => f.resolved).length;
+    const matched = computeUnifiedLetterboxdStats(merged, state.entries).favouritesMatchedIds.length;
+    return `${favs.length} favourite link(s) · ${resolved} also appear in watched/ratings/reviews/diary (this batch or already imported) · ${matched} matched to your collection`;
+  }
+  const records = p.records || [];
+  const matched = matchWatches(records, state.entries).filter((m) => m.entryId).length;
+  return `${records.length} row(s)${p.skipped ? `, ${p.skipped} skipped without a title` : ""} · matched to your collection: ${matched} · not in collection: ${records.length - matched}`;
+}
+
+function renderBatchPreview() {
+  const box = $("#batch-preview");
+  if (!box) return;
+  if (!pendingBatch) { box.hidden = true; box.innerHTML = ""; return; }
+  const items = pendingBatch.items;
+  // Would-be merged Letterboxd datasets (existing + this batch), so profile
+  // favourites resolve against a watched/ratings file in the same batch.
+  const merged = { ...state.lb };
+  for (const it of items) {
+    if (it.kind !== "letterboxd" || !it.datasets) continue;
+    for (const ds of Object.keys(it.datasets)) {
+      const p = it.datasets[ds];
+      if (ds === "profile") merged.favourites = p.favourites || [];
+      else merged[ds] = p.records || [];
+    }
+  }
+  const claimed = new Set();
+  const rows = items.map((it, i) => {
+    let type = "Unknown — skipped";
+    let detail = "";
+    const warns = [];
+    if (it.error) {
+      detail = `<span class="field-hint">Skipped: ${esc(it.error)}</span>`;
+    } else if (it.kind === "share") {
+      type = "Shared collection (.json)";
+      detail = "Opens as a read-only guest view when imported.";
+    } else if (it.kind === "collection") {
+      type = "Collection (.csv/.xlsx)";
+      const entries = it.result?.entries || [];
+      let matched = 0;
+      for (const e of entries) { const prev = findExistingEntry(e, state.entries, claimed); if (prev) { matched++; claimed.add(prev.id); } }
+      detail = `${entries.length} title row(s)${it.result?.skipped ? `, ${it.result.skipped} skipped without a title` : ""} · ${matched} already in your collection (updated in place) · ${entries.length - matched} new`;
+      if (it.result?.unknownColumns?.length) warns.push(`Unrecognized columns were ignored: ${it.result.unknownColumns.join(", ")}`);
+      for (const w of it.result?.warnings || []) warns.push(w);
+    } else if (it.kind === "letterboxd") {
+      const dsList = Object.keys(it.datasets || {});
+      type = it.isZip ? "Letterboxd export (.zip)" : `Letterboxd — ${dsList.map((ds) => LB_DS_LABELS[ds]?.split(" (")[0] || ds).join(", ")}`;
+      detail = dsList.map((ds) => `${LB_DS_LABELS[ds]?.split(" (")[0] || ds}: ${batchDatasetDetail(ds, it.datasets[ds], merged)}`).join("<br />");
+      for (const ds of dsList) for (const w of it.datasets[ds].warnings || []) warns.push(w);
+    }
+    return `<li>
+      <label class="check"><input type="checkbox" data-batch-index="${i}" checked ${it.error ? "disabled" : ""} /> <strong>${esc(it.fileName)}</strong> — ${esc(type)}</label>
+      <div class="field-hint" style="margin-left:26px">${detail}${warns.length ? `<br />${warns.map((w) => esc(w)).join("<br />")}` : ""}</div>
+    </li>`;
+  });
+  const hasCollection = items.some((it) => it.kind === "collection" && !it.error);
+  const hasProfile = items.some((it) => it.kind === "letterboxd" && it.datasets?.profile && !it.error);
+  const selectable = items.filter((it) => !it.error).length;
+  box.hidden = false;
+  box.innerHTML = `
+    <div style="margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px">
+      <strong>Batch import — ${items.length} file(s)</strong> <span class="field-hint">(each file routed by its contents; untick anything you do not want. Matched counts are previewed against your current collection — a collection file in this same batch can increase them. Unknown or malformed files are skipped without blocking the rest.)</span>
+      <ul style="margin:8px 0;color:var(--muted);font-size:0.9rem">${rows.join("")}</ul>
+      ${hasCollection ? `<div class="import-mode" role="radiogroup" aria-label="Import mode">
+        <label class="check"><input type="radio" name="import-mode" value="replace" checked /> Replace my collection with the collection file(s) <span class="field-hint">(existing titles keep enrichment, notes, favourites and added date; titles absent from the file(s) are removed)</span></label>
+        <label class="check"><input type="radio" name="import-mode" value="add" /> Add to my collection (already-present titles are updated in place)</label>
+      </div>` : ""}
+      ${hasProfile ? `<label class="check"><input type="checkbox" id="lb-profile-replace-favs-batch" /> Replace my Favourites with the matched profile favourites <span class="field-hint">(default off — matched favourites are appended in profile order; existing favourites are kept)</span></label>` : ""}
+      <div class="card-actions" style="margin-top:0;padding-top:0">
+        <button type="button" class="btn btn-sm" data-action="batch-apply">Import selected (${selectable})</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="batch-cancel">Cancel batch</button>
+      </div>
+    </div>`;
+}
+
+function updateBatchApplyLabel() {
+  const btn = document.querySelector('[data-action="batch-apply"]');
+  const box = $("#batch-preview");
+  if (!btn || !box) return;
+  const n = box.querySelectorAll("[data-batch-index]:checked").length;
+  btn.textContent = `Import selected (${n})`;
+}
+
+async function applyBatchImport() {
+  if (!pendingBatch) return;
+  const box = $("#batch-preview");
+  const items = pendingBatch.items;
+  const selected = new Set([...box.querySelectorAll("[data-batch-index]:checked")].map((c) => Number(c.dataset.batchIndex)));
+  const parts = [];
+  // 1) Collection file(s) first, through the same upsert path as single
+  //    imports (mode radios live in this batch preview).
+  const collItems = items.filter((it, i) => selected.has(i) && it.kind === "collection" && !it.error);
+  if (collItems.length) {
+    const names = [...new Set(collItems.flatMap((it) => it.result?.unknownColumns || []))];
+    pendingImport = {
+      fileName: collItems.length === 1 ? collItems[0].fileName : `${collItems.length} collection files`,
+      result: {
+        entries: collItems.flatMap((it) => it.result?.entries || []),
+        mappedColumns: [...new Set(collItems.flatMap((it) => it.result?.mappedColumns || []))],
+        unknownColumns: names,
+        skipped: collItems.reduce((s, it) => s + (it.result?.skipped || 0), 0),
+        warnings: collItems.flatMap((it) => it.result?.warnings || []),
+      },
+    };
+    confirmImport();
+    const collMsg = $("#import-result")?.textContent || "";
+    if (collMsg) parts.push(collMsg);
+  }
+  // 2) Letterboxd datasets (selection order; a later file wins per dataset).
+  const lbDatasets = {};
+  let lbUsed = false;
+  items.forEach((it, i) => {
+    if (!selected.has(i) || it.kind !== "letterboxd" || it.error || !it.datasets) return;
+    lbUsed = true;
+    for (const ds of Object.keys(it.datasets)) lbDatasets[ds] = it.datasets[ds];
+  });
+  if (lbUsed && Object.keys(lbDatasets).length) {
+    pendingLb = { fileName: "batch import", datasets: lbDatasets, zipEntries: null };
+    const msg = applyPendingLb({ profileReplaceFavs: $("#lb-profile-replace-favs-batch")?.checked === true });
+    if (msg) { state.lbMessage = msg; parts.push(msg); }
+  }
+  // 3) A shared .json in the batch opens last, as the guest view.
+  const shareItems = items.filter((it, i) => selected.has(i) && it.kind === "share" && !it.error);
+  if (shareItems.length) {
+    await openShareFile(shareItems[0].file);
+    parts.push(`“${shareItems[0].fileName}” opened as a shared guest collection${shareItems.length > 1 ? ` (${shareItems.length - 1} other shared file(s) in this batch were not opened)` : ""}.`);
+  }
+  const bad = items.filter((it) => it.error);
+  if (bad.length) parts.push(`Skipped ${bad.length} file(s): ${bad.map((it) => `“${it.fileName}” (${it.error})`).join("; ")}.`);
+  const deselected = items.filter((it, i) => !selected.has(i) && !it.error).length;
+  if (deselected > 0) parts.push(`${deselected} file(s) deselected.`);
+  pendingBatch = null;
+  renderBatchPreview();
+  renderAll();
+  renderLbImportState();
+  const out = $("#batch-result");
+  if (out) out.textContent = parts.length ? parts.join(" ") : "Nothing was selected — nothing imported.";
 }
 
 /* ---------------- export ---------------- */
@@ -918,6 +1610,465 @@ function exportCsv() {
 
 /* ---------------- wiring ---------------- */
 
+function closeAddToMenus(except = null) {
+  document.querySelectorAll("[data-addto-menu-for]").forEach((m) => { if (m !== except) m.hidden = true; });
+  document.querySelectorAll('[data-action="addto"]').forEach((b) => { if (b.closest(".addto-wrap")?.querySelector("[data-addto-menu-for]") !== except) b.setAttribute("aria-expanded", "false"); });
+}
+/** Keep "Add to" menus inside the viewport: flip to right-aligned near the right edge. */
+function placeAddToMenu(menu) {
+  menu.style.left = "";
+  menu.style.right = "";
+  const wrap = menu.closest(".addto-wrap");
+  if (!wrap) return;
+  const r = wrap.getBoundingClientRect();
+  if (r.left + 250 > window.innerWidth) {
+    menu.style.left = "auto";
+    menu.style.right = "0";
+  }
+}
+function openAddToMenuFor(entryId) {
+  const menu = document.querySelector(`[data-addto-menu-for="${CSS.escape(entryId)}"]`);
+  if (menu) { closeAddToMenus(menu); placeAddToMenu(menu); menu.hidden = false; menu.closest(".addto-wrap")?.querySelector('[data-action="addto"]')?.setAttribute("aria-expanded", "true"); }
+}
+
+/* ---------------- TMDB enrichment (Settings) ---------------- */
+
+function persistTmdbCache() {
+  saveJSON(STORAGE.tmdbCache, state.tmdbCache);
+}
+
+function tmdbClient() {
+  return createTmdbClient({ token: state.tmdbToken });
+}
+
+function openSettingsPanelTo(blockId) {
+  setTab("settings");
+  refreshTmdbSettings();
+  refreshSharePreview();
+  const block = blockId ? document.getElementById(blockId) : null;
+  block?.scrollIntoView({ block: "start" });
+}
+
+function setTmdbStatus(msg) {
+  const status = $("#tmdb-status");
+  if (status) status.textContent = msg;
+}
+
+/** Input prefill + Enrich button state only. Deliberately never touches the
+ *  status line: a validation result must stay visible until the next action
+ *  (overwriting it here previously hid real 401/network errors behind the
+ *  misleading "No token saved" default). */
+/** Letterboxd year/title per collection entry (from imported datasets) —
+ *  passed to the TMDB matcher as extra signals when the entry itself has
+ *  no film year on file. The disc release date is never used this way. */
+function letterboxdHintsByEntryId(entries = state.entries) {
+  const hints = {};
+  for (const ds of ["diary", "watched", "ratings", "reviews"]) {
+    for (const rec of state.lb?.[ds] || []) {
+      if (rec.year == null) continue;
+      const [m] = matchWatches([rec], entries);
+      if (m?.entryId && !hints[m.entryId]) hints[m.entryId] = { year: rec.year, title: rec.title || "" };
+    }
+  }
+  return hints;
+}
+
+const TMDB_REASON_LABELS = {
+  "no-candidates": "TMDB found no title like this",
+  "title-mismatch": "only dissimilar titles came back",
+  "year-conflict": "candidate years conflict with the known film year",
+  "ambiguous": "several equally good candidates (see suggestions below)",
+  "rejected": "rejected by you earlier",
+};
+
+function tmdbReasonBreakdown(summary) {
+  const parts = Object.entries(summary.reasons || {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${n} ${TMDB_REASON_LABELS[k] || k}`);
+  return parts.length ? ` Reasons: ${parts.join("; ")}.` : "";
+}
+
+function refreshTmdbSettings() {
+  const input = $("#tmdb-token-input");
+  if (input && document.activeElement !== input) input.value = state.tmdbToken || "";
+  const enrichBtn = $("#tmdb-enrich-btn");
+  if (enrichBtn) enrichBtn.disabled = !state.tmdbToken || !!tmdbCancelFlag;
+  renderTmdbSuggestions();
+}
+
+/** Pending scored-match suggestions (medium tier): confirm applies the
+ *  match as a user decision; reject remembers "never this one". */
+function pendingTmdbSuggestions() {
+  const out = [];
+  for (const [key, rec] of Object.entries(state.tmdbCache?.bySearch || {})) {
+    if (rec?.suggestion && rec.suggestion.tmdbId != null) {
+      const entry = state.entries.find((e) => movieSearchKey(e) === key);
+      out.push({ key, entry, suggestion: rec.suggestion });
+    }
+  }
+  return out;
+}
+
+function renderTmdbSuggestions() {
+  const host = $("#tmdb-suggestions");
+  if (!host) return;
+  const pending = pendingTmdbSuggestions();
+  if (!pending.length) { host.innerHTML = ""; return; }
+  host.innerHTML = `<div class="notice-warn" role="group" aria-label="TMDB match suggestions">
+    <strong>${pending.length} TMDB match suggestion(s) awaiting your decision</strong> <span class="field-hint">(scored on title + film year + runtime + director + genres; nothing was applied yet)</span>
+    <div class="settings-row" style="margin-top:6px">
+      <button type="button" class="btn btn-sm" data-action="tmdb-confirm-all-suggestions">Confirm all ${pending.length}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="tmdb-reject-all-suggestions">Reject all</button>
+    </div>
+    ${pending.map(({ key, entry, suggestion: s }) => `<div class="suggestion-row" style="display:flex;gap:10px;align-items:center;margin-top:8px">
+      ${s.posterUrl ? `<img class="poster-thumb" src="${esc(s.posterUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}
+      <div style="flex:1">
+        <strong>${esc(entry?.title || key)}</strong> → “${esc(s.title)}”${s.year ? ` (${s.year})` : ""} · score ${s.score}/100${s.runnerUp ? ` · runner-up “${esc(s.runnerUp.title)}” ${s.runnerUp.score}` : ""}
+        <div class="field-hint">Signals: ${esc((s.signalsUsed || []).join(" + ") || "title")}${s.reasons?.length ? ` · ${esc(s.reasons.join("; "))}` : ""}</div>
+      </div>
+      <button type="button" class="btn btn-sm" data-action="tmdb-confirm-suggestion" data-key="${esc(key)}" data-tmdb-id="${s.tmdbId}">Confirm match</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="tmdb-reject-suggestion" data-key="${esc(key)}" data-tmdb-id="${s.tmdbId}">Reject</button>
+    </div>`).join("")}
+  </div>`;
+}
+
+async function confirmTmdbSuggestion(key, tmdbId) {
+  const status = $("#tmdb-status");
+  const entry = state.entries.find((e) => movieSearchKey(e) === key);
+  if (!entry || !state.tmdbToken) { if (status) status.textContent = "Save a TMDB token first, then confirm the match."; return; }
+  const suggestion = state.tmdbCache.bySearch[key]?.suggestion;
+  try {
+    const r = await enrichEntry({ ...entry, tmdbId: Number(tmdbId) }, tmdbClient(), state.tmdbCache);
+    const updated = { ...r.entry, matchSource: "user-confirmed-suggestion", matchConfidence: "confirmed", matchSignals: suggestion?.signalsUsed?.length ? suggestion.signalsUsed : ["tmdbId"] };
+    state.entries = state.entries.map((e) => (e.id === entry.id ? updated : e));
+    state.tmdbCache.bySearch[key] = { tmdbId: Number(tmdbId), decided: "confirmed", suggestion: null, signalsUsed: updated.matchSignals, fetchedAt: new Date().toISOString() };
+    persistTmdbCache();
+    persistCollection();
+    renderAll();
+    refreshTmdbSettings();
+    setTmdbStatus(`Confirmed: “${updated.title}” matched to TMDB #${tmdbId}. Your decision is remembered and wins over future auto-matching.`);
+  } catch (e) {
+    if (status) status.textContent = `Could not confirm that match: ${e.message}`;
+  }
+}
+
+async function confirmAllTmdbSuggestions() {
+  const pending = pendingTmdbSuggestions();
+  let ok = 0;
+  for (const { key, suggestion } of pending) {
+    const before = state.tmdbCache.bySearch[key]?.decided;
+    await confirmTmdbSuggestion(key, suggestion.tmdbId);
+    if (state.tmdbCache.bySearch[key]?.decided === "confirmed" && before !== "confirmed") ok++;
+  }
+  setTmdbStatus(`Confirmed ${ok} of ${pending.length} suggestion(s). Decisions are remembered and win over future auto-matching.`);
+}
+
+function rejectAllTmdbSuggestions() {
+  const pending = pendingTmdbSuggestions();
+  for (const { key, suggestion } of pending) rejectTmdbSuggestion(key, suggestion.tmdbId);
+  setTmdbStatus(`Rejected ${pending.length} suggestion(s) — those titles will not be asked again (clearing the TMDB cache resets decisions).`);
+}
+
+function rejectTmdbSuggestion(key, tmdbId) {
+  const rec = state.tmdbCache.bySearch[key];
+  state.tmdbCache.bySearch[key] = { ...(rec || {}), tmdbId: null, suggestion: null, decided: "rejected", rejectedTmdbId: Number(tmdbId) || null, fetchedAt: new Date().toISOString() };
+  persistTmdbCache();
+  renderAll();
+  refreshTmdbSettings();
+  setTmdbStatus("Suggestion rejected — this title will not be asked again (clearing the TMDB cache resets decisions). The entry itself is unchanged.");
+}
+
+function defaultTmdbStatus() {
+  setTmdbStatus(state.tmdbToken
+    ? "Token saved in this browser only. Enrichment is ready."
+    : "No token saved — enrichment is unavailable, everything else works as before.");
+}
+
+async function saveTmdbToken() {
+  const input = $("#tmdb-token-input");
+  const token = normalizeTmdbToken(input?.value);
+  if (!token) {
+    setTmdbStatus("Paste your TMDB credential first — Read Access Token (eyJ…) or API Key (32 chars) from themoviedb.org → Settings → API. Nothing was saved.");
+    return;
+  }
+  if (token.length < 10) {
+    setTmdbStatus("That looks too short to be a TMDB credential — copy the full Read Access Token (eyJ…) or the 32-character API Key (v3) from themoviedb.org → Settings → API (check nothing was cut off when pasting). Nothing was saved.");
+    return;
+  }
+  // Persist first, then validate: a credential TMDB rejects stays saved but
+  // clearly marked invalid — never silently dropped back to "No token saved".
+  state.tmdbToken = token;
+  saveJSON(STORAGE.tmdbToken, token);
+  const formatLabel = detectTokenFormat(token) === "v3-api-key" ? "v3 API Key" : "v4 Read Access Token";
+  setTmdbStatus(`Validating with TMDB (${formatLabel})…`);
+  try {
+    await createTmdbClient({ token }).validateToken();
+    setTmdbStatus(`Token validated and saved locally (${formatLabel}) — only in this browser, sent only to api.themoviedb.org.`);
+  } catch (e) {
+    console.warn("[tmdb] credential validation failed:", e);
+    setTmdbStatus(`Saved locally, but validation failed: ${e.message} Enrichment will fail until a valid credential is saved — fix it above or use Clear token.`);
+  }
+  refreshTmdbSettings();
+}
+
+function clearTmdbToken() {
+  state.tmdbToken = "";
+  try { localStorage.removeItem(STORAGE.tmdbToken); } catch { /* ignore */ }
+  const input = $("#tmdb-token-input");
+  if (input) input.value = "";
+  setTmdbStatus("Token removed from this browser.");
+  refreshTmdbSettings();
+}
+
+async function runTmdbEnrichment() {
+  const status = $("#tmdb-status");
+  const progress = $("#tmdb-progress");
+  const enrichBtn = $("#tmdb-enrich-btn");
+  const cancelBtn = $("#tmdb-cancel-btn");
+  if (!state.tmdbToken) {
+    if (status) status.textContent = "Add and validate your TMDB token above first — enrichment needs your own free key.";
+    $("#tmdb-token-input")?.focus();
+    return;
+  }
+  if (state.guest) {
+    if (status) status.textContent = "You are viewing a shared collection — go back to your own collection to enrich it.";
+    return;
+  }
+  tmdbCancelFlag = { cancelled: false };
+  if (enrichBtn) enrichBtn.disabled = true;
+  if (cancelBtn) cancelBtn.hidden = false;
+  if (progress) progress.hidden = false;
+  try {
+    const { entries, summary } = await enrichCollection(state.entries, tmdbClient(), state.tmdbCache, {
+      onProgress: ({ index, total, title }) => {
+        if (progress) progress.textContent = `Enriching ${index} / ${total} — ${title}`;
+      },
+      shouldCancel: () => tmdbCancelFlag?.cancelled === true,
+      onCache: () => persistTmdbCache(),
+      hintsById: letterboxdHintsByEntryId(),
+    });
+    state.entries = entries;
+    persistTmdbCache();
+    persistCollection();
+    renderAll();
+    if (summary.authError) {
+      if (status) status.textContent = `Stopped: ${summary.authError} Progress so far was kept.`;
+    } else if (summary.cancelled) {
+      if (status) status.textContent = `Enrichment stopped — ${summary.processed} title(s) processed and kept. Re-run any time; cached titles are not refetched.`;
+    } else {
+      if (status) status.textContent = `Done: ${summary.matched} newly matched, ${summary.cached} served from cache${summary.suggested ? `, ${summary.suggested} new suggestion(s) below for your review` : ""}, ${summary.unmatched} without a confident TMDB match (left unchanged)${summary.errors ? `, ${summary.errors} error(s)` : ""}.${tmdbReasonBreakdown(summary)}`;
+    }
+    if (progress) progress.textContent = `${progress.textContent || ""} — finished.`;
+  } finally {
+    tmdbCancelFlag = null;
+    if (enrichBtn) enrichBtn.disabled = false;
+    if (cancelBtn) cancelBtn.hidden = true;
+    refreshTmdbSettings();
+  }
+}
+
+/** Per-title enrichment from the edit dialog: fills only empty form fields. */
+async function fetchTmdbForFormTitle() {
+  const form = entryForm();
+  const status = $("#tmdb-one-status");
+  const setStatus = (t) => { if (status) status.textContent = t; };
+  if (!state.tmdbToken) {
+    setStatus("Add your TMDB token in Settings first (Settings tab → TMDB enrichment), then try again — or just Save with a TMDB ID typed in.");
+    return;
+  }
+  const get = (n) => String(form.elements.namedItem(n)?.value ?? "").trim();
+  const manualId = get("tmdbId") ? Number(get("tmdbId")) : null;
+  const entryLike = {
+    title: get("title"),
+    filmTitle: get("title"),
+    year: get("year") ? Number(get("year")) : null,
+    tmdbId: manualId,
+    discs: { bluray: Number(get("blurayDiscs")) || 0, dvd: Number(get("dvdDiscs")) || 0 },
+    cover: "", genres: [], runtime: null, director: "", rating: null,
+  };
+  if (!entryLike.title) {
+    setStatus("Give the title a name first.");
+    return;
+  }
+  setStatus("Asking TMDB…");
+  try {
+    const formId = entryLike.id || "_form-title";
+    const hint = letterboxdHintsByEntryId([{ ...entryLike, id: formId }])[formId] || null;
+    const r = await enrichEntry(entryLike, tmdbClient(), state.tmdbCache, { hint });
+    persistTmdbCache();
+    if (!r.matched) {
+      setStatus("No confident TMDB match for this title — nothing was filled in. You can type a TMDB ID by hand above.");
+      return;
+    }
+    const e = r.entry;
+    const fill = (name, value) => {
+      const el = form.elements.namedItem(name);
+      if (el && !String(el.value ?? "").trim() && value != null && value !== "") el.value = value;
+    };
+    fill("cover", e.cover);
+    fill("genre", (e.genres || []).join(", "));
+    fill("director", e.director);
+    fill("runtime", e.runtime);
+    fill("rating", e.rating);
+    fill("year", e.year);
+    if (e.tmdbId && !get("tmdbId")) form.elements.namedItem("tmdbId").value = e.tmdbId;
+    setStatus(`Matched on TMDB (${e.matchSource || "tmdb"}${e.matchConfidence ? ", " + e.matchConfidence : ""}). Empty fields were filled — press Save title to keep them.`);
+  } catch (err) {
+    setStatus(err instanceof TmdbAuthError ? err.message : `TMDB lookup failed: ${err.message}`);
+  }
+}
+
+/* ---------------- Share editions (Settings + Home) ---------------- */
+
+function refreshSharePreview() {
+  const pricesToggle = $("#share-include-prices");
+  const notesToggle = $("#share-include-notes");
+  const lbToggle = $("#share-include-letterboxd");
+  if (!pricesToggle || !notesToggle || !lbToggle) return;
+  pricesToggle.disabled = !state.showPrices;
+  if (!state.showPrices) pricesToggle.checked = false;
+  const pn = $("#share-prices-note");
+  if (pn) {
+    pn.textContent = state.showPrices
+      ? "Default off. Only tick to put purchase prices in the share file."
+      : "Locked off while “Show prices” above is off — turn it on there to ever include prices.";
+  }
+  const hasLb = lbAnyData() > 0;
+  lbToggle.disabled = !hasLb;
+  if (!hasLb) lbToggle.checked = false;
+  const ln = $("#share-lb-note");
+  if (ln) {
+    ln.textContent = hasLb
+      ? "Aggregates only — your raw watch log is never exported."
+      : "No Letterboxd data imported yet — import in Stats to enable.";
+  }
+  const preview = $("#share-preview");
+  if (preview) {
+    preview.textContent = `Friends will see: ${state.entries.length} titles · ${state.favouriteIds.length} favourites · ${state.categories.length} categories · prices ${pricesToggle.checked && state.showPrices ? "INCLUDED" : "excluded"} · personal notes & comments ${notesToggle.checked ? "included" : "excluded"} · Letterboxd summary ${hasLb && lbToggle.checked ? "included" : "excluded"}.`;
+  }
+}
+
+function downloadShareEdition() {
+  const status = $("#share-status");
+  const includePrices = $("#share-include-prices")?.checked === true && state.showPrices === true;
+  const includeNotes = $("#share-include-notes")?.checked === true;
+  const includeLb = $("#share-include-letterboxd")?.checked === true && lbAnyData() > 0;
+  const snapshot = buildShareSnapshot(
+    {
+      entries: state.entries, favouriteIds: state.favouriteIds, categories: state.categories,
+      categoryMembers: state.categoryMembers, homeSections: state.homeSections, statVis: state.statVis,
+      profile: state.profile, currency: state.currency, showPrices: state.showPrices,
+      letterboxdStats: includeLb ? letterboxdStats().stats : null,
+    },
+    { includePrices, includeNotes, includeLetterboxd: includeLb },
+  );
+  const blob = new Blob([JSON.stringify(snapshot, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bluray-collection-share.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  if (status) {
+    status.textContent = `Share file downloaded: ${snapshot.entries.length} titles, prices ${includePrices ? "included" : "excluded (stripped)"}, notes ${includeNotes ? "included" : "excluded"}, Letterboxd summary ${snapshot.letterboxdSummary ? "included" : "excluded"}. Send it to a friend — they open it under Settings → Imports via “Open a shared collection…”.`;
+  }
+}
+
+/* "Open a shared collection…" lives in Settings → Imports; the download
+ * status stays in the Share block below it. Opening reports to both. */
+function setShareStatus(msg) {
+  for (const sel of ["#share-open-status", "#share-status"]) {
+    const el = $(sel);
+    if (el) el.textContent = msg;
+  }
+}
+
+async function openShareFile(file) {
+  try {
+    const text = await file.text();
+    const snapshot = parseShareSnapshot(text);
+    enterGuestView(snapshot);
+    setShareStatus(`Opened shared collection: ${snapshot.entries.length} titles. Use “Back to my collection” (top banner) to return — your own data was not touched.`);
+  } catch (e) {
+    setShareStatus(`Could not open that file: ${e.message}`);
+  }
+}
+
+function enterGuestView(snapshot) {
+  if (state.guest) exitGuestView();
+  state.guest = {
+    entries: state.entries, favouriteIds: state.favouriteIds, categories: state.categories,
+    categoryMembers: state.categoryMembers, homeSections: state.homeSections, statVis: state.statVis,
+    currency: state.currency, profile: state.profile, source: state.source,
+    lbRecords: state.lbRecords, lbFileName: state.lbFileName, lbImportedAt: state.lbImportedAt,
+    lb: state.lb, lbMeta: state.lbMeta,
+  };
+  state.entries = snapshot.entries;
+  state.favouriteIds = snapshot.favouriteIds;
+  state.categories = snapshot.categories;
+  state.categoryMembers = snapshot.categoryMembers;
+  state.homeSections = { ...DEFAULT_HOME_SECTIONS, ...snapshot.homeSections };
+  state.statVis = { ...DEFAULT_STAT_VISIBILITY, ...snapshot.statVis };
+  state.currency = snapshot.currency;
+  state.profile = { ...state.profile, ...snapshot.profile };
+  state.source = "share";
+  state.lb = { diary: [], watched: [], watchlist: [], ratings: [], reviews: [], favourites: [] };
+  state.lbMeta = {};
+  state.lbRecords = [];
+  state.lbFileName = "";
+  state.lbImportedAt = null;
+  state.lbMatches = [];
+  state._lbDerived = null;
+  state.guestLetterboxd = snapshot.letterboxdSummary;
+  const banner = $("#guest-banner");
+  if (banner) banner.hidden = false;
+  setTab("home");
+  renderAll();
+}
+
+function exitGuestView() {
+  const backup = state.guest;
+  if (!backup) return;
+  Object.assign(state, backup);
+  state.guest = null;
+  state.guestLetterboxd = null;
+  syncLbDiaryAlias();
+  state._lbDerived = null;
+  state.lbMatches = state.lbRecords.length ? matchWatches(state.lbRecords, state.entries) : [];
+  const banner = $("#guest-banner");
+  if (banner) banner.hidden = true;
+  renderAll();
+}
+
+function wireTmdbShareSettings() {
+  $("#tmdb-save-btn")?.addEventListener("click", () => { saveTmdbToken(); });
+  $("#tmdb-clear-btn")?.addEventListener("click", clearTmdbToken);
+  $("#tmdb-enrich-btn")?.addEventListener("click", () => { runTmdbEnrichment(); });
+  $("#tmdb-cancel-btn")?.addEventListener("click", () => { if (tmdbCancelFlag) tmdbCancelFlag.cancelled = true; });
+  $("#tmdb-clear-cache-btn")?.addEventListener("click", () => {
+    if (!confirm("Clear the TMDB cache saved in this browser? Enrichment results already in your titles stay, but the NEXT enrichment run will refetch everything from TMDB (this clear is the only thing that forces a refetch — re-running enrichment otherwise only fetches titles with no cache entry yet).")) return;
+    state.tmdbCache = emptyTmdbCache();
+    persistTmdbCache();
+    const s = $("#tmdb-status");
+    if (s) s.textContent = "TMDB cache cleared — the next enrichment run will refetch from TMDB.";
+  });
+  $("#share-download-btn")?.addEventListener("click", downloadShareEdition);
+  $("#share-open-btn")?.addEventListener("click", () => $("#share-file-input")?.click());
+  $("#share-file-input")?.addEventListener("change", (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) openShareFile(file);
+  });
+  for (const sel of ["#share-include-prices", "#share-include-notes", "#share-include-letterboxd"]) {
+    $(sel)?.addEventListener("change", refreshSharePreview);
+  }
+  refreshTmdbSettings();
+  defaultTmdbStatus();
+  refreshSharePreview();
+}
+
 function wire() {
   document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("click", () => setTab(btn.dataset.tab)));
 
@@ -927,12 +2078,8 @@ function wire() {
     renderAll();
   });
 
-  // Settings: currency display (never converts amounts; see formatPrice).
-  $("#settings-btn").addEventListener("click", () => {
-    const panel = $("#settings-panel");
-    panel.hidden = !panel.hidden;
-    $("#settings-btn").setAttribute("aria-expanded", String(!panel.hidden));
-  });
+  // Settings live on their own tab (see setTab); the currency display never
+  // converts amounts (see formatPrice).
   $("#currency-select").addEventListener("change", (event) => {
     state.currency = normalizeCurrency(event.target.value);
     saveJSON(STORAGE.currency, state.currency);
@@ -962,19 +2109,91 @@ function wire() {
   });
 
   // library controls (re-render grid only, preserving focus)
-  for (const sel of ["#filter-query", "#filter-format", "#filter-genre", "#filter-decade", "#filter-studio", "#filter-country", "#filter-favs", "#sort-select"]) {
+  for (const sel of ["#filter-format", "#filter-genre", "#filter-decade", "#filter-studio", "#filter-country", "#filter-favs", "#sort-select"]) {
     $(sel).addEventListener("input", renderLibrary);
     $(sel).addEventListener("change", renderLibrary);
   }
+  // Persist the Library sort (incl. price sorts) like the view mode; the
+  // price fallback to Title happens in refreshSortOptions when prices are
+  // hidden or a guest view is active.
+  const savedSort = loadJSON(STORAGE.sort);
+  if (typeof savedSort === "string" && savedSort) $("#sort-select").value = savedSort;
+  refreshSortOptions();
+  $("#sort-select").addEventListener("change", () => saveJSON(STORAGE.sort, $("#sort-select").value));
+  // Search text: 'input' only. A 'change' listener here is harmful: when any
+  // card button is clicked, the search box blurs, 'change' re-renders the
+  // grid between mousedown and mouseup, and the click never fires.
+  $("#filter-query").addEventListener("input", renderLibrary);
 
   // global click delegation
   document.addEventListener("click", (event) => {
+    if (!event.target.closest(".addto-wrap")) closeAddToMenus();
     const target = event.target.closest("[data-action]");
     if (!target) return;
     const action = target.dataset.action;
     const id = target.dataset.id;
     switch (action) {
       case "star": toggleFavourite(id); break;
+      case "addto": {
+        const wrap = target.closest(".addto-wrap");
+        const menu = wrap?.querySelector("[data-addto-menu-for]");
+        if (menu) {
+          const opening = menu.hidden;
+          closeAddToMenus(opening ? menu : null);
+          if (opening) placeAddToMenu(menu);
+          menu.hidden = !opening;
+          target.setAttribute("aria-expanded", String(opening));
+        }
+        break;
+      }
+      case "cat-create": {
+        const entry = state.entries.find((e) => e.id === id);
+        const input = target.closest(".addto-menu")?.querySelector("[data-new-cat-input]");
+        const result = createCategory(input?.value || "", state.categories);
+        if (result.error) { alert(result.error); break; }
+        state.categories = [...state.categories, result.category];
+        if (entry) state.categoryMembers = toggleMembership(state.categoryMembers, result.category.id, entryKey(entry), true);
+        if (state.homeSections[`cat:${result.category.id}`] === undefined) state.homeSections[`cat:${result.category.id}`] = true;
+        persistCategories(); persistHomeSections();
+        renderAll();
+        requestAnimationFrame(() => openAddToMenuFor(id));
+        break;
+      }
+      case "cat-rename": {
+        const input = document.querySelector(`[data-cat-rename-input="${CSS.escape(id)}"]`);
+        const result = renameCategory(state.categories, id, input?.value || "");
+        if (result.error) { alert(result.error); break; }
+        state.categories = result.categories;
+        persistCategories();
+        renderAll();
+        break;
+      }
+      case "cat-delete": {
+        const cat = state.categories.find((c) => c.id === id);
+        if (!cat || !confirm(`Delete category “${cat.name}”? Its titles stay in your collection.`)) break;
+        const result = deleteCategory(state.categories, state.categoryMembers, id);
+        state.categories = result.categories;
+        state.categoryMembers = result.members;
+        delete state.homeSections[`cat:${id}`];
+        persistCategories(); persistHomeSections();
+        renderAll();
+        break;
+      }
+      case "toggle-customize": {
+        const panel = $("#customize-panel");
+        panel.hidden = !panel.hidden;
+        target.setAttribute("aria-expanded", String(!panel.hidden));
+        if (!panel.hidden) renderCustomizePanel();
+        break;
+      }
+      case "stat-vis": {
+        const key = target.dataset.key;
+        state.statVis[key] = !visOn(state.statVis, key);
+        persistStatVis();
+        renderStats();
+        renderHome();
+        break;
+      }
       case "fav-up": moveFavourite(id, -1); break;
       case "fav-down": moveFavourite(id, 1); break;
       case "edit": openEdit(id); break;
@@ -987,9 +2206,32 @@ function wire() {
         renderLibrary();
         break;
       case "export-csv": exportCsv(); break;
-      case "goto-import":
-        setTab("library");
-        $("#import-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      case "open-share":
+        openSettingsPanelTo("share-settings");
+        break;
+      case "open-tmdb":
+        openSettingsPanelTo("tmdb-settings");
+        break;
+      case "exit-guest":
+        exitGuestView();
+        break;
+      case "tmdb-fetch-one":
+        fetchTmdbForFormTitle();
+        break;
+      case "tmdb-confirm-suggestion":
+        confirmTmdbSuggestion(target.dataset.key, target.dataset.tmdbId);
+        break;
+      case "tmdb-reject-suggestion":
+        rejectTmdbSuggestion(target.dataset.key, target.dataset.tmdbId);
+        break;
+      case "tmdb-confirm-all-suggestions":
+        confirmAllTmdbSuggestions();
+        break;
+      case "tmdb-reject-all-suggestions":
+        rejectAllTmdbSuggestions();
+        break;
+      case "goto-imports":
+        openSettingsPanelTo(target.dataset.target || "imports-settings");
         break;
       case "goto-library":
         setTab("library");
@@ -1028,12 +2270,19 @@ function wire() {
       case "confirm-import": confirmImport(); break;
       case "lb-browse": document.querySelector("#lb-file-input")?.click(); break;
       case "confirm-lb": confirmLetterboxdImport(); break;
+      case "batch-apply": applyBatchImport(); break;
+      case "batch-cancel":
+        pendingBatch = null;
+        renderBatchPreview();
+        $("#batch-result").textContent = "Batch import cancelled — nothing was changed.";
+        break;
       case "cancel-lb":
         pendingLb = null;
         state.lbMessage = "Letterboxd import cancelled — nothing was changed.";
-        renderStats();
+        renderLbImportState();
         break;
-      case "clear-letterboxd": clearLetterboxd(); break;
+      case "clear-lb-dataset": clearLbDataset(target.dataset.dataset); break;
+      case "clear-lb-all": clearLbDataset("all"); break;
       case "cancel-import":
         pendingImport = null;
         panelHidePreview();
@@ -1053,22 +2302,58 @@ function wire() {
     }
   });
   fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0];
+    const files = [...(fileInput.files || [])];
     fileInput.value = "";
-    if (file) routeImportedFile(file);
+    if (files.length === 1) routeImportedFile(files[0]);
+    else if (files.length > 1) stageBatchFiles(files);
   });
-  // Letterboxd file input is rendered dynamically inside Stats — delegate.
+  // Letterboxd/shared file inputs live in Settings → Imports; the delegated
+  // change listener below routes every picked file by content.
   document.addEventListener("change", (event) => {
+    const el = event.target;
+    if (el?.dataset?.homeSection) {
+      state.homeSections[el.dataset.homeSection] = el.checked === true;
+      persistHomeSections();
+      renderHome();
+      return;
+    }
+    if (el?.hasAttribute?.("data-cat-toggle")) {
+      const entry = state.entries.find((e) => e.id === el.dataset.entryId);
+      if (!entry) return;
+      if (el.dataset.catId === "__favourites__") {
+        const has = state.favouriteIds.includes(entry.id);
+        if (el.checked && !has) state.favouriteIds = [...state.favouriteIds, entry.id];
+        if (!el.checked && has) state.favouriteIds = state.favouriteIds.filter((f) => f !== entry.id);
+        persistCollection();
+        document.querySelectorAll(`[data-action="star"][data-id="${CSS.escape(entry.id)}"]`).forEach((b) => b.setAttribute("aria-pressed", String(el.checked)));
+        renderHome();
+      } else {
+        state.categoryMembers = toggleMembership(state.categoryMembers, el.dataset.catId, entryKey(entry), el.checked === true);
+        persistCategories();
+        renderHome();
+      }
+      return;
+    }
+    if (el?.hasAttribute?.("data-batch-index")) { updateBatchApplyLabel(); return; }
     if (event.target?.id !== "lb-file-input") return;
-    const file = event.target.files?.[0];
+    const files = [...(event.target.files || [])];
     event.target.value = "";
-    if (file) handleLetterboxdFile(file);
+    if (files.length === 1) routeImportedFile(files[0]);
+    else if (files.length > 1) stageBatchFiles(files);
   });
   document.addEventListener("keydown", (event) => {
     if (event.target?.id === "lb-dropzone" && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       document.querySelector("#lb-file-input")?.click();
+      return;
     }
+    // "Add to" menu: Enter in the new-category input creates it; Escape closes menus.
+    if (event.target?.hasAttribute?.("data-new-cat-input") && event.key === "Enter") {
+      event.preventDefault();
+      event.target.closest(".addto-menu")?.querySelector('[data-action="cat-create"]')?.click();
+      return;
+    }
+    if (event.key === "Escape") closeAddToMenus();
   });
   const overlay = $("#drag-overlay");
   let dragDepth = 0;
@@ -1087,11 +2372,13 @@ function wire() {
     e.preventDefault();
     dragDepth = 0;
     overlay.hidden = true;
-    const file = e.dataTransfer?.files?.[0];
-    if (!file) return;
-    await routeImportedFile(file);
+    const files = [...(e.dataTransfer?.files || [])];
+    if (!files.length) return;
+    if (files.length === 1) await routeImportedFile(files[0]);
+    else await stageBatchFiles(files);
   });
 
+  wireTmdbShareSettings();
   entryForm().addEventListener("submit", saveEntryFromForm);
 }
 

@@ -1,14 +1,15 @@
 # Blu-ray collection web app
 
-A client-side collection explorer with three tabs — **Home** (your favourites),
-**Library** (searchable/filterable collection), and **Stats** — built on top of
-the same blu-ray.com exports the `br2lb` pipeline in this repo consumes.
+A client-side collection explorer with four tabs — **Home** (your favourites),
+**Library** (searchable/filterable collection), **Stats**, and **Settings** —
+built on top of the same blu-ray.com exports the `br2lb` pipeline in this repo
+consumes.
 
 Everything lives in the browser (`localStorage`). There is no server and no
 account. Purchase prices are **hidden by default everywhere** (Home, Library,
 Stats, exports) behind the “Show prices” switch in Settings; when shown they
 are summed as plain numbers with currencies disregarded. The demo seed ships
-with all prices stripped. **Settings** (gear button in the header) lets you pick
+with all prices stripped. The **Settings tab** lets you pick
 the display currency (SEK default, plus EUR, USD, GBP, DKK, NOK, CHF, JPY, AUD,
 CAD; persisted in localStorage): amounts are formatted with
 `Intl.NumberFormat` in that currency, but never converted — any currency in an
@@ -29,8 +30,11 @@ npm run preview  # serve the build on 127.0.0.1:4317
 
 1. On blu-ray.com open **Collection → Export → Export as CSV instead** and save
    the file — any filename is fine.
-2. In the app, go to **Library → Import your collection**, pick the file or
-   drag & drop it anywhere on the page. `.xlsx` spreadsheets work too.
+2. In the app, go to **Settings → Imports → Your collection** (Library's
+   **Import…** button takes you there), pick the file or drag & drop it
+   anywhere on the page — a drop stages the file and opens its preview
+   under Settings → Imports, importing nothing until you confirm.
+   `.xlsx` spreadsheets work too.
 3. Check the preview summary (titles parsed, rows skipped, unrecognized
    columns ignored, missing core columns), choose **Replace** or **Add**, and
    confirm. That’s it — your file replaces the demo.
@@ -59,7 +63,7 @@ blu-ray.com bug where the header omits `ASIN` but data rows contain it after
 | Runtime | Runtime, Running time, Duration |
 | Format | Format, Media type |
 | Cover | Cover URL, Poster, Image |
-| Price | Price, Purchase price, Paid |
+| Price | Price, Purchase price, Paid, Pris — any currency symbol/code (£, €, $, SEK, kr…) is stripped and only the number kept, never converted |
 | Rating | Rating, My rating, IMDb rating (0–10 is halved to 0–5) |
 | EAN / UPC / ASIN | EAN/Barcode, UPC, ASIN |
 | Casing, Slipcover, Blu-ray/DVD discs, Digital copy, Date added, Watched, Comment, Retailer | same-named columns |
@@ -71,6 +75,10 @@ Blu-ray — mirroring `src/br2lb/titles.py`.
 
 **Export:** Library → “Export collection as CSV”. Prices are left out entirely
 unless you tick “Include purchase prices in export” for that download.
+**Add mode** updates titles that are already present from the file's data
+(purchase prices included) instead of skipping those rows; a title keeps its
+original added date unless the file has a Date added for it, and blanks in the
+file never erase data already in the app.
 
 ## “Last added” ordering rule
 
@@ -85,19 +93,78 @@ never by disc release date:
 
 A separate **“Newest disc releases”** group on Home ranks by disc Release date, so the two can’t be confused.
 
-## Letterboxd diary import
+## Imports (all on the Settings page)
 
-In **Stats → Letterboxd** you can import a Letterboxd `diary.csv` / `ratings.csv`
-(or the official export `.zip`, from which `diary.csv` is read) via picker or
-drag-&-drop. Parsing is entirely local (nothing is uploaded); the raw watch log
-plus computed matches are kept in `localStorage` under `brc.v1.letterboxd`, clearable
-with the **Clear Letterboxd data** button. Matching prefers TMDB id, then normalized
-title + film year (a known different year never matches — remakes stay unmatched
-for the gap list), then Letterboxd URI slug; matches are read-only and never
-overwrite collection fields. Stats shows watches logged, date span, owned watches,
-% of collection watched, most-watched owned titles, average rating given, last
-watched owned title, and a ranked **“Watched often but not in your collection”** gap
-list. A compact version appears on Home once a diary is imported.
+Everything is imported under **Settings → Imports** and nowhere else:
+your collection file, Letterboxd data, and a friend's shared collection.
+Library/Stats carry only an **Import…** navigation button. Files are
+routed by content (never by filename alone), dropped files anywhere stage
+a preview in Settings and import nothing until confirmed, and parsing is
+entirely local. Selecting or dropping **several files at once** — a mix of
+collection and Letterboxd files is fine — opens one **batch preview**
+listing each file's detected type, row counts, matched counts, warnings
+and profile overlaps; untick files to deselect them, malformed/unknown
+files are listed with their reason and skipped without blocking the rest,
+and one action applies everything selected with a single summary. A
+Letterboxd export `.zip` behaves exactly like selecting its CSVs together.
+
+**Re-imports never lose data.** Both Replace and Add modes upsert: a row
+matched to a title you already have merges into it — the file wins only
+where it actually has a value, and blanks/absent columns never erase TMDB
+enrichment (poster, genres, film year, **runtime**, directors, TMDB id),
+personal notes, letterboxd/manual ratings, favourites, category
+memberships, or the original added date. Matching tolerates drift between
+exports (EAN present in one file but not another, "June 6 2022" vs
+"2022-06-06", casing, " 4K" suffixes). If localStorage fills up, a banner
+says so instead of failing silently.
+
+### Library price sorting
+
+When **Show prices** is on (Settings), sortable by **Price · low to high**
+or **high to low** — plain numeric order (currencies disregarded, never
+converted), titles without a price last in both directions, title as
+tiebreak. The options are disabled (with a hint) while prices are hidden
+or in a guest view, and a persisted price sort falls back to Title
+automatically, so ordering never leaks relative prices. The sort persists
+with the Library view.
+
+## Letterboxd import
+
+Under **Settings → Imports → Letterboxd** you can import any combination
+of `diary.csv`, `watched.csv`, `watchlist.csv`, `ratings.csv`,
+`reviews.csv`, `profile.csv`, or the full export `.zip` (each recognised
+by its columns; a misnamed file still lands in the right dataset, and the
+filename breaks ties where headers are identical). Saving replaces only
+the datasets in that import; each dataset can be cleared separately. Only
+profile.csv's Favorite Films links are read from that file. Matching
+prefers TMDB id, then normalized title + film year (a known different year
+never matches — remakes stay in the gap list), then Letterboxd URI/slug;
+trailing format tokens ("4K", "Ultra HD", "(4K)", "Blu-ray") are stripped
+for this film-level matching only — collection identity still distinguishes
+editions by their own identifiers/discs.
+
+**Star ratings update “My rating”.** On import, matched owned titles get
+their personal rating from Letterboxd stars with this precedence: the
+latest dated **diary** rating wins, then **ratings.csv** (latest dated),
+then **reviews.csv**. Unrated entries never clear a rating. Letterboxd
+stars are 0.5–5 and the app's canonical rating scale is already 0–5 in
+0.5 steps, so they map 1:1. Provenance is stored per title
+(`ratingSource`: `letterboxd` | `manual` | `csv-import`, plus date);
+cards show "(from Letterboxd)" next to the stars. A **manual** rating
+edit wins over collection CSVs and stands until the next Letterboxd
+import refreshes it; a collection CSV rating only lands on titles with
+no letterboxd/manual rating. Clearing a Letterboxd dataset does not
+revert ratings already copied.
+
+Stats → Letterboxd shows per-dataset results (watches, owned vs not-owned
+watchlist, favourites owned/not-owned, ratings distribution, reviews)
+recomputed whenever the collection changes — buying a watchlisted title
+flips it to owned automatically. The privacy disclaimer about Letterboxd
+data lives **only** in that Stats section; Home shows the summary stats
+(without disclaimer text) subject to the section/stat toggles. Shares
+carry Letterboxd aggregates only when opted in (never raw logs or review
+text); “My rating” itself is personal taste data and travels with the
+title's rating in share snapshots like any other rating.
 
 Favourites start **empty** — no titles are ever auto-selected (including on demo
 reset); star anything yourself. Home’s suggestion groups (incl. the prominent
@@ -109,8 +176,142 @@ reset); star anything yourself. Home’s suggestion groups (incl. the prominent
 `tools/build_seed.py` (repo root): prices dropped, then film year/genre/
 runtime/director enriched from the repo’s TMDb cache for single-film discs
 only (box sets are left blank rather than guessed; disc release dates are kept
-separate from film years). Regenerate with:
+separate from film years). Covers are baked only from honest sources, in
+priority order: a cover/poster URL column on the export row, then a cached
+movie's `poster_path`, then a cached TMDB collection's `poster_path` (image
+URL `https://image.tmdb.org/t/p/w500<poster_path>`). The repo cache currently
+stores no poster paths, so seeded covers start empty until the cache records
+them — runtime TMDB enrichment (below) can fill them in the browser instead.
+Regenerate with:
 
 ```bash
 python3 tools/build_seed.py path/to/export.csv
 ```
+
+## TMDB enrichment (optional, your own credential)
+
+Settings tab → **TMDB enrichment**: paste either credential from
+**themoviedb.org → Settings → API** — the v4 **Read Access Token** (the long
+value starting `eyJ…`, listed under “API Read Access Token”) or the v3
+**API Key** (32 characters, listed under “API Key”). The format is
+auto-detected (v4 sent as `Authorization: Bearer`, v3 as `?api_key=`), paste
+whitespace is trimmed, and saving validates with a cheap authenticated call
+(`/configuration`) that surfaces the real failure (401 invalid credential,
+network unreachable, too short/empty). The credential is stored only in this
+browser (`localStorage` `brc.v1.tmdbToken`), sent only to
+`api.themoviedb.org`, and never appears in exports or share files.
+
+**Enrich collection from TMDB** walks the collection politely — sequential
+requests with ~260 ms pacing, backoff on 429, a Cancel button — and fills
+only missing fields. Results are cached in `localStorage`
+(`brc.v1.tmdbCache`) **after every title** (by TMDB id, by search key incl.
+negatives/suggestions/decisions, by collection, by IMDb id; no TTL), so a
+second run on the same collection makes **zero** TMDB requests and
+re-importing a CSV never loses enrichment (see Imports above). **Clear TMDB
+cache** is the only thing that forces a refetch.
+
+### Exactly what comes from TMDB
+
+| Endpoint | TMDB field | Stored as | Shown as |
+|---|---|---|---|
+| `GET /movie/{id}` | `id` | `entry.tmdbId` | match provenance line on cards |
+| `GET /movie/{id}` | `poster_path` | `entry.cover` (w500 URL) | cover image |
+| `GET /movie/{id}` | `genres[].name` | `entry.genres` | genre chips |
+| `GET /movie/{id}` | `runtime` | `entry.runtime` | runtime |
+| `GET /movie/{id}/credits` | crew with `job == "Director"` (`name`) | `entry.director` (joined ", ") | director line |
+| `GET /movie/{id}` | `release_date` | `entry.year` (**year only**) | film year |
+| `GET /movie/{id}` | `vote_average` | `entry.tmdbVoteAverage` | "TMDB rating: x/10" — **never** My rating |
+| `GET /movie/{id}` | `vote_count` | `entry.tmdbVoteCount` | "(N votes)" next to TMDB rating |
+| `GET /search/collection` / `GET /collection/{id}` | `id`, `name`, `poster_path` | collection cache; `poster_path` → `entry.cover` | box-set cover |
+| `GET /search/movie`, `GET /find/{imdb_id}` | `id`, `title`, `original_title`, `release_date`, `poster_path`, `vote_count`, `popularity` | scoring/suggestion cache only | match source/signals; suggestion thumbnails |
+
+Cached but **not applied to entries** (kept in the by-id cache record
+only): TMDB `title`, `original_title`, `overview`, `belongs_to_collection`
+name/poster. Not used anywhere: cast, backdrop, homepage; popularity is
+used only as a transient ranking tie-break and is never stored. **Hard rule:** TMDB scores never populate the
+personal rating (`entry.rating` / “My rating” comes only from manual
+edits, collection CSV ratings, or Letterboxd stars; `ratingSource` is
+never `"tmdb"`). The demo seed likewise carries no TMDB-derived personal
+ratings (all 169 seeded ratings are empty).
+
+### Matching: scored, three tiers
+
+Candidates are scored on every available signal — normalized title
+(exact 40 / subtitle-or-very-similar 25 / partial 10; edition words and
+trailing format tokens stripped, `original_title` counts as exact),
+film year (exact +25, ±1 +18, 2–5y −5, >5y veto; **entry.year only** —
+the disc release year is never used as the film year, but a Letterboxd
+year/title hint for the title counts when imported), runtime
+(≤2 min +15 … >15 min −10), director (exact +15 / surname +8, credits
+fetched for the top 2 only), genres (+5 each, max +10; details fetched
+for the top 3 only). `vote_count`/`popularity` are tie-breaks only,
+except the **dominance rule** (mirroring the Python `br2lb` matcher):
+inside the exact-title pool, a sole candidate — or one with
+≥ max(50, 10× the runner-up's) votes — auto-matches even on title alone,
+as does an exact title with exact/±1 film year. A stored TMDB id or IMDb
+id (`/find/{external_source=imdb_id}`) bypasses search entirely; UPC/EAN
+are never sent to TMDB (local dedupe only).
+
+Tiers: **auto** (score ≥60 with margin, exact±1yr title, or dominance) is
+applied and cached; **suggestion** (medium) is cached and listed in
+Settings with poster/score/signals for one-click **Confirm/Reject** (bulk
+Confirm all / Reject all too) — decisions persist and win over future
+auto-matching and re-imports; **unmatched** records why (no TMDB title
+found / only dissimilar titles / film-year conflicts), and the enrichment
+summary reports counts **by reason** in plain language so the unmatched
+number is never a mystery. Per-title provenance (`matchSource`,
+`matchConfidence`, `matchSignals`) shows on cards and in the edit dialog;
+a TMDB ID can also be set by hand there. With no credential saved,
+everything works exactly as before.
+
+## Covers
+
+Cards render real cover art when a title has one — lazy-loaded `<img>` with
+the title as alt text and the generated placeholder behind it; a broken URL
+removes the image and falls back to the placeholder (no broken-image icons),
+with a 2:3 slipcover-style crop. Sources, in priority order: an imported
+Cover/Poster URL column, the build-time seed baking above, runtime TMDB
+enrichment, or a Cover URL typed in the edit dialog. Nothing is scraped or
+hotlinked from blu-ray.com.
+
+## Home layout, favourites & categories
+
+Home's **Customize Home** panel (the primary place for this; Settings holds
+global preferences only) toggles each Home section — stat chips, Favourites,
+custom categories, Box sets, Last added, Newest disc releases, other
+suggestion groups, Letterboxd panel — persisted, with defaults showing
+everything currently shown. On the Stats page each stat block/chip likewise
+has a **Show on Home** toggle controlling the matching Home chip (Letterboxd
+stats follow the same pattern). The star on any card is a favourites-only
+quick toggle; **Add to** (on Library/Home cards and in the edit dialog) also
+manages Favourites and your own custom categories — create, rename, delete,
+persisted, with membership keyed by the stable title key so it survives
+re-import; deleting a category never deletes titles. Per-title personal notes
+(“My note: why I bought it / why I like it”) edit from the dialog, show on
+cards when present, persist locally, and round-trip through CSV export as
+the **My note** column — deliberately distinct from blu-ray.com's own
+**Comment** column, which stays `Comment`.
+
+## Share with friends
+
+Settings tab → **Share with friends** (also Home → **Share**): a live preview
+of exactly what friends will see, with toggles for purchase prices (locked
+off unless “Show prices” is on; excluded/stripped by default), personal
+notes & comments (included by default, clearly labelled), and a Letterboxd
+summary (off by default; aggregates only — the raw watch log is never
+exported). **Download share edition (.json)** writes a self-contained
+snapshot (`kind: "bluray-share"`, `version: 1`): owner profile, titles with
+enrichment already merged in (friends need no TMDB key and the app makes no
+TMDB fetches), favourites order, custom categories + memberships, Home
+section/stat visibility, and the currency display setting. The TMDB token is
+never in a share file.
+
+A friend opens the file via **Settings → Imports → Open a shared
+collection…** for a read-only guest view (banner: “Back to my collection”)
+that never overwrites their own
+local collection. Or the owner drops the file in as `app/src/share.json`
+before publishing: the hosted app then boots straight into the shared
+collection (fallback chain: your saved collection → `share.json` → demo
+seed), so friends opening the published link see the owner's collection, not
+the demo. Whether the published app is private, team-only, or public is
+still the owner's choice in the publish dialog — unchanged.

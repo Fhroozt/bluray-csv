@@ -4,6 +4,39 @@ import { addedTimeMs, parseDateMs } from "./model.js";
 
 export { addedTimeMs };
 
+/** Home sections shown by default (= the original layout). All configurable/toggleable. */
+export const DEFAULT_HOME_SECTIONS = {
+  statChips: true,
+  favourites: true,
+  letterboxd: true,
+  boxSets: true,
+  byRating: true,
+  oldest: true,
+  longest: true,
+  lastAdded: true,
+  recentReleases: true,
+};
+
+/** Stats shown on Home by default. Toggled per-stat from the Stats page. */
+export const DEFAULT_STAT_VISIBILITY = {
+  titles: true,
+  formats: true,
+  yearSpan: true,
+  runtime: true,
+  studios: true,
+  countries: true,
+  topGenre: true,
+  favourites: true,
+  lbWatches: true,
+  lbOwned: true,
+  lbLast: true,
+  lbGap: true,
+};
+
+export function visOn(map, key) {
+  return map?.[key] !== false;
+}
+
 export function decadeOf(year) {
   if (!year || year < 1900) return null;
   return Math.floor(year / 10) * 10;
@@ -163,7 +196,7 @@ export function filterOptions(entries) {
   };
 }
 
-export function filterEntries(entries, { query = "", format = "", genre = "", decade = "", studio = "", country = "", favouritesOnly = false, favouriteIds = [], sort = "title" } = {}) {
+export function filterEntries(entries, { query = "", format = "", genre = "", decade = "", studio = "", country = "", favouritesOnly = false, favouriteIds = [], sort = "title", allowPriceSort = false } = {}) {
   const fav = new Set(favouriteIds);
   const q = query.trim().toLowerCase();
   const result = entries.filter((e) => {
@@ -187,6 +220,26 @@ export function filterEntries(entries, { query = "", format = "", genre = "", de
     case "runtime-desc": result.sort((a, b) => (b.runtime || 0) - (a.runtime || 0) || byTitle(a, b)); break;
     case "discs-desc": result.sort((a, b) => discTotal(b) - discTotal(a) || byTitle(a, b)); break;
     case "rating-desc": result.sort((a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b)); break;
+    // Price sorts are opt-in at the call site (Show prices on, owner view):
+    // numeric order only, currencies disregarded, titles without a price
+    // always last in BOTH directions, title as the tiebreak. Without
+    // allowPriceSort they fall back to title order so ordering can never
+    // leak relative prices while prices are hidden/shared.
+    case "price-asc":
+    case "price-desc": {
+      if (!allowPriceSort) { result.sort(byTitle); break; }
+      const dir = sort === "price-asc" ? 1 : -1;
+      const byPrice = (a, b) => {
+        const ha = a.price != null && Number.isFinite(a.price);
+        const hb = b.price != null && Number.isFinite(b.price);
+        if (!ha && !hb) return byTitle(a, b);
+        if (!ha) return 1;
+        if (!hb) return -1;
+        return dir * (a.price - b.price) || byTitle(a, b);
+      };
+      result.sort(byPrice);
+      break;
+    }
     case "title-desc": result.sort((a, b) => byTitle(b, a)); break;
     default: result.sort(byTitle);
   }

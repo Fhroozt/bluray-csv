@@ -167,7 +167,7 @@ export function entriesToCsv(entries, { includePrices = false } = {}) {
     "Title", "Studio", "Country code", "Format", "Year", "Release date",
     "Genre", "Director", "Runtime", "Rating", "Cover URL", "Casing", "Slipcover",
     "Blu-ray discs", "DVD discs", "Digital copy", "Date added", "Watched",
-    "Comment", "EAN", "UPC", "ASIN",
+    "Comment", "My note", "EAN", "UPC", "ASIN",
   ];
   if (includePrices) columns.push("Price", "Price comment", "Retailer");
   const lines = [columns.join(",")];
@@ -192,6 +192,7 @@ export function entriesToCsv(entries, { includePrices = false } = {}) {
       escapeCsvCell(e.dateAdded),
       escapeCsvCell(e.watched ? 1 : 0),
       escapeCsvCell(e.comment),
+      escapeCsvCell(e.personalNote),
       escapeCsvCell(e.ean),
       escapeCsvCell(e.upc),
       escapeCsvCell(e.asin),

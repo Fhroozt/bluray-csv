@@ -14,7 +14,7 @@ const ALIASES = {
   runtime: ["runtime", "runningtime", "duration", "length", "lengthminutes", "runtimeminutes"],
   format: ["format", "discformat", "mediatype", "editionformat"],
   cover: ["cover", "coverurl", "coverimage", "poster", "posterurl", "image", "imageurl", "artwork", "pictureurl"],
-  price: ["price", "purchaseprice", "cost", "paidprice", "paid", "buyprice", "pricepaid", "amountpaid"],
+  price: ["price", "purchaseprice", "cost", "paidprice", "paid", "buyprice", "pricepaid", "amountpaid", "pris", "inkopspris", "purchase", "totalprice"],
   rating: ["rating", "imdb rating", "imdbrating", "myrating", "userrating", "score"],
   ean: ["ean", "eancode", "barcode"],
   upc: ["upc", "upccode"],
@@ -28,6 +28,8 @@ const ALIASES = {
   watched: ["watched", "seen", "viewed"],
   comment: ["comment", "comments", "notes", "note", "memo"],
   retailer: ["retailer", "store", "vendor", "shop", "purchasedfrom"],
+  // Personal note is distinct from blu-ray.com's own Comment column (kept as `comment`).
+  personalNote: ["mynote", "personalnote", "privatenote", "description", "whyiboughtit", "whyi boughtit".replace(" ", ""), "whyilikeit", "personaldescription"],
   priceComment: ["pricecomment", "pricecomments", "pricenote"],
   tmdbId: ["tmdbid", "tmdb"],
   imdbId: ["imdbid", "imdb"],
@@ -68,8 +70,31 @@ export function mapHeaders(headers) {
   return { fields, fieldIndex: used, unknown };
 }
 
+/**
+ * Strip TRAILING format tokens (" 4K", " 4K Ultra HD", " Ultra HD", " UHD",
+ * " (4K)", " [4K]", standalone " Blu-ray"), repeatedly, for FILM-LEVEL
+ * matching only (TMDB search/scoring, Letterboxd matching, filmTitle).
+ * Trailing-only: leading years ("2001: ...") and mid-title tokens are
+ * never touched, and the display title on collection records is unchanged.
+ * Boundary: collection identity (dedupeKey/stableId) deliberately does NOT
+ * use this — a Blu-ray and a 4K edition of the same film are separate
+ * collection entries when their discs/identifiers differ.
+ */
+const TRAILING_FORMAT_RE = /\s*(?:\(\s*4k\s*\)|\[\s*4k\s*\]|4k(?:\s+ultra\s+hd)?|ultra\s+hd|uhd|blu-?ray)\s*$/i;
 export function stripFormatSuffix(title) {
-  return String(title ?? "").replace(/\s+4K\s*$/i, "").trim();
+  let t = String(title ?? "").trim();
+  for (;;) {
+    const n = t.replace(TRAILING_FORMAT_RE, "").trim().replace(/[-–—:]+$/, "").trim();
+    if (n === t || n === "") return t;
+    t = n;
+  }
+}
+
+/** The trailing format tokens stripFormatSuffix would remove ("" if none). */
+export function trailingFormatTokens(title) {
+  const s = String(title ?? "").trim();
+  const stripped = stripFormatSuffix(s);
+  return stripped === s ? "" : s.slice(stripped.length);
 }
 
 /** Format detection mirrors the Python pipeline (src/br2lb/titles.py). */
@@ -79,7 +104,9 @@ export function detectFormat({ title = "", formatValue = "", blurayDiscs = 0, dv
   if (/dvd/.test(explicit)) return "DVD";
   if (/blu\s?-?ray|\bbd\b/.test(explicit)) return "Blu-ray";
   if (explicit) return "Other";
-  if (/\s+4K\s*$/i.test(title)) return "4K UHD";
+  // Same shared trailing-token stripping as film-level matching (above):
+  // "Movie X (4K)" / "Movie X 4K Ultra HD" are 4K UHD editions too.
+  if (/\b4k\b|\buhd\b|ultra\s+hd/i.test(trailingFormatTokens(title))) return "4K UHD";
   if ((blurayDiscs || 0) === 0 && (dvdDiscs || 0) > 0) return "DVD";
   return "Blu-ray";
 }
@@ -152,15 +179,28 @@ export function addedTimeMs(entry) {
 export function parsePrice(value) {
   if (value == null || value === "") return null;
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  // Currency is ignored entirely — symbols (£ € $ kr) and codes (SEK USD)
+  // alike are stripped; only the amount survives. Mixed currencies in one
+  // file are fine: numbers are stored/summed as-is, never converted, and the
+  // CSV currency never has to match the Settings display currency.
   let s = String(value).trim().replace(/\s+/g, "");
   const negative = s.startsWith("-");
   s = s.replace(/[^0-9.,]/g, "");
   if (!s || !/\d/.test(s)) return null;
-  // European decimal comma: "849,00" / "12,5" with no thousands dot.
-  if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(",", ".");
-  else s = s.replace(/,/g, "");
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) {
+    // European thousands dots: "1.099" / "1.099,00" -> 1099 / 1099.00
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(,\d{3})+(,\d{1,2})$/.test(s)) {
+    // "1,099,00" -> 1099.00 (only the last comma is the decimal separator)
+    const parts = s.split(",");
+    s = parts.slice(0, -1).join("") + "." + parts[parts.length - 1];
+  } else if (/^\d+,\d{1,2}$/.test(s)) {
+    s = s.replace(",", "."); // decimal comma: "849,00" / "12,5"
+  } else {
+    s = s.replace(/,/g, ""); // thousands commas: "1,099" / "1,099.00"
+  }
   const n = Number(s);
-  if (Number.isNaN(n)) return null;
+  if (Number.isNaN(n) || !Number.isFinite(n)) return null;
   return negative ? -n : n;
 }
 
@@ -239,6 +279,12 @@ export function normalizeEntry(raw, { source = "import", suffix = "" } = {}) {
     director: str("director"),
     runtime: raw.runtime !== "" && raw.runtime != null ? parsePositiveInt(raw.runtime) : null,
     rating: parseRating(raw.rating),
+    // TMDB's own score — NEVER a personal rating source (see tmdb.js).
+    tmdbVoteAverage: raw.tmdbVoteAverage != null && raw.tmdbVoteAverage !== "" && Number.isFinite(Number(raw.tmdbVoteAverage)) ? Number(raw.tmdbVoteAverage) : null,
+    tmdbVoteCount: raw.tmdbVoteCount != null && raw.tmdbVoteCount !== "" && Number.isFinite(Number(raw.tmdbVoteCount)) ? Number(raw.tmdbVoteCount) : null,
+    // Personal-rating provenance: "letterboxd" | "manual" | "csv-import" | "".
+    ratingSource: ["letterboxd", "manual", "csv-import"].includes(str("ratingSource")) ? str("ratingSource") : "",
+    ratingSourceDate: str("ratingSourceDate"),
     cover: sanitizeCoverUrl(str("cover")),
     price: parsePrice(raw.price),
     casing: str("casing"),
@@ -257,11 +303,18 @@ export function normalizeEntry(raw, { source = "import", suffix = "" } = {}) {
       return fromDateAdded != null ? new Date(fromDateAdded).toISOString() : null;
     })(),
     retailer: str("retailer"),
+    personalNote: str("personalNote"),
     priceComment: str("priceComment"),
     ean,
     upc,
     asin,
     tmdbId: str("tmdbId") ? parseCount(raw.tmdbId) || null : null,
+    // TMDB enrichment provenance (runtime cache; see lib/tmdb.js). Empty for
+    // plain imports. Filled by enrichment or a manual TMDB ID in the editor.
+    matchSource: str("matchSource"),
+    matchConfidence: str("matchConfidence"),
+    matchSignals: Array.isArray(raw.matchSignals) ? raw.matchSignals.map((s) => String(s)).filter(Boolean) : [],
+    provenance: str("provenance"),
     imdbId: str("imdbId"),
     source,
   };
@@ -336,6 +389,10 @@ export function emptyEntry() {
     director: "",
     runtime: null,
     rating: null,
+    tmdbVoteAverage: null,
+    tmdbVoteCount: null,
+    ratingSource: "",
+    ratingSourceDate: "",
     cover: "",
     price: null,
     casing: "",
@@ -346,12 +403,111 @@ export function emptyEntry() {
     dateAdded: "",
     addedAt: null,
     retailer: "",
+    personalNote: "",
     priceComment: "",
     ean: "",
     upc: "",
     asin: "",
     tmdbId: null,
+    matchSource: "",
+    matchConfidence: "",
+    matchSignals: [],
+    provenance: "",
     imdbId: "",
     source: "manual",
   };
+}
+
+/**
+ * Upsert-merge an imported row into the existing entry for the same disc.
+ * The file wins where it ACTUALLY has a value (prices included — currency
+ * already stripped to a plain number by parsePrice); incoming blanks,
+ * nulls and absent columns NEVER erase what is already known. That keeps
+ * TMDB enrichment (cover poster, genres, film year, runtime, directors,
+ * rating, tmdbId/provenance), personal notes and every other stored field
+ * alive across re-imports of sparser files. Identity (id/title/filmTitle/
+ * format) stays with the existing entry, so favourites (keyed by id) and
+ * category memberships survive any import mode; the join date is handled
+ * by the caller's stampAddedAt.
+ */
+export function mergeImportedInto(prev, item) {
+  const out = { ...prev };
+  const take = (field) => {
+    const v = item[field];
+    if (v === "" || v == null) return;
+    if (Array.isArray(v)) {
+      if (v.length) out[field] = [...v];
+      return;
+    }
+    out[field] = v;
+  };
+  for (const f of ["studio", "country", "releaseDate", "casing", "comment", "dateAdded", "retailer", "priceComment", "ean", "upc", "asin", "director", "personalNote"]) take(f);
+  if (item.price != null) out.price = item.price;
+  if (item.year != null) out.year = item.year;
+  // My rating precedence on collection re-imports: a Letterboxd- or
+  // manually-set rating on the stored title is NEVER clobbered by a later
+  // collection CSV. The file's rating only lands on titles whose rating
+  // is unset or merely csv-import-sourced (then it becomes csv-import).
+  if (item.rating != null && prev.ratingSource !== "letterboxd" && prev.ratingSource !== "manual") {
+    out.rating = item.rating;
+    out.ratingSource = item.ratingSource || "csv-import";
+    out.ratingSourceDate = item.ratingSourceDate || prev.ratingSourceDate || "";
+  }
+  if (item.runtime != null) out.runtime = item.runtime;
+  if (item.cover) out.cover = item.cover;
+  if (item.genres?.length) out.genres = [...item.genres];
+  if (item.slipcover) out.slipcover = true;
+  out.watched = Boolean(prev.watched || item.watched);
+  out.discs = {
+    bluray: item.discs?.bluray > 0 ? item.discs.bluray : prev.discs?.bluray ?? 0,
+    dvd: item.discs?.dvd > 0 ? item.discs.dvd : prev.discs?.dvd ?? 0,
+    digital: item.discs?.digital > 0 ? item.discs.digital : prev.discs?.digital ?? 0,
+  };
+  // TMDB's own score fields travel with enrichment adoption (fill-missing
+  // only); they never merge into the personal rating above.
+  if (out.tmdbVoteAverage == null && item.tmdbVoteAverage != null) out.tmdbVoteAverage = item.tmdbVoteAverage;
+  if (out.tmdbVoteCount == null && item.tmdbVoteCount != null) out.tmdbVoteCount = item.tmdbVoteCount;
+  if (out.tmdbId == null && item.tmdbId != null) {
+    out.tmdbId = item.tmdbId;
+    out.matchSource = item.matchSource || "";
+    out.matchConfidence = item.matchConfidence || "";
+    if (Array.isArray(item.matchSignals) && item.matchSignals.length) out.matchSignals = [...item.matchSignals];
+    out.provenance = item.provenance || "";
+  }
+  out.releaseYear = parseYear(out.releaseDate);
+  return out;
+}
+
+function looseTitleKey(entry) {
+  return String(entry.filmTitle || entry.title || "")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/\s+4k\s*$/, "")
+    .replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Find the existing entry an imported row belongs to, tolerating the drift
+ * between different exports of the same collection: an EAN present in one
+ * file but not another, "June 6 2022" vs "2022-06-06" release dates, title
+ * casing, or a " 4K" suffix difference. Order: exact dedupeKey → exact id →
+ * loose title+studio+year → loose title+year (only when unique on the
+ * existing side). `claimedIds` stops two imported rows claiming one entry.
+ */
+export function findExistingEntry(item, entries, claimedIds = new Set()) {
+  const free = (e) => e && !claimedIds.has(e.id);
+  const byKey = entries.find((e) => free(e) && dedupeKey(e) === dedupeKey(item));
+  if (byKey) return byKey;
+  const byId = entries.find((e) => free(e) && item.id && e.id === item.id);
+  if (byId) return byId;
+  const itemTitle = looseTitleKey(item);
+  if (!itemTitle) return null;
+  const itemYear = item.year ?? item.releaseYear ?? null;
+  const looseStudio = `${itemTitle}|${String(item.studio || "").trim().toLowerCase()}|${itemYear ?? ""}`;
+  const byLoose = entries.find((e) => free(e) && `${looseTitleKey(e)}|${String(e.studio || "").trim().toLowerCase()}|${(e.year ?? e.releaseYear ?? "")}` === looseStudio);
+  if (byLoose) return byLoose;
+  if (itemYear != null) {
+    const cands = entries.filter((e) => free(e) && looseTitleKey(e) === itemTitle && (e.year ?? e.releaseYear ?? null) === itemYear);
+    if (cands.length === 1) return cands[0];
+  }
+  return null;
 }

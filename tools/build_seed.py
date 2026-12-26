@@ -15,6 +15,14 @@ sets and ambiguous titles are left unenriched rather than guessing. The
 disc's own release date is kept separate as ``releaseDate`` -- it is not the
 film year.
 
+Covers: a cover URL is baked in only from an honest source, in priority
+order -- (1) a cover/poster/image URL column on the export row itself,
+(2) ``poster_path`` on the matched cached movie, (3) ``poster_path`` on a
+cached TMDB collection whose normalized name matches the set title. The
+repo cache currently stores no poster paths, so seeded covers stay empty
+until the cache records them; nothing is guessed or hotlinked from
+blu-ray.com. Image URL = https://image.tmdb.org/t/p/w500<poster_path>.
+
 Entry ids use FNV-1a over UTF-8 (replicated in app/src/lib/model.js) so an
 import of the same file in the browser lands on the same ids.
 """
@@ -27,6 +35,7 @@ import json
 import re
 import unicodedata
 from pathlib import Path
+from urllib.parse import urlparse
 
 _4K_RE = re.compile(r"\s+4K\s*$", re.IGNORECASE)
 _SET_RE = re.compile(
@@ -73,6 +82,64 @@ def normalize(text: str) -> str:
         if text.startswith(article):
             return text[len(article):]
     return text
+
+
+TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
+_COVER_KEYS = {"cover", "coverurl", "coverimage", "poster", "posterurl", "image", "imageurl", "artwork", "pictureurl"}
+
+
+def _norm_key(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", text or "").lower())
+
+
+def valid_cover_url(value: str) -> str:
+    url = (value or "").strip()
+    if not url:
+        return ""
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return ""
+    return url if parsed.scheme in ("http", "https") and parsed.netloc else ""
+
+
+def tmdb_image_url(poster_path: str) -> str:
+    path = (poster_path or "").strip()
+    if not path:
+        return ""
+    if path.startswith(("http://", "https://")):
+        return valid_cover_url(path)
+    return TMDB_IMAGE_BASE + (path if path.startswith("/") else "/" + path)
+
+
+def cover_from_row(row: dict[str, str]) -> str:
+    """Priority 1: a cover URL carried on the exported/imported row itself."""
+    for key, value in row.items():
+        if _norm_key(key) in _COVER_KEYS:
+            url = valid_cover_url(value)
+            if url:
+                return url
+    return ""
+
+
+def build_collection_index(cache: dict) -> dict[str, dict]:
+    """Normalized collection name -> cached TMDB collection entry (poster_path).
+
+    Supports the shapes a future cache may use: ``collections`` as a dict of
+    id -> {name|title, poster_path} or as a list of such entries. The current
+    cache has no collections (and no poster paths at all).
+    """
+    index: dict[str, dict] = {}
+    raw = cache.get("collections") if isinstance(cache, dict) else None
+    entries = raw.values() if isinstance(raw, dict) else raw if isinstance(raw, list) else []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        for name in (entry.get("name", ""), entry.get("title", "")):
+            key = normalize(name)
+            if key:
+                index.setdefault(key, entry)
+    return index
 
 
 def parse_count(value: str) -> int:
@@ -122,7 +189,11 @@ def main() -> int:
 
     raw_rows = read_export(args.export_csv)
     index = build_index(args.cache)
+    collections: dict[str, dict] = {}
+    if args.cache.exists():
+        collections = build_collection_index(json.loads(args.cache.read_text(encoding="utf-8")))
     items, enriched, ambiguous = [], 0, []
+    cover_sources = {"csv": 0, "movie-cache": 0, "collection-cache": 0}
     for row in raw_rows:
         title = row.get("Title", "").strip()
         if not title:
@@ -143,7 +214,7 @@ def main() -> int:
             "director": "",
             "runtime": None,
             "rating": None,
-            "cover": "",
+            "cover": cover_from_row(row),
             "price": None,  # purchase prices are stripped from published seed data
             "casing": row.get("Casing", "").strip(),
             "slipcover": (row.get("Slipcover", "") or "").strip() in ("1", "true", "True"),
@@ -161,8 +232,18 @@ def main() -> int:
         m = re.search(r"(19|20)\d\d", entry["releaseDate"])
         if m:
             entry["releaseYear"] = int(m.group(0))
+        if entry["cover"]:
+            cover_sources["csv"] += 1
 
         is_set = bool(_SET_RE.search(title)) or bluray + dvd >= 6
+        if is_set and not entry["cover"]:
+            # Priority 3: a cached TMDB collection with this exact normalized
+            # name carries the set's own poster. Never borrow a member film's.
+            coll = collections.get(normalize(entry["filmTitle"]))
+            url = tmdb_image_url(coll.get("poster_path", "")) if coll else ""
+            if url:
+                entry["cover"] = url
+                cover_sources["collection-cache"] += 1
         if not is_set:
             candidates = index.get(normalize(title), [])
             unique = {(c.get("tmdb_id"), c.get("year")) for c in candidates}
@@ -174,6 +255,12 @@ def main() -> int:
                 entry["director"] = ", ".join(movie.get("directors") or [])
                 entry["tmdbId"] = movie.get("tmdb_id")
                 entry["imdbId"] = movie.get("imdb_id") or ""
+                if not entry["cover"]:
+                    # Priority 2: the matched cached movie's own poster.
+                    url = tmdb_image_url(movie.get("poster_path", ""))
+                    if url:
+                        entry["cover"] = url
+                        cover_sources["movie-cache"] += 1
                 enriched += 1
             elif len(unique) > 1:
                 ambiguous.append(title)
@@ -192,6 +279,7 @@ def main() -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(seed, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {args.out}: {len(items)} items, {enriched} enriched, {len(favourites)} default favourites")
+    print(f"covers: {sum(cover_sources.values())} (csv {cover_sources['csv']}, cache movie {cover_sources['movie-cache']}, cache collection {cover_sources['collection-cache']})")
     if ambiguous:
         print("ambiguous (left unenriched):", "; ".join(ambiguous))
     unenriched = [it["title"] for it in items if it["year"] is None]

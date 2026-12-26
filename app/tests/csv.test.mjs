@@ -92,6 +92,32 @@ test("parsePrice disregards currency symbols and separators", () => {
   assert.equal(parsePrice(null), null);
 });
 
+test("parsePrice strips ANY currency and handles real-world formats (synthetic values)", () => {
+  // Patterns seen in a real blu-ray.com export: £/SEK/€/$ prefixes, mixed in one file.
+  assert.equal(parsePrice("£123"), 123);
+  assert.equal(parsePrice("SEK45"), 45);
+  assert.equal(parsePrice("€678"), 678);
+  assert.equal(parsePrice("$90"), 90);
+  assert.equal(parsePrice("USD 1,299.00"), 1299);
+  assert.equal(parsePrice("SEK 1 099"), 1099); // space thousands
+  assert.equal(parsePrice("1 099,00 kr"), 1099); // space thousands + decimal comma + suffix
+  assert.equal(parsePrice("249,50 kr"), 249.5);
+  assert.equal(parsePrice("109:-"), 109); // Swedish cash notation
+  assert.equal(parsePrice("1.099,00"), 1099); // European dot thousands
+  assert.equal(parsePrice("1.099"), 1099);
+  assert.equal(parsePrice("1,099,00"), 1099);
+  assert.equal(parsePrice("49,99 €"), 49.99);
+  assert.equal(parsePrice("kr 75"), 75);
+  assert.equal(parsePrice("SEK"), null);
+  assert.equal(parsePrice("£"), null);
+});
+
+test("mixed-currency Price column imports every row's amount as a plain number", () => {
+  const text = `Title,Price\nA,"£123"\nB,"SEK 1 099"\nC,"249,50 kr"\nD,"€75"\nE,"$1,299.00"\nF,`;
+  const { entries } = parseCsvText(text);
+  assert.deepEqual(entries.map((e) => e.price), [123, 1099, 249.5, 75, 1299, null]);
+});
+
 test("export omits prices unless explicitly opted in", () => {
   const { entries } = parseCsvText(BLURAY_CSV);
   const without = entriesToCsv(entries);
@@ -144,4 +170,20 @@ test("currency setting: SEK default, unknown codes normalised, formatting follow
   // No conversion: the same plain number formats in every currency.
   assert.equal(formatPrice(425, "SEK").replace(/[^0-9]/g, ""), "425");
   assert.equal(formatPrice(425, "USD").replace(/[^0-9]/g, ""), "425");
+});
+
+test("personal note is distinct from blu-ray.com Comment and round-trips via CSV", () => {
+  const text = `Title,Studio,Comment,My note\n"Note Film","Studio","Official comment text","Bought in Stockholm — love it"`;
+  const { entries } = parseCsvText(text);
+  assert.equal(entries[0].comment, "Official comment text");
+  assert.equal(entries[0].personalNote, "Bought in Stockholm — love it");
+  const exported = entriesToCsv(entries);
+  assert.ok(exported.includes("My note"));
+  const round = parseCsvText(exported).entries[0];
+  assert.equal(round.comment, "Official comment text");
+  assert.equal(round.personalNote, "Bought in Stockholm — love it");
+  // Header aliases: Description / Personal note map to personalNote, never to comment.
+  const alias = parseCsvText(`Title,Description\n"Alias Film","Why I like it"`).entries[0];
+  assert.equal(alias.personalNote, "Why I like it");
+  assert.equal(alias.comment, "");
 });
