@@ -74,7 +74,13 @@ short-lived state cookie) → `GET /api/auth/google/callback` exchanges the
 code server-side with `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (bound as
 app secrets; absent → login route 503s and the button stays hidden),
 fetches the basic profile via userinfo, discards all Google tokens, and
-sets our own signed httpOnly session cookie (30 days). The signing key is
+sets our own signed httpOnly session cookie (30 days). The
+`redirect_uri` is derived from the request host, overridable via
+`GOOGLE_REDIRECT_URI` (used when Google's client validator will not
+register the app's own host — e.g. a platform subdomain missing from
+its Public Suffix List snapshot: register a bridge URL that 302s
+code+state back to this host's callback instead; the PKCE cookie on
+this host still binds the flow). The signing key is
 `SESSION_SECRET` when set, else a random key generated once and persisted
 in `instance_keys` (`migrations/002_auth_keys.sql`) — never shipped or
 supplied by hand. Identity resolution in `api/state.js`: valid Google

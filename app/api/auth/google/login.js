@@ -3,7 +3,7 @@
 // the UI hides the button in that state, so this is only hit manually.
 import {
   OAUTH_COOKIE, buildGoogleAuthorizeUrl, cookieHeader, createStateCookieValue,
-  googleConfig, googleConfigured, newOAuthState,
+  googleConfig, googleConfigured, newOAuthState, redirectUriFor,
 } from "../../../server/googleAuth.js";
 
 export async function GET(request) {
@@ -14,7 +14,7 @@ export async function GET(request) {
     });
   }
   const { state, verifier } = newOAuthState();
-  const redirectUri = `${new URL(request.url).origin}/api/auth/google/callback`;
+  const redirectUri = redirectUriFor(request);
   const url = buildGoogleAuthorizeUrl({ clientId: googleConfig().clientId, redirectUri, state, verifier });
   const cookieValue = await createStateCookieValue(state, verifier);
   return new Response(null, {

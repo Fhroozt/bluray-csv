@@ -6,7 +6,7 @@
 import {
   OAUTH_COOKIE, SESSION_COOKIE, clearCookieHeader, cookieHeader,
   createSessionCookieValue, exchangeGoogleCode, fetchGoogleProfile,
-  parseCookies, verifyPayload,
+  parseCookies, redirectUriFor, verifyPayload,
 } from "../../../server/googleAuth.js";
 
 function fail(request) {
@@ -25,7 +25,7 @@ export async function GET(request) {
   }
   let profile;
   try {
-    const redirectUri = `${url.origin}/api/auth/google/callback`;
+    const redirectUri = redirectUriFor(request);
     const accessToken = await exchangeGoogleCode({ code, verifier: oauthPayload.verifier, redirectUri });
     profile = await fetchGoogleProfile(accessToken);
   } catch {

@@ -27,6 +27,23 @@ export function googleConfig() {
   };
 }
 
+/**
+ * The OAuth redirect_uri sent to Google (authorize + token exchange
+ * must use the identical value). Default: derived from the request
+ * host (`<origin>/api/auth/google/callback`). GOOGLE_REDIRECT_URI
+ * env overrides it — needed when Google will not register this
+ * app's own host (e.g. a platform subdomain its validator snapshot
+ * does not yet recognise as registrable): register a bridge URL
+ * there instead, and the bridge 302s code+state back to our
+ * callback on this host. The PKCE verifier cookie still binds the
+ * flow to the user's browser on this host.
+ */
+export function redirectUriFor(request) {
+  const override = process.env.GOOGLE_REDIRECT_URI?.trim().replace(/\/+$/, "");
+  if (override) return override;
+  return `${new URL(request.url).origin}/api/auth/google/callback`;
+}
+
 export function googleConfigured() {
   const c = googleConfig();
   return Boolean(c.clientId && c.clientSecret);

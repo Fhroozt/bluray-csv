@@ -26,6 +26,9 @@ globalThis.fetch = async (url, init = {}) => {
     assert.equal(params.get("grant_type"), "authorization_code");
     assert.ok(params.get("code_verifier"), "PKCE verifier sent server-side");
     assert.equal(params.get("client_secret"), "test-client-secret");
+    if (process.env.GOOGLE_REDIRECT_URI) {
+      assert.equal(params.get("redirect_uri"), "https://bridge.example.com/api/auth/google/callback");
+    }
     return new Response(JSON.stringify({ access_token: `tok:${params.get("code")}`, token_type: "Bearer" }), {
       status: 200, headers: { "content-type": "application/json" },
     });
@@ -167,6 +170,20 @@ test("logout: cross-origin POST refused, same-origin POST clears the session", a
   assert.match(setCookies(ok).join(" "), new RegExp(`${SESSION_COOKIE}=;`));
   const after = await (await stateGET(req("/api/state"))).json();
   assert.equal(after.viewer.provider, "grok", "no cookie → Grok simulated fallback in local dev");
+});
+
+test("GOOGLE_REDIRECT_URI override is used identically for authorize and exchange", async () => {
+  process.env.GOOGLE_REDIRECT_URI = "https://bridge.example.com/api/auth/google/callback/";
+  try {
+    const loginRes = await loginGET(req("/api/auth/google/login"));
+    const authorize = new URL(loginRes.headers.get("location"));
+    assert.equal(authorize.searchParams.get("redirect_uri"), "https://bridge.example.com/api/auth/google/callback",
+      "trailing slash normalised, override wins over request host");
+    const session = await loginAs("good-alice"); // stub asserts exchange redirect_uri == override
+    assert.ok(session);
+  } finally {
+    delete process.env.GOOGLE_REDIRECT_URI;
+  }
 });
 
 test("no secret names or values appear in shipped client files", () => {
